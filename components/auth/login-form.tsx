@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { setClientSession } from "@/lib/auth-session";
 import { ArrowRightIcon } from "./auth-icons";
 import {
   FormAlert,
@@ -81,6 +82,7 @@ export function LoginForm() {
       return;
     }
 
+    setClientSession(rememberMe);
     setIsLoading(false);
     setStatusMessage({
       variant: "success",
@@ -90,8 +92,9 @@ export function LoginForm() {
     });
 
     setTimeout(() => {
-      router.push("/");
-    }, 650);
+      router.replace("/");
+      router.refresh();
+    }, 550);
   }
 
   function handleResetRequest(event: FormEvent<HTMLFormElement>) {
@@ -124,7 +127,7 @@ export function LoginForm() {
           name="identifier"
           label="Email atau NIM"
           hint="Contoh: 1906341820"
-          placeholder="raka.pradipta@alumni-si.ac.id atau NIM"
+          placeholder="raka.pradipta@widyatama.ac.id atau NIM"
           autoComplete="username"
           value={identifier}
           onChange={(e) => {
