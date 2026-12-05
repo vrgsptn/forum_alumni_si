@@ -3,9 +3,9 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { RegisterForm } from "@/components/auth/register-form";
 
 export const metadata: Metadata = {
-  title: "Daftar Alumni — Forum Alumni Sistem Informasi",
+  title: "Daftar Alumni — Forum Alumni SI Universitas Widyatama",
   description:
-    "Registrasi akun alumni Program Studi Sistem Informasi menggunakan NIM, angkatan, dan konsentrasi studi.",
+    "Registrasi akun alumni Program Studi Sistem Informasi Universitas Widyatama menggunakan NIM, angkatan, dan konsentrasi studi.",
 };
 
 export default function RegisterPage() {

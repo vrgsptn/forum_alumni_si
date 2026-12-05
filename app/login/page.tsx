@@ -3,9 +3,9 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
 
 export const metadata: Metadata = {
-  title: "Masuk — Forum Alumni Sistem Informasi",
+  title: "Masuk — Forum Alumni SI Universitas Widyatama",
   description:
-    "Masuk menggunakan email atau NIM alumni untuk mengakses diskusi, direktori, dan informasi karir Forum Alumni Sistem Informasi.",
+    "Masuk menggunakan email atau NIM alumni untuk mengakses diskusi, direktori, dan informasi karir Forum Alumni Sistem Informasi Universitas Widyatama.",
 };
 
 export default function LoginPage() {
