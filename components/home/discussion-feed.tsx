@@ -40,11 +40,11 @@ export function DiscussionFeed({
   return (
     <section aria-label="Daftar utas diskusi" className="space-y-6">
       {/* Category Filter Bar + Sort */}
-      <div className="flex flex-col gap-4 border-b border-[#EAEAEA] pb-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[#EAEAEA] pb-5 md:flex-row md:items-center md:justify-between">
         <div
           role="tablist"
           aria-label="Filter kategori diskusi"
-          className="flex flex-wrap items-center gap-2"
+          className="flex min-w-0 flex-wrap items-center gap-1.5"
         >
           {CATEGORY_FILTERS.map((cat) => {
             const isSelected = activeCategory === cat;
@@ -56,7 +56,7 @@ export function DiscussionFeed({
                   role="tab"
                   aria-selected={isSelected}
                   onClick={() => onSelectCategory(cat)}
-                  className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.05em] transition-colors ${
+                  className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.04em] transition-colors ${
                     isSelected
                       ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
                       : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:border-[#CFCFCF] hover:text-[#111111]"
@@ -75,7 +75,7 @@ export function DiscussionFeed({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => onSelectCategory(cat)}
-                className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.05em] transition-all ${
+                className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.04em] transition-colors ${
                   isSelected
                     ? `${style.bg} ${style.text} ${style.activeBorder}`
                     : `${style.bg}/55 ${style.text} border-transparent hover:${style.bg}`
@@ -87,14 +87,14 @@ export function DiscussionFeed({
           })}
         </div>
 
-        {/* Sort Switcher */}
-        <div className="flex shrink-0 items-center gap-1 self-start rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5 sm:self-auto">
+        {/* Sort Switcher — fixed font-weight so toggling never shifts layout width */}
+        <div className="flex shrink-0 items-center gap-1 self-start rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5 md:self-auto">
           <button
             type="button"
             onClick={() => onChangeSort("terbaru")}
-            className={`rounded-[4px] px-2.5 py-1 text-xs transition-colors ${
+            className={`whitespace-nowrap rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
               sortBy === "terbaru"
-                ? "bg-[#FFFFFF] font-medium text-[#111111]"
+                ? "bg-[#FFFFFF] text-[#111111]"
                 : "text-[#787774] hover:text-[#111111]"
             }`}
           >
@@ -103,9 +103,9 @@ export function DiscussionFeed({
           <button
             type="button"
             onClick={() => onChangeSort("terpopuler")}
-            className={`rounded-[4px] px-2.5 py-1 text-xs transition-colors ${
+            className={`whitespace-nowrap rounded-[4px] px-2.5 py-1 text-xs font-medium transition-colors ${
               sortBy === "terpopuler"
-                ? "bg-[#FFFFFF] font-medium text-[#111111]"
+                ? "bg-[#FFFFFF] text-[#111111]"
                 : "text-[#787774] hover:text-[#111111]"
             }`}
           >
