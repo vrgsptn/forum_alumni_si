@@ -1,5 +1,5 @@
+import Image from "next/image";
 import Link from "next/link";
-import { BrandMarkIcon } from "./auth-icons";
 
 interface AuthShellProps {
   eyebrow: string;
@@ -53,44 +53,69 @@ export function AuthShell({
 
       <div className="relative mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-12">
         {/* Left Editorial Column */}
-        <aside className="editorial-grid-bg relative hidden flex-col justify-between border-r border-[#EAEAEA] bg-[#F7F6F3]/85 px-12 py-12 lg:col-span-6 lg:flex xl:px-16 xl:py-14">
-          <div className="reveal-entry space-y-12">
+        <aside className="editorial-grid-bg relative hidden flex-col justify-between border-r border-[#EAEAEA] bg-[#F7F6F3]/85 px-12 py-10 lg:col-span-6 lg:flex xl:px-14 xl:py-12">
+          <div className="reveal-entry space-y-8">
             {/* Brand Header */}
             <Link
               href="/"
-              className="inline-flex items-center gap-2.5 text-[#111111] transition-opacity hover:opacity-80"
+              className="inline-flex items-center gap-3 text-[#111111] transition-opacity hover:opacity-80"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF]">
-                <BrandMarkIcon className="h-4 w-4 text-[#111111]" />
+              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] p-0.5">
+                <Image
+                  src="/images/logo-widyatama.png"
+                  alt="Logo Universitas Widyatama"
+                  width={40}
+                  height={40}
+                  className="h-full w-full object-contain"
+                  priority
+                />
               </span>
               <div className="flex flex-col">
                 <span className="text-sm font-semibold tracking-tight leading-none">
                   Forum Alumni SI
                 </span>
                 <span className="mt-1 font-mono text-[10px] uppercase tracking-[0.08em] text-[#787774]">
-                  Program Studi Sistem Informasi
+                  Universitas Widyatama
                 </span>
               </div>
             </Link>
 
             {/* Editorial Headline */}
-            <div className="max-w-lg space-y-5">
+            <div className="max-w-lg space-y-4">
               <span className="inline-block rounded-full bg-[#FBF3DB] px-3 py-1 text-[11px] font-medium uppercase tracking-[0.05em] text-[#956400]">
                 Jejaring Lintas Angkatan
               </span>
-              <h1 className="font-serif text-[40px] font-normal leading-[1.1] tracking-[-0.03em] text-[#111111] xl:text-[46px]">
+              <h1 className="font-serif text-[36px] font-normal leading-[1.1] tracking-[-0.03em] text-[#111111] xl:text-[42px]">
                 Ruang bertukar gagasan, arsip riset, dan peluang karir alumni
-                Sistem Informasi.
+                Sistem Informasi Widyatama.
               </h1>
-              <p className="text-[15px] leading-[1.65] text-[#2F3437]">
+              <p className="text-[14px] leading-[1.65] text-[#2F3437]">
                 Terhubung langsung dengan praktisi produk, arsitek data, auditor
                 TI, dan akademisi dari angkatan 2008 hingga lulusan terbaru
                 dalam satu direktori terverifikasi.
               </p>
             </div>
 
+            {/* Campus Banner Illustration */}
+            <figure className="max-w-lg">
+              <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+                <Image
+                  src="/images/banner-widyatama.webp"
+                  alt="Ilustrasi Gedung Universitas Widyatama — l'Arc d'Academia"
+                  width={1024}
+                  height={768}
+                  priority
+                  className="aspect-[16/9] w-full object-cover object-center"
+                />
+              </div>
+              <figcaption className="mt-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                <span>l&apos;Arc d&apos;Academia</span>
+                <span>Universitas Widyatama, Bandung</span>
+              </figcaption>
+            </figure>
+
             {/* Community Metrics */}
-            <div className="grid max-w-lg grid-cols-3 gap-4 border-y border-[#EAEAEA] py-6">
+            <div className="grid max-w-lg grid-cols-3 gap-4 border-y border-[#EAEAEA] py-5">
               {COMMUNITY_METRICS.map((metric) => (
                 <div key={metric.label} className="space-y-1">
                   <p className="font-mono text-xl font-medium tracking-tight text-[#111111]">
@@ -103,7 +128,7 @@ export function AuthShell({
           </div>
 
           {/* Testimonials */}
-          <div className="mt-12 space-y-4">
+          <div className="mt-8 space-y-3.5">
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#787774]">
               Catatan dari Alumni
             </p>
@@ -139,11 +164,23 @@ export function AuthShell({
               href="/"
               className="inline-flex items-center gap-2.5 text-[#111111]"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3]">
-                <BrandMarkIcon className="h-4 w-4 text-[#111111]" />
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5">
+                <Image
+                  src="/images/logo-widyatama.png"
+                  alt="Logo Universitas Widyatama"
+                  width={36}
+                  height={36}
+                  className="h-full w-full object-contain"
+                  priority
+                />
               </span>
-              <span className="text-sm font-semibold tracking-tight">
-                Forum Alumni SI
+              <span className="flex flex-col leading-none">
+                <span className="text-sm font-semibold tracking-tight">
+                  Forum Alumni SI
+                </span>
+                <span className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                  Universitas Widyatama
+                </span>
               </span>
             </Link>
             <span className="rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#346538]">
@@ -168,7 +205,7 @@ export function AuthShell({
 
           {/* Minimalist Footer */}
           <footer className="flex flex-col items-start justify-between gap-2 border-t border-[#EAEAEA] pt-5 text-xs text-[#787774] sm:flex-row sm:items-center">
-            <span>Ikatan Alumni Sistem Informasi</span>
+            <span>Ikatan Alumni Sistem Informasi &mdash; Universitas Widyatama</span>
             <span className="font-mono text-[11px]">
               Verifikasi NIM &amp; Email Aktif
             </span>
