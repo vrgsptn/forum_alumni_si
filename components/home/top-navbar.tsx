@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { clearClientSession } from "@/lib/auth-session";
 import type {
   AlumniUser,
   ForumNotification,
@@ -9,7 +11,6 @@ import type {
 } from "@/types/forum";
 import {
   BellIcon,
-  BrandMarkIcon,
   ChevronDownIcon,
   CloseIcon,
   LogOutIcon,
@@ -42,8 +43,16 @@ export function TopNavbar({
   notifications,
   onMarkAllRead,
 }: TopNavbarProps) {
+  const router = useRouter();
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+
+  function handleLogout() {
+    clearClientSession();
+    setProfileOpen(false);
+    router.replace("/login");
+    router.refresh();
+  }
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -98,11 +107,23 @@ export function TopNavbar({
             onClick={() => onSelectNav("beranda")}
             className="inline-flex items-center gap-2.5 text-left text-[#111111] transition-opacity hover:opacity-80"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3]">
-              <BrandMarkIcon className="h-4 w-4 text-[#111111]" />
+            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5">
+              <Image
+                src="/images/logo-widyatama.png"
+                alt="Logo Universitas Widyatama"
+                width={36}
+                height={36}
+                className="h-full w-full object-contain"
+                priority
+              />
             </span>
-            <span className="text-sm font-semibold tracking-tight">
-              Forum Alumni SI
+            <span className="flex flex-col leading-none">
+              <span className="text-sm font-semibold tracking-tight text-[#111111]">
+                Forum Alumni SI
+              </span>
+              <span className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                Universitas Widyatama
+              </span>
             </span>
           </button>
 
@@ -274,13 +295,14 @@ export function TopNavbar({
                     </span>
                   </button>
 
-                  <Link
-                    href="/login"
+                  <button
+                    type="button"
+                    onClick={handleLogout}
                     className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC]"
                   >
                     <LogOutIcon className="h-3.5 w-3.5" />
                     <span>Keluar ke Halaman Masuk</span>
-                  </Link>
+                  </button>
                 </div>
               </div>
             ) : null}
