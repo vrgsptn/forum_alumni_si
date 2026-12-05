@@ -18,7 +18,7 @@ export const CURRENT_ALUMNI: AlumniUser = {
   role: "Product Systems Analyst",
   company: "Amartha",
   concentration: "Manajemen Produk & Desain Interaksi",
-  email: "raka.pradipta@alumni-si.ac.id",
+  email: "raka.pradipta@widyatama.ac.id",
 };
 
 export const CATEGORY_FILTERS: CategoryFilter[] = [
@@ -160,9 +160,9 @@ export const UPCOMING_EVENTS: UpcomingEvent[] = [
     id: "evt-01",
     day: "19",
     month: "DES",
-    title: "Temu Alumni SI Lintas Angkatan 2026",
+    title: "Temu Alumni SI Widyatama Lintas Angkatan 2026",
     format: "Luring",
-    location: "Auditorium Gedung C, Kampus Utama",
+    location: "Auditorium Gedung B, Universitas Widyatama, Bandung",
     attendeeCount: 142,
   },
   {
@@ -180,7 +180,7 @@ export const UPCOMING_EVENTS: UpcomingEvent[] = [
     month: "JAN",
     title: "Klinik Review CV & Portofolio SI Angkatan 2022",
     format: "Hibrida",
-    location: "Ruang Kolaborasi Lab SI",
+    location: "Ruang Kolaborasi Lab SI, Universitas Widyatama",
     attendeeCount: 64,
   },
 ];

@@ -19,9 +19,9 @@ const newsreader = Newsreader({
 });
 
 export const metadata: Metadata = {
-  title: "Forum Alumni Sistem Informasi",
+  title: "Forum Alumni SI — Universitas Widyatama",
   description:
-    "Ruang diskusi, direktori alumni, agenda temu angkatan, dan peluang karir lulusan Program Studi Sistem Informasi.",
+    "Ruang diskusi, direktori alumni, agenda temu angkatan, dan peluang karir lulusan Program Studi Sistem Informasi Universitas Widyatama.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

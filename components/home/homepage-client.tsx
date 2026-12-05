@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Image from "next/image";
 import {
   ALUMNI_SPOTLIGHTS,
   CURRENT_ALUMNI,
@@ -186,16 +187,16 @@ export function HomepageClient() {
       />
 
       <main className="relative mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-        {/* Zone A: Editorial Welcome Header + Primary CTA */}
-        <section className="editorial-dot-bg rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] px-6 py-8 sm:px-9 sm:py-10">
-          <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <div className="max-w-2xl space-y-3">
+        {/* Zone A: Editorial Welcome Header + Campus Banner */}
+        <section className="editorial-dot-bg overflow-hidden rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] p-6 sm:p-8 lg:p-9">
+          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
+            <div className="space-y-4 lg:col-span-7">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#346538]">
                   SI Angkatan {CURRENT_ALUMNI.cohort}
                 </span>
                 <span className="font-mono text-[11px] text-[#787774]">
-                  NIM {CURRENT_ALUMNI.nim} &middot; {threads.length} utas aktif
+                  Universitas Widyatama &middot; {threads.length} utas aktif
                 </span>
               </div>
 
@@ -203,23 +204,40 @@ export function HomepageClient() {
                 Selamat datang kembali, {CURRENT_ALUMNI.name.split(" ")[0]}.
               </h1>
 
-              <p className="text-sm leading-[1.65] text-[#787774] sm:text-[15px]">
+              <p className="max-w-xl text-sm leading-[1.65] text-[#787774] sm:text-[15px]">
                 Ikuti perkembangan diskusi lintas angkatan, catatan arsitektur
                 sistem, serta peluang rujukan karir yang dibagikan langsung oleh
-                rekan alumni Sistem Informasi.
+                rekan alumni Sistem Informasi Universitas Widyatama.
               </p>
+
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setComposerOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all duration-150 hover:bg-[#333333] active:scale-[0.98]"
+                >
+                  <PlusIcon className="h-4 w-4" />
+                  <span>Buat Utas Diskusi</span>
+                </button>
+              </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setComposerOpen(true)}
-                className="inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all duration-150 hover:bg-[#333333] active:scale-[0.98]"
-              >
-                <PlusIcon className="h-4 w-4" />
-                <span>Buat Utas Diskusi</span>
-              </button>
-            </div>
+            <figure className="lg:col-span-5">
+              <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#F7F6F3]">
+                <Image
+                  src="/images/banner-widyatama.webp"
+                  alt="Ilustrasi Gedung Universitas Widyatama — l'Arc d'Academia"
+                  width={1024}
+                  height={768}
+                  priority
+                  className="aspect-[4/3] w-full object-cover"
+                />
+              </div>
+              <figcaption className="mt-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                <span>l&apos;Arc d&apos;Academia</span>
+                <span>Universitas Widyatama, Bandung</span>
+              </figcaption>
+            </figure>
           </div>
         </section>
 
@@ -265,7 +283,10 @@ export function HomepageClient() {
       {/* Minimalist Footer */}
       <footer className="mt-16 border-t border-[#EAEAEA] bg-[#FFFFFF]">
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-2 px-5 py-6 text-xs text-[#787774] sm:flex-row sm:items-center sm:px-8">
-          <span>Forum Alumni Program Studi Sistem Informasi</span>
+          <span>
+            Forum Alumni Program Studi Sistem Informasi &mdash; Universitas
+            Widyatama
+          </span>
           <span className="font-mono text-[11px]">
             Arsip Komunitas &middot; 2008–2026
           </span>
