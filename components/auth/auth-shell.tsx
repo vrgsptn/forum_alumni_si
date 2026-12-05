@@ -51,7 +51,7 @@ export function AuthShell({
         />
       </div>
 
-      <div className="relative mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-12">
+      <div className="relative mx-auto grid min-h-screen max-w-[1440px] lg:grid-cols-12 lg:items-start">
         {/* Left Editorial Column */}
         <aside className="editorial-grid-bg relative hidden flex-col justify-between border-r border-[#EAEAEA] bg-[#F7F6F3]/85 px-12 py-10 lg:col-span-6 lg:flex xl:px-14 xl:py-12">
           <div className="reveal-entry space-y-8">
@@ -156,8 +156,8 @@ export function AuthShell({
           </div>
         </aside>
 
-        {/* Right Form Column */}
-        <main className="flex flex-col justify-between bg-[#FFFFFF] px-6 py-8 sm:px-10 lg:col-span-6 lg:px-16 lg:py-12">
+        {/* Right Form Column — pinned on desktop while left editorial panel scrolls */}
+        <main className="flex min-h-screen flex-col justify-between bg-[#FFFFFF] px-6 py-8 sm:px-10 lg:sticky lg:top-0 lg:col-span-6 lg:h-screen lg:overflow-y-auto lg:px-16 lg:py-12">
           {/* Mobile Brand Header */}
           <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-5 lg:hidden">
             <Link
