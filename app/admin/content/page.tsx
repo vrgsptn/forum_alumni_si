@@ -1,0 +1,1394 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  AdminEmptyState,
+  AdminErrorState,
+  AdminModal,
+  AdminPageHeader,
+  AdminPagination,
+  AdminPermissionDenied,
+  AdminTableSkeleton,
+} from "@/components/admin/admin-ui";
+import {
+  CalendarIcon,
+  EditIcon,
+  PinIcon,
+  PlusIcon,
+  RefreshIcon,
+  SearchIcon,
+  TrashIcon,
+  UsersIcon,
+} from "@/components/home/forum-icons";
+import { apiFetch, apiFetchEnvelope } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import {
+  formatDateId,
+  formatDateTimeId,
+  getAcademicStatusLabel,
+  getAnnouncementCategoryStyle,
+  getErrorMessage,
+  getEventAttendeeCount,
+  getVerificationMeta,
+  unwrapItems,
+} from "@/lib/formatters";
+import type {
+  AcademicRegistryEntry,
+  AcademicStatus,
+  Announcement,
+  AnnouncementCategory,
+  Event,
+  EventFormat,
+  PaginationMeta,
+  VerificationStatus,
+} from "@/types/forum";
+
+type ContentTab = "announcements" | "events" | "registry";
+
+interface EventParticipantItem {
+  rsvpId: string;
+  status: string;
+  registeredAt: string;
+  user: {
+    id: string;
+    nim: string;
+    fullName: string;
+    email: string;
+    cohortYear: number;
+    graduationYear?: number | null;
+    studyProgram: string;
+    academicStatus: AcademicStatus;
+    verificationStatus: VerificationStatus;
+  };
+}
+
+interface EventParticipantsResponse {
+  event: Event;
+  participants: EventParticipantItem[];
+}
+
+function toDatetimeLocalInput(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const offset = d.getTimezoneOffset();
+  const local = new Date(d.getTime() - offset * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+export default function AdminContentPage() {
+  const { hasPermission, isLoading: authLoading } = useAuth();
+  const canManageContent = hasPermission("content.manage");
+  const canReadRegistry = hasPermission("registry.read");
+  const canWriteRegistry = hasPermission("registry.write");
+  const canReadAnalytics = hasPermission("analytics.read");
+
+  const [activeTabState, setActiveTabState] =
+    useState<ContentTab>("announcements");
+  const activeTab: ContentTab =
+    (activeTabState === "announcements" || activeTabState === "events") &&
+    !canManageContent &&
+    canReadRegistry
+      ? "registry"
+      : activeTabState;
+
+  // 1. Announcements state
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
+  const [annLoading, setAnnLoading] = useState(true);
+  const [annError, setAnnError] = useState<string | null>(null);
+  const [annReloadTick, setAnnReloadTick] = useState(0);
+
+  const [annModalOpen, setAnnModalOpen] = useState(false);
+  const [editingAnn, setEditingAnn] = useState<Announcement | null>(null);
+  const [annForm, setAnnForm] = useState({
+    title: "",
+    category: "Umum" as AnnouncementCategory,
+    body: "",
+    isPinned: false,
+  });
+  const [annFormError, setAnnFormError] = useState<string | null>(null);
+  const [savingAnn, setSavingAnn] = useState(false);
+  const [deletingAnnId, setDeletingAnnId] = useState<string | null>(null);
+
+  // 2. Events state
+  const [events, setEvents] = useState<Event[]>([]);
+  const [evLoading, setEvLoading] = useState(true);
+  const [evError, setEvError] = useState<string | null>(null);
+  const [evReloadTick, setEvReloadTick] = useState(0);
+
+  const [evModalOpen, setEvModalOpen] = useState(false);
+  const [editingEv, setEditingEv] = useState<Event | null>(null);
+  const [evForm, setEvForm] = useState({
+    title: "",
+    description: "",
+    format: "Luring" as EventFormat,
+    location: "",
+    eventDate: "",
+  });
+  const [evFormError, setEvFormError] = useState<string | null>(null);
+  const [savingEv, setSavingEv] = useState(false);
+  const [deletingEvId, setDeletingEvId] = useState<string | null>(null);
+
+  // Event Participants Modal
+  const [participantsEvent, setParticipantsEvent] = useState<Event | null>(
+    null,
+  );
+  const [participantsData, setParticipantsData] =
+    useState<EventParticipantsResponse | null>(null);
+  const [participantsLoading, setParticipantsLoading] = useState(false);
+  const [participantsError, setParticipantsError] = useState<string | null>(
+    null,
+  );
+
+  // 3. Academic Registry state
+  const [regSearchInput, setRegSearchInput] = useState("");
+  const [debouncedRegSearch, setDebouncedRegSearch] = useState("");
+  const [regPage, setRegPage] = useState(1);
+  const [regEntries, setRegEntries] = useState<AcademicRegistryEntry[]>([]);
+  const [regMeta, setRegMeta] = useState<PaginationMeta | null>(null);
+  const [regLoading, setRegLoading] = useState(true);
+  const [regError, setRegError] = useState<string | null>(null);
+  const [regReloadTick, setRegReloadTick] = useState(0);
+
+  const [regModalOpen, setRegModalOpen] = useState(false);
+  const [regForm, setRegForm] = useState({
+    nim: "",
+    fullName: "",
+    university: "Universitas Widyatama",
+    studyProgram: "Sistem Informasi",
+    cohortYear: "2024",
+    graduationYear: "",
+    academicStatus: "STUDENT" as AcademicStatus,
+  });
+  const [regFormError, setRegFormError] = useState<string | null>(null);
+  const [savingReg, setSavingReg] = useState(false);
+  const [deletingRegId, setDeletingRegId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedRegSearch(regSearchInput.trim());
+      setRegPage(1);
+    }, 280);
+    return () => clearTimeout(timer);
+  }, [regSearchInput]);
+
+  useEffect(() => {
+    if (authLoading || !canManageContent) {
+      return;
+    }
+
+    let cancelled = false;
+    apiFetchEnvelope<{ items: Announcement[] } | Announcement[]>(
+      "/api/announcements?page=1&limit=50",
+    )
+      .then((env) => {
+        if (cancelled) return;
+        setAnnouncements(unwrapItems<Announcement>(env.data));
+        setAnnError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setAnnError(getErrorMessage(err, "Gagal memuat daftar pengumuman."));
+      })
+      .finally(() => {
+        if (!cancelled) setAnnLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, canManageContent, annReloadTick]);
+
+  useEffect(() => {
+    if (authLoading || !canManageContent) {
+      return;
+    }
+
+    let cancelled = false;
+    apiFetch<Event[] | { items: Event[] }>("/api/events")
+      .then((data) => {
+        if (cancelled) return;
+        setEvents(unwrapItems<Event>(data));
+        setEvError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setEvError(getErrorMessage(err, "Gagal memuat daftar kegiatan."));
+      })
+      .finally(() => {
+        if (!cancelled) setEvLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, canManageContent, evReloadTick]);
+
+  useEffect(() => {
+    if (authLoading || !canReadRegistry) {
+      return;
+    }
+
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (debouncedRegSearch) params.set("search", debouncedRegSearch);
+    params.set("page", String(regPage));
+    params.set("limit", "50");
+
+    apiFetchEnvelope<{
+      items: AcademicRegistryEntry[];
+      meta?: PaginationMeta;
+    }>(`/api/admin/registry?${params.toString()}`)
+      .then((env) => {
+        if (cancelled) return;
+        setRegEntries(env.data?.items ?? []);
+        setRegMeta(env.meta ?? env.data?.meta ?? null);
+        setRegError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setRegError(
+          getErrorMessage(err, "Gagal memuat data induk akademik."),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setRegLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    authLoading,
+    canReadRegistry,
+    debouncedRegSearch,
+    regPage,
+    regReloadTick,
+  ]);
+
+  const reloadCurrentTab = useCallback(() => {
+    if (activeTab === "announcements") {
+      setAnnLoading(true);
+      setAnnReloadTick((n) => n + 1);
+    } else if (activeTab === "events") {
+      setEvLoading(true);
+      setEvReloadTick((n) => n + 1);
+    } else {
+      setRegLoading(true);
+      setRegReloadTick((n) => n + 1);
+    }
+  }, [activeTab]);
+
+  // Announcement CRUD handlers
+  function openNewAnnouncement() {
+    setEditingAnn(null);
+    setAnnForm({ title: "", category: "Umum", body: "", isPinned: false });
+    setAnnFormError(null);
+    setAnnModalOpen(true);
+  }
+
+  function openEditAnnouncement(item: Announcement) {
+    setEditingAnn(item);
+    setAnnForm({
+      title: item.title,
+      category: item.category,
+      body: item.body,
+      isPinned: item.isPinned,
+    });
+    setAnnFormError(null);
+    setAnnModalOpen(true);
+  }
+
+  async function handleSaveAnnouncement(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (annForm.title.trim().length < 5) {
+      setAnnFormError("Judul pengumuman minimal 5 karakter.");
+      return;
+    }
+    if (annForm.body.trim().length < 10) {
+      setAnnFormError("Isi pengumuman minimal 10 karakter.");
+      return;
+    }
+
+    setSavingAnn(true);
+    setAnnFormError(null);
+    try {
+      if (editingAnn) {
+        const updated = await apiFetch<Announcement>(
+          `/api/announcements/${editingAnn.id}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              title: annForm.title.trim(),
+              category: annForm.category,
+              body: annForm.body.trim(),
+              isPinned: annForm.isPinned,
+            }),
+          },
+        );
+        setAnnouncements((prev) =>
+          prev.map((a) => (a.id === updated.id ? updated : a)),
+        );
+      } else {
+        const created = await apiFetch<Announcement>("/api/announcements", {
+          method: "POST",
+          body: JSON.stringify({
+            title: annForm.title.trim(),
+            category: annForm.category,
+            body: annForm.body.trim(),
+            isPinned: annForm.isPinned,
+          }),
+        });
+        setAnnouncements((prev) => [created, ...prev]);
+      }
+      setAnnModalOpen(false);
+    } catch (err) {
+      setAnnFormError(getErrorMessage(err, "Gagal menyimpan pengumuman."));
+    } finally {
+      setSavingAnn(false);
+    }
+  }
+
+  async function handleDeleteAnnouncement(id: string) {
+    setDeletingAnnId(id);
+    try {
+      await apiFetch(`/api/announcements/${id}`, { method: "DELETE" });
+      setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+    } catch (err) {
+      setAnnError(getErrorMessage(err, "Gagal menghapus pengumuman."));
+    } finally {
+      setDeletingAnnId(null);
+    }
+  }
+
+  // Event CRUD handlers
+  function openNewEvent() {
+    setEditingEv(null);
+    setEvForm({
+      title: "",
+      description: "",
+      format: "Luring",
+      location: "",
+      eventDate: "",
+    });
+    setEvFormError(null);
+    setEvModalOpen(true);
+  }
+
+  function openEditEvent(item: Event) {
+    setEditingEv(item);
+    setEvForm({
+      title: item.title,
+      description: item.description,
+      format: (item.format as EventFormat) || "Luring",
+      location: item.location,
+      eventDate: toDatetimeLocalInput(item.eventDate),
+    });
+    setEvFormError(null);
+    setEvModalOpen(true);
+  }
+
+  async function handleSaveEvent(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (evForm.title.trim().length < 3) {
+      setEvFormError("Judul kegiatan minimal 3 karakter.");
+      return;
+    }
+    if (evForm.description.trim().length < 10) {
+      setEvFormError("Deskripsi kegiatan minimal 10 karakter.");
+      return;
+    }
+    if (!evForm.eventDate) {
+      setEvFormError("Tanggal dan waktu pelaksanaan wajib diisi.");
+      return;
+    }
+
+    setSavingEv(true);
+    setEvFormError(null);
+    try {
+      const isoDate = new Date(evForm.eventDate).toISOString();
+      if (editingEv) {
+        const updated = await apiFetch<Event>(`/api/events/${editingEv.id}`, {
+          method: "PATCH",
+          body: JSON.stringify({
+            title: evForm.title.trim(),
+            description: evForm.description.trim(),
+            format: evForm.format,
+            location: evForm.location.trim(),
+            eventDate: isoDate,
+          }),
+        });
+        setEvents((prev) =>
+          prev.map((ev) => (ev.id === updated.id ? updated : ev)),
+        );
+      } else {
+        const created = await apiFetch<Event>("/api/events", {
+          method: "POST",
+          body: JSON.stringify({
+            title: evForm.title.trim(),
+            description: evForm.description.trim(),
+            format: evForm.format,
+            location: evForm.location.trim(),
+            eventDate: isoDate,
+          }),
+        });
+        setEvents((prev) => [created, ...prev]);
+      }
+      setEvModalOpen(false);
+    } catch (err) {
+      setEvFormError(getErrorMessage(err, "Gagal menyimpan kegiatan."));
+    } finally {
+      setSavingEv(false);
+    }
+  }
+
+  async function handleDeleteEvent(id: string) {
+    setDeletingEvId(id);
+    try {
+      await apiFetch(`/api/events/${id}`, { method: "DELETE" });
+      setEvents((prev) => prev.filter((ev) => ev.id !== id));
+    } catch (err) {
+      setEvError(getErrorMessage(err, "Gagal menghapus kegiatan."));
+    } finally {
+      setDeletingEvId(null);
+    }
+  }
+
+  async function openEventParticipants(ev: Event) {
+    setParticipantsEvent(ev);
+    setParticipantsData(null);
+    setParticipantsLoading(true);
+    setParticipantsError(null);
+    try {
+      const data = await apiFetch<EventParticipantsResponse>(
+        `/api/admin/events/${ev.id}/participants`,
+      );
+      setParticipantsData(data);
+    } catch (err) {
+      setParticipantsError(
+        getErrorMessage(err, "Gagal memuat daftar peserta RSVP."),
+      );
+    } finally {
+      setParticipantsLoading(false);
+    }
+  }
+
+  // Registry CRUD handlers
+  async function handleCreateRegistry(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!/^\d{8,14}$/.test(regForm.nim.trim())) {
+      setRegFormError("NIM harus terdiri dari 8 sampai 14 digit angka.");
+      return;
+    }
+    if (regForm.fullName.trim().length < 2) {
+      setRegFormError("Nama lengkap minimal 2 karakter.");
+      return;
+    }
+
+    setSavingReg(true);
+    setRegFormError(null);
+    try {
+      const created = await apiFetch<AcademicRegistryEntry>(
+        "/api/admin/registry",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            nim: regForm.nim.trim(),
+            fullName: regForm.fullName.trim(),
+            university: regForm.university.trim() || "Universitas Widyatama",
+            studyProgram: regForm.studyProgram.trim() || "Sistem Informasi",
+            cohortYear: Number(regForm.cohortYear),
+            graduationYear: regForm.graduationYear.trim()
+              ? Number(regForm.graduationYear)
+              : null,
+            academicStatus: regForm.academicStatus,
+          }),
+        },
+      );
+      setRegEntries((prev) => [created, ...prev]);
+      setRegModalOpen(false);
+      setRegForm((p) => ({
+        ...p,
+        nim: "",
+        fullName: "",
+        graduationYear: "",
+      }));
+    } catch (err) {
+      setRegFormError(
+        getErrorMessage(err, "Gagal menambahkan data induk akademik."),
+      );
+    } finally {
+      setSavingReg(false);
+    }
+  }
+
+  async function handleDeleteRegistry(id: string) {
+    setDeletingRegId(id);
+    try {
+      await apiFetch(`/api/admin/registry/${id}`, { method: "DELETE" });
+      setRegEntries((prev) => prev.filter((item) => item.id !== id));
+    } catch (err) {
+      setRegError(getErrorMessage(err, "Gagal menghapus data induk."));
+    } finally {
+      setDeletingRegId(null);
+    }
+  }
+
+  if (!authLoading && !canManageContent && !canReadRegistry) {
+    return (
+      <AdminPermissionDenied message="Anda memerlukan izin content.manage atau registry.read untuk mengakses halaman konten dan data induk." />
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-6">
+      <AdminPageHeader
+        eyebrow="Editorial & Registry"
+        title="Konten, Kegiatan &amp; Data Induk"
+        description="Terbitkan pengumuman resmi program studi, kelola agenda kegiatan beserta daftar peserta RSVP, serta pelihara data induk NIM untuk verifikasi otomatis."
+        actions={
+          <button
+            type="button"
+            onClick={reloadCurrentTab}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+          >
+            <RefreshIcon className="h-3.5 w-3.5" />
+            <span>Segarkan</span>
+          </button>
+        }
+      />
+
+      {/* Sub-tabs */}
+      <div
+        role="tablist"
+        aria-label="Submenu konten dan data induk"
+        className="inline-flex flex-wrap gap-1 rounded-[8px] border border-[#EAEAEA] bg-[#F7F6F3] p-1"
+      >
+        {canManageContent ? (
+          <>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "announcements"}
+              onClick={() => setActiveTabState("announcements")}
+              className={`rounded-[6px] px-4 py-2 text-xs font-medium transition-colors ${
+                activeTab === "announcements"
+                  ? "bg-[#FFFFFF] text-[#111111]"
+                  : "text-[#787774] hover:text-[#111111]"
+              }`}
+            >
+              Pengumuman
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === "events"}
+              onClick={() => setActiveTabState("events")}
+              className={`rounded-[6px] px-4 py-2 text-xs font-medium transition-colors ${
+                activeTab === "events"
+                  ? "bg-[#FFFFFF] text-[#111111]"
+                  : "text-[#787774] hover:text-[#111111]"
+              }`}
+            >
+              Kegiatan &amp; Acara
+            </button>
+          </>
+        ) : null}
+
+        {canReadRegistry ? (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "registry"}
+            onClick={() => setActiveTabState("registry")}
+            className={`rounded-[6px] px-4 py-2 text-xs font-medium transition-colors ${
+              activeTab === "registry"
+                ? "bg-[#FFFFFF] text-[#111111]"
+                : "text-[#787774] hover:text-[#111111]"
+            }`}
+          >
+            Data Induk Akademik
+          </button>
+        ) : null}
+      </div>
+
+      {/* TAB 1: PENGUMUMAN */}
+      {activeTab === "announcements" && canManageContent ? (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
+            <p className="text-xs text-[#787774]">
+              Total <span className="font-mono font-medium text-[#111111]">{announcements.length}</span> pengumuman terdaftar
+            </p>
+            <button
+              type="button"
+              onClick={openNewAnnouncement}
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
+            >
+              <PlusIcon className="h-3.5 w-3.5" />
+              <span>Buat Pengumuman</span>
+            </button>
+          </div>
+
+          {annLoading ? (
+            <AdminTableSkeleton rows={5} />
+          ) : annError ? (
+            <AdminErrorState message={annError} onRetry={reloadCurrentTab} />
+          ) : announcements.length === 0 ? (
+            <AdminEmptyState
+              title="Belum ada pengumuman"
+              description="Buat pengumuman resmi untuk disampaikan kepada seluruh mahasiswa dan alumni."
+            />
+          ) : (
+            <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                      <th className="px-4 py-3 font-medium">Judul</th>
+                      <th className="px-4 py-3 font-medium">Kategori</th>
+                      <th className="px-4 py-3 font-medium">Terbit</th>
+                      <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EAEAEA]">
+                    {announcements.map((item) => {
+                      const catStyle = getAnnouncementCategoryStyle(
+                        item.category,
+                      );
+                      return (
+                        <tr
+                          key={item.id}
+                          className="transition-colors hover:bg-[#F9F9F8]"
+                        >
+                          <td className="px-4 py-3">
+                            <div className="flex items-center gap-2">
+                              {item.isPinned ? (
+                                <PinIcon className="h-3.5 w-3.5 shrink-0 text-[#956400]" />
+                              ) : null}
+                              <p className="font-medium text-[#111111]">
+                                {item.title}
+                              </p>
+                            </div>
+                            <p className="mt-0.5 line-clamp-1 text-[#787774]">
+                              {item.body}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${catStyle.bg} ${catStyle.text}`}
+                            >
+                              {item.category}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[11px] text-[#787774]">
+                            {formatDateId(item.publishedAt)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditAnnouncement(item)}
+                                aria-label={`Edit ${item.title}`}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#2F3437] hover:bg-[#F7F6F3]"
+                              >
+                                <EditIcon className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingAnnId === item.id}
+                                onClick={() =>
+                                  void handleDeleteAnnouncement(item.id)
+                                }
+                                aria-label={`Hapus ${item.title}`}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#9F2F2D] hover:bg-[#FDEBEC] disabled:opacity-50"
+                              >
+                                <TrashIcon className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {/* TAB 2: KEGIATAN & ACARA */}
+      {activeTab === "events" && canManageContent ? (
+        <section className="space-y-4">
+          <div className="flex items-center justify-between rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
+            <p className="text-xs text-[#787774]">
+              Total <span className="font-mono font-medium text-[#111111]">{events.length}</span> agenda kegiatan
+            </p>
+            <button
+              type="button"
+              onClick={openNewEvent}
+              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
+            >
+              <PlusIcon className="h-3.5 w-3.5" />
+              <span>Tambah Kegiatan</span>
+            </button>
+          </div>
+
+          {evLoading ? (
+            <AdminTableSkeleton rows={5} />
+          ) : evError ? (
+            <AdminErrorState message={evError} onRetry={reloadCurrentTab} />
+          ) : events.length === 0 ? (
+            <AdminEmptyState
+              title="Belum ada kegiatan terjadwal"
+              description="Publikasikan acara reuni, seminar, atau webinar program studi."
+            />
+          ) : (
+            <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                      <th className="px-4 py-3 font-medium">Kegiatan</th>
+                      <th className="px-4 py-3 font-medium">Format &amp; Lokasi</th>
+                      <th className="px-4 py-3 font-medium">Jadwal</th>
+                      <th className="px-4 py-3 font-medium">Peserta RSVP</th>
+                      <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EAEAEA]">
+                    {events.map((ev) => {
+                      const count = getEventAttendeeCount(ev);
+                      return (
+                        <tr
+                          key={ev.id}
+                          className="transition-colors hover:bg-[#F9F9F8]"
+                        >
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-[#111111]">
+                              {ev.title}
+                            </p>
+                            <p className="mt-0.5 line-clamp-1 text-[#787774]">
+                              {ev.description}
+                            </p>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="rounded-full bg-[#E1F3FE] px-2 py-0.5 text-[10px] font-medium uppercase text-[#1F6C9F]">
+                              {ev.format}
+                            </span>
+                            <p className="mt-1 text-[#2F3437]">{ev.location}</p>
+                          </td>
+                          <td className="px-4 py-3 font-mono text-[11px] text-[#787774]">
+                            {formatDateTimeId(ev.eventDate)}
+                          </td>
+                          <td className="px-4 py-3">
+                            {canManageContent || canReadAnalytics ? (
+                              <button
+                                type="button"
+                                onClick={() => void openEventParticipants(ev)}
+                                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1 font-mono text-[11px] font-medium text-[#111111] hover:bg-[#F7F6F3]"
+                              >
+                                <UsersIcon className="h-3.5 w-3.5" />
+                                <span>{count} Peserta</span>
+                              </button>
+                            ) : (
+                              <span className="font-mono text-[11px] text-[#787774]">
+                                {count}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex items-center justify-end gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => openEditEvent(ev)}
+                                aria-label={`Edit ${ev.title}`}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#2F3437] hover:bg-[#F7F6F3]"
+                              >
+                                <EditIcon className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={deletingEvId === ev.id}
+                                onClick={() => void handleDeleteEvent(ev.id)}
+                                aria-label={`Hapus ${ev.title}`}
+                                className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#9F2F2D] hover:bg-[#FDEBEC] disabled:opacity-50"
+                              >
+                                <TrashIcon className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {/* TAB 3: DATA INDUK AKADEMIK */}
+      {activeTab === "registry" && canReadRegistry ? (
+        <section className="space-y-4">
+          <div className="flex flex-col justify-between gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center">
+            <div className="relative w-full sm:w-80">
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
+              <input
+                type="text"
+                value={regSearchInput}
+                onChange={(e) => setRegSearchInput(e.target.value)}
+                placeholder="Cari NIM, nama, atau prodi..."
+                className="w-full rounded-[6px] border border-[#EAEAEA] py-2 pl-9 pr-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+
+            {canWriteRegistry ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setRegFormError(null);
+                  setRegModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 self-start rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333] sm:self-auto"
+              >
+                <PlusIcon className="h-3.5 w-3.5" />
+                <span>Tambah Data Induk NIM</span>
+              </button>
+            ) : null}
+          </div>
+
+          {regLoading ? (
+            <AdminTableSkeleton rows={6} />
+          ) : regError ? (
+            <AdminErrorState message={regError} onRetry={reloadCurrentTab} />
+          ) : regEntries.length === 0 ? (
+            <AdminEmptyState
+              title="Data induk akademik kosong"
+              description="Tambahkan entri NIM mahasiswa atau alumni agar pendaftaran dapat terverifikasi otomatis."
+            />
+          ) : (
+            <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                      <th className="px-4 py-3 font-medium">NIM</th>
+                      <th className="px-4 py-3 font-medium">Nama Lengkap</th>
+                      <th className="px-4 py-3 font-medium">Program Studi</th>
+                      <th className="px-4 py-3 font-medium">Angkatan / Lulus</th>
+                      <th className="px-4 py-3 font-medium">Status</th>
+                      {canWriteRegistry ? (
+                        <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                      ) : null}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[#EAEAEA]">
+                    {regEntries.map((entry) => (
+                      <tr
+                        key={entry.id}
+                        className="transition-colors hover:bg-[#F9F9F8]"
+                      >
+                        <td className="px-4 py-3 font-mono text-[11px] font-semibold text-[#111111]">
+                          {entry.nim}
+                        </td>
+                        <td className="px-4 py-3 text-[#111111]">
+                          {entry.fullName}
+                        </td>
+                        <td className="px-4 py-3 text-[#787774]">
+                          {entry.studyProgram} &middot; {entry.university}
+                        </td>
+                        <td className="px-4 py-3 font-mono text-[11px] text-[#2F3437]">
+                          {entry.cohortYear}
+                          {entry.graduationYear
+                            ? ` / Lulus ${entry.graduationYear}`
+                            : ""}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${
+                              entry.academicStatus === "STUDENT"
+                                ? "bg-[#E1F3FE] text-[#1F6C9F]"
+                                : "bg-[#EDF3EC] text-[#346538]"
+                            }`}
+                          >
+                            {getAcademicStatusLabel(entry.academicStatus)}
+                          </span>
+                        </td>
+                        {canWriteRegistry ? (
+                          <td className="px-4 py-3 text-right">
+                            <button
+                              type="button"
+                              disabled={deletingRegId === entry.id}
+                              onClick={() =>
+                                void handleDeleteRegistry(entry.id)
+                              }
+                              aria-label={`Hapus NIM ${entry.nim}`}
+                              className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#9F2F2D] hover:bg-[#FDEBEC] disabled:opacity-50"
+                            >
+                              <TrashIcon className="h-3.5 w-3.5" />
+                            </button>
+                          </td>
+                        ) : null}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <AdminPagination
+                meta={regMeta}
+                onPageChange={(next) => {
+                  setRegLoading(true);
+                  setRegPage(next);
+                }}
+                itemLabel="entri"
+              />
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {/* Announcement Modal */}
+      <AdminModal
+        open={annModalOpen}
+        title={editingAnn ? "Edit Pengumuman" : "Buat Pengumuman Baru"}
+        maxWidthClass="max-w-xl"
+        onClose={() => {
+          if (!savingAnn) setAnnModalOpen(false);
+        }}
+      >
+        <form
+          onSubmit={(e) => void handleSaveAnnouncement(e)}
+          className="space-y-3.5 text-xs"
+        >
+          {annFormError ? (
+            <div className="rounded-[6px] border border-[#9F2F2D]/20 bg-[#FDEBEC] px-3 py-2 text-[#9F2F2D]">
+              {annFormError}
+            </div>
+          ) : null}
+
+          <div>
+            <label className="block font-medium text-[#111111]">Judul</label>
+            <input
+              type="text"
+              required
+              value={annForm.title}
+              onChange={(e) =>
+                setAnnForm((p) => ({ ...p, title: e.target.value }))
+              }
+              className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block font-medium text-[#111111]">
+                Kategori
+              </label>
+              <select
+                value={annForm.category}
+                onChange={(e) =>
+                  setAnnForm((p) => ({
+                    ...p,
+                    category: e.target.value as AnnouncementCategory,
+                  }))
+                }
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              >
+                <option value="Umum">Umum</option>
+                <option value="Akademik">Akademik</option>
+                <option value="Beasiswa">Beasiswa</option>
+                <option value="Karir">Karir</option>
+                <option value="Kemahasiswaan">Kemahasiswaan</option>
+              </select>
+            </div>
+            <label className="mt-6 flex items-center gap-2 text-[#111111]">
+              <input
+                type="checkbox"
+                checked={annForm.isPinned}
+                onChange={(e) =>
+                  setAnnForm((p) => ({ ...p, isPinned: e.target.checked }))
+                }
+              />
+              <span>Sematkan di bagian atas (Pinned)</span>
+            </label>
+          </div>
+
+          <div>
+            <label className="block font-medium text-[#111111]">
+              Isi Pengumuman
+            </label>
+            <textarea
+              rows={5}
+              required
+              value={annForm.body}
+              onChange={(e) =>
+                setAnnForm((p) => ({ ...p, body: e.target.value }))
+              }
+              className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-[#EAEAEA] pt-4">
+            <button
+              type="button"
+              onClick={() => setAnnModalOpen(false)}
+              className="rounded-[6px] border border-[#EAEAEA] px-4 py-2 font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={savingAnn}
+              className="rounded-[6px] bg-[#111111] px-4 py-2 font-medium text-[#FFFFFF] hover:bg-[#333333] disabled:opacity-50"
+            >
+              {savingAnn ? "Menyimpan..." : "Simpan Pengumuman"}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Event Modal */}
+      <AdminModal
+        open={evModalOpen}
+        title={editingEv ? "Edit Kegiatan" : "Tambah Kegiatan Baru"}
+        maxWidthClass="max-w-xl"
+        onClose={() => {
+          if (!savingEv) setEvModalOpen(false);
+        }}
+      >
+        <form
+          onSubmit={(e) => void handleSaveEvent(e)}
+          className="space-y-3.5 text-xs"
+        >
+          {evFormError ? (
+            <div className="rounded-[6px] border border-[#9F2F2D]/20 bg-[#FDEBEC] px-3 py-2 text-[#9F2F2D]">
+              {evFormError}
+            </div>
+          ) : null}
+
+          <div>
+            <label className="block font-medium text-[#111111]">
+              Judul Kegiatan
+            </label>
+            <input
+              type="text"
+              required
+              value={evForm.title}
+              onChange={(e) =>
+                setEvForm((p) => ({ ...p, title: e.target.value }))
+              }
+              className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block font-medium text-[#111111]">Format</label>
+              <select
+                value={evForm.format}
+                onChange={(e) =>
+                  setEvForm((p) => ({
+                    ...p,
+                    format: e.target.value as EventFormat,
+                  }))
+                }
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              >
+                <option value="Luring">Luring</option>
+                <option value="Daring">Daring</option>
+                <option value="Hibrida">Hibrida</option>
+              </select>
+            </div>
+            <div>
+              <label className="block font-medium text-[#111111]">
+                Tanggal &amp; Waktu
+              </label>
+              <input
+                type="datetime-local"
+                required
+                value={evForm.eventDate}
+                onChange={(e) =>
+                  setEvForm((p) => ({ ...p, eventDate: e.target.value }))
+                }
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 font-mono text-[11px] focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block font-medium text-[#111111]">
+              Lokasi / Tautan Rapat
+            </label>
+            <input
+              type="text"
+              required
+              value={evForm.location}
+              onChange={(e) =>
+                setEvForm((p) => ({ ...p, location: e.target.value }))
+              }
+              placeholder="Auditorium Universitas Widyatama / Zoom Meeting"
+              className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="block font-medium text-[#111111]">
+              Deskripsi Kegiatan
+            </label>
+            <textarea
+              rows={4}
+              required
+              value={evForm.description}
+              onChange={(e) =>
+                setEvForm((p) => ({ ...p, description: e.target.value }))
+              }
+              className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-[#EAEAEA] pt-4">
+            <button
+              type="button"
+              onClick={() => setEvModalOpen(false)}
+              className="rounded-[6px] border border-[#EAEAEA] px-4 py-2 font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={savingEv}
+              className="rounded-[6px] bg-[#111111] px-4 py-2 font-medium text-[#FFFFFF] hover:bg-[#333333] disabled:opacity-50"
+            >
+              {savingEv ? "Menyimpan..." : "Simpan Kegiatan"}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+
+      {/* Event Participants Modal */}
+      <AdminModal
+        open={Boolean(participantsEvent)}
+        title="Daftar Peserta RSVP"
+        subtitle={
+          participantsEvent
+            ? `${participantsEvent.title} · ${formatDateTimeId(participantsEvent.eventDate)}`
+            : undefined
+        }
+        maxWidthClass="max-w-2xl"
+        onClose={() => setParticipantsEvent(null)}
+      >
+        {participantsLoading ? (
+          <div className="space-y-2.5">
+            <div className="h-10 animate-pulse rounded-[6px] bg-[#F7F6F3]" />
+            <div className="h-10 animate-pulse rounded-[6px] bg-[#F7F6F3]" />
+          </div>
+        ) : participantsError ? (
+          <AdminErrorState message={participantsError} />
+        ) : !participantsData || participantsData.participants.length === 0 ? (
+          <AdminEmptyState
+            title="Belum ada peserta terdaftar"
+            description="Peserta yang menekan RSVP pada acara ini akan muncul di sini."
+          />
+        ) : (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 font-mono text-[11px] text-[#787774]">
+              <CalendarIcon className="h-3.5 w-3.5" />
+              <span>
+                Total {participantsData.participants.length} peserta terkonfirmasi
+              </span>
+            </div>
+            <div className="overflow-hidden rounded-[8px] border border-[#EAEAEA]">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase text-[#787774]">
+                    <th className="px-3 py-2 font-medium">Peserta</th>
+                    <th className="px-3 py-2 font-medium">Prodi / Angkatan</th>
+                    <th className="px-3 py-2 font-medium">Verifikasi</th>
+                    <th className="px-3 py-2 font-medium">Waktu RSVP</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#EAEAEA]">
+                  {participantsData.participants.map((p) => {
+                    const vMeta = getVerificationMeta(p.user.verificationStatus);
+                    return (
+                      <tr key={p.rsvpId}>
+                        <td className="px-3 py-2">
+                          <p className="font-medium text-[#111111]">
+                            {p.user.fullName}
+                          </p>
+                          <p className="font-mono text-[10px] text-[#787774]">
+                            {p.user.nim} &middot; {p.user.email}
+                          </p>
+                        </td>
+                        <td className="px-3 py-2 text-[#2F3437]">
+                          {p.user.studyProgram} ({p.user.cohortYear})
+                        </td>
+                        <td className="px-3 py-2">
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${vMeta.badgeClass}`}
+                          >
+                            {vMeta.label}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 font-mono text-[10px] text-[#787774]">
+                          {formatDateTimeId(p.registeredAt)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </AdminModal>
+
+      {/* Registry Modal */}
+      <AdminModal
+        open={regModalOpen}
+        title="Tambah Data Induk Akademik"
+        onClose={() => {
+          if (!savingReg) setRegModalOpen(false);
+        }}
+      >
+        <form
+          onSubmit={(e) => void handleCreateRegistry(e)}
+          className="space-y-3.5 text-xs"
+        >
+          {regFormError ? (
+            <div className="rounded-[6px] border border-[#9F2F2D]/20 bg-[#FDEBEC] px-3 py-2 text-[#9F2F2D]">
+              {regFormError}
+            </div>
+          ) : null}
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block font-medium text-[#111111]">NIM</label>
+              <input
+                type="text"
+                required
+                value={regForm.nim}
+                onChange={(e) =>
+                  setRegForm((p) => ({ ...p, nim: e.target.value }))
+                }
+                placeholder="2406999001"
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-[#111111]">
+                Nama Lengkap
+              </label>
+              <input
+                type="text"
+                required
+                value={regForm.fullName}
+                onChange={(e) =>
+                  setRegForm((p) => ({ ...p, fullName: e.target.value }))
+                }
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="block font-medium text-[#111111]">
+                Universitas
+              </label>
+              <input
+                type="text"
+                value={regForm.university}
+                onChange={(e) =>
+                  setRegForm((p) => ({ ...p, university: e.target.value }))
+                }
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-[#111111]">
+                Program Studi
+              </label>
+              <input
+                type="text"
+                value={regForm.studyProgram}
+                onChange={(e) =>
+                  setRegForm((p) => ({ ...p, studyProgram: e.target.value }))
+                }
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label className="block font-medium text-[#111111]">
+                Angkatan
+              </label>
+              <input
+                type="number"
+                required
+                value={regForm.cohortYear}
+                onChange={(e) =>
+                  setRegForm((p) => ({ ...p, cohortYear: e.target.value }))
+                }
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-[#111111]">
+                Tahun Lulus
+              </label>
+              <input
+                type="number"
+                value={regForm.graduationYear}
+                onChange={(e) =>
+                  setRegForm((p) => ({ ...p, graduationYear: e.target.value }))
+                }
+                placeholder="Opsional"
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="block font-medium text-[#111111]">
+                Status Akademik
+              </label>
+              <select
+                value={regForm.academicStatus}
+                onChange={(e) =>
+                  setRegForm((p) => ({
+                    ...p,
+                    academicStatus: e.target.value as AcademicStatus,
+                  }))
+                }
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              >
+                <option value="STUDENT">Mahasiswa</option>
+                <option value="ALUMNI">Alumni</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 border-t border-[#EAEAEA] pt-4">
+            <button
+              type="button"
+              onClick={() => setRegModalOpen(false)}
+              className="rounded-[6px] border border-[#EAEAEA] px-4 py-2 font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={savingReg}
+              className="rounded-[6px] bg-[#111111] px-4 py-2 font-medium text-[#FFFFFF] hover:bg-[#333333] disabled:opacity-50"
+            >
+              {savingReg ? "Menyimpan..." : "Simpan ke Induk"}
+            </button>
+          </div>
+        </form>
+      </AdminModal>
+    </div>
+  );
+}
