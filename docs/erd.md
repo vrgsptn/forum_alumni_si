@@ -1,6 +1,6 @@
 # ERD & Alur Autentikasi — Forum Alumni Sistem Informasi Universitas Widyatama
 
-Dokumen ini mendefinisikan skema basis data relasional aktual (**Entity-Relationship Diagram**) pada database PostgreSQL **`forum_alumni_si`** (dikelola melalui Prisma ORM di `backend/prisma/schema.prisma`) serta alur autentikasi dan verifikasi kampus.
+Dokumen ini mendefinisikan skema basis data relasional aktual (**Entity-Relationship Diagram**) pada database PostgreSQL **`forum_alumni_si`** (18 model tabel pada `backend/prisma/schema.prisma`) serta alur autentikasi terpisah untuk anggota (`/login`) dan administrator (`/admin/login`), verifikasi kampus 5-tahap, dan tata kelola akun.
 
 ---
 
@@ -8,53 +8,45 @@ Dokumen ini mendefinisikan skema basis data relasional aktual (**Entity-Relation
 
 - **Database Engine**: **PostgreSQL** lokal (`forum_alumni_si`).
 - **ORM & Migrasi**: **Prisma ORM 7** (`@prisma/client` + `@prisma/adapter-pg`) pada proyek standalone `backend/`.
-- **Lokasi Skema & Seeder**:
+- **Lokasi Skema & Migrasi**:
   - `backend/prisma/schema.prisma`
   - `backend/prisma/migrations/20261218142116_init/`
+  - `backend/prisma/migrations/20261218153000_admin_rbac_governance/`
   - `backend/prisma/seed.ts`
 
 ---
 
-## 2. Alur Autentikasi, Verifikasi Kampus, & Route Guard
+## 2. Alur Autentikasi, Verifikasi 5-Tahap, & Route Guard
 
-Setiap permintaan ke rute terproteksi (`/`, `/direktori`, `/lowongan`, `/pengumuman`, `/profil`, `/threads/*`, `/admin/*`) diperiksa oleh `frontend/proxy.ts` melalui keberadaan HTTP-only cookie `forum_alumni_session`. Validasi sesi dan peran (`ALUMNI` / `ADMIN`) dilakukan oleh middleware `requireAuth` & `requireAdmin` di backend serta `AuthProvider` (`GET /api/auth/me`) di frontend.
+`frontend/proxy.ts` memisahkan rute anggota (redirect ke `/login`) dan rute konsol administrator `/admin/*` selain `/admin/login` (redirect ke `/admin/login`). Di backend, `resolveSession` memastikan hanya pengguna dengan `accountStatus === 'ACTIVE'` dan `isActive === true` yang dapat memakai sesi aktif; akun `SUSPENDED` atau `INACTIVE` ditolak dengan `403` dan sesi aktifnya segera dicabut.
 
 ```mermaid
 flowchart TD
-    Start["Pengguna membuka rute terproteksi"] --> CheckCookie{"Cookie sesi ada?"}
-    CheckCookie -- "Tidak" --> Login["Halaman /login"]
-    CheckCookie -- "Ya" --> ValidateMe["GET /api/auth/me"]
-    ValidateMe -- "401 / tidak valid" --> Login
-    ValidateMe -- "200 Valid" --> Home["Akses Halaman Aplikasi"]
+    Start["Pengguna membuka rute terproteksi"] --> IsAdminRoute{"Rute /admin/* (selain /admin/login)?"}
+    IsAdminRoute -- "Ya" --> CheckAdminCookie{"Cookie sesi ada?"}
+    CheckAdminCookie -- "Tidak" --> AdminLogin["Halaman /admin/login (POST /api/auth/admin-login)"]
+    CheckAdminCookie -- "Ya" --> ValidateAdmin["GET /api/auth/me + isAdminRole()"]
+    ValidateAdmin -- "Bukan admin / 401" --> Restricted["403 Akses Terbatas -> /admin/login"]
+    ValidateAdmin -- "Admin valid" --> AdminShell["AdminShell + Sidebar berbasis permissions"]
 
-    Login --> Action{"Aksi pengguna"}
-    Action -- "Daftar akun baru" --> Register["Halaman /register (Student/Alumni + Email Kampus + KTM)"]
-    Register --> SubmitReg["POST /api/auth/register -> kirim OTP 6-digit & link"]
-    SubmitReg --> VerifyPage["Halaman /verify-email"]
-    VerifyPage --> VerifyEmail["POST /api/auth/verify-email (OTP / Token)"]
-    VerifyEmail --> MatchRegistry{"NIM cocok di academic_registries?"}
-    MatchRegistry -- "Ya" --> Verified["verificationStatus = VERIFIED"]
-    MatchRegistry -- "Tidak" --> Pending["verificationStatus = PENDING_REVIEW (Tinjauan Admin)"]
-    Verified --> Login
-    Pending --> Login
+    IsAdminRoute -- "Tidak" --> CheckUserCookie{"Cookie sesi ada?"}
+    CheckUserCookie -- "Tidak" --> Login["Halaman /login (POST /api/auth/login)"]
+    CheckUserCookie -- "Ya" --> ValidateUser["GET /api/auth/me"]
+    ValidateUser -- "401 / tidak valid" --> Login
+    ValidateUser -- "200 Valid" --> App["Website Alumni (/, /direktori, /profil, /masukan, ...)"]
 
-    Action -- "Lupa kata sandi" --> Forgot["POST /api/auth/forgot-password"]
-    Forgot --> ResetPage["Halaman /reset-password?token=..."]
-    ResetPage --> Login
-
-    Action -- "Submit Email/NIM & Sandi" --> VerifyCreds{"Kredensial valid & email terverifikasi?"}
-    VerifyCreds -- "Belum verifikasi email (403)" --> VerifyPage
-    VerifyCreds -- "Salah / terkunci" --> LoginError["Tampilkan pesan error"]
-    LoginError --> Login
-    VerifyCreds -- "Valid" --> CreateSession["Buat baris sessions & set HttpOnly cookie"]
-    CreateSession --> Home
+    Login --> Register["/register -> POST /api/auth/register (status awal PENDING)"]
+    Register --> VerifyEmail["/verify-email -> POST /api/auth/verify-email (OTP / Token)"]
+    VerifyEmail --> MatchReg{"NIM cocok di academic_registries?"}
+    MatchReg -- "Ya" --> Approved["APPROVED (isVerified = true) + Email"]
+    MatchReg -- "Tidak" --> Pending["PENDING -> Review Admin (UNDER_REVIEW / NEEDS_REVISION / APPROVED / REJECTED)"]
+    Pending --> Resubmit["Jika NEEDS_REVISION/REJECTED -> PATCH /api/users/me/resubmit-verification"]
+    Resubmit --> Pending
 ```
 
 ---
 
-## 3. Entity-Relationship Diagram (ERD)
-
-Skema berikut mencerminkan seluruh 14 tabel model pada `backend/prisma/schema.prisma` (ditambah tabel internal `_prisma_migrations`):
+## 3. Entity-Relationship Diagram (ERD) — 18 Model Prisma
 
 ```mermaid
 erDiagram
@@ -66,9 +58,13 @@ erDiagram
     USERS ||--o{ THREAD_BOOKMARKS : "menyimpan"
     USERS ||--o{ EVENTS : "mengelola"
     USERS ||--o{ EVENT_RSVPS : "mendaftar hadir"
-    USERS ||--o{ JOB_POSTINGS : "merujuk"
+    USERS ||--o{ JOB_POSTINGS : "merujuk / memoderasi"
     USERS ||--o{ ANNOUNCEMENTS : "menerbitkan"
     USERS ||--o{ NOTIFICATIONS : "menerima"
+    USERS ||--o{ AUDIT_LOGS : "pelaku aksi"
+    USERS ||--o{ REGISTRATION_STATUS_HISTORIES : "riwayat status & reviewer"
+    USERS ||--o{ PROFILE_CHANGE_REQUESTS : "mengajukan / meninjau"
+    USERS ||--o{ USER_REPORTS : "melaporkan / ditugaskan"
 
     CATEGORIES ||--o{ THREADS : "mengelompokkan"
     THREADS ||--o{ THREAD_REPLIES : "memiliki"
@@ -83,12 +79,13 @@ erDiagram
         varchar passwordHash
         varchar fullName
         int cohortYear
+        int graduationYear
         varchar university
         varchar faculty
         varchar studyProgram
         varchar concentration
         enum academicStatus "STUDENT | ALUMNI"
-        enum role "ALUMNI | ADMIN"
+        enum role "ALUMNI | ADMIN | SUPER_ADMIN | ADMIN_VERIFIKATOR | ADMIN_OPERATOR | ADMIN_VIEWER"
         varchar roleTitle
         varchar company
         text bio
@@ -97,10 +94,18 @@ erDiagram
         varchar city
         timestamp emailVerifiedAt
         boolean isVerified
-        enum verificationStatus "UNVERIFIED | PENDING_REVIEW | VERIFIED | REJECTED"
+        enum verificationStatus "PENDING | UNDER_REVIEW | NEEDS_REVISION | APPROVED | REJECTED"
         varchar verificationDocPath
         varchar verificationNote
+        enum accountStatus "ACTIVE | INACTIVE | SUSPENDED"
+        varchar suspendReason
+        timestamp suspendedAt
         boolean isActive
+        text internalAdminNote
+        boolean isVisibleInDirectory
+        boolean showEmailInDirectory
+        boolean showPhoneInDirectory
+        timestamp lastLoginAt
         int failedLoginAttempts
         timestamp lockedUntil
         timestamp createdAt
@@ -114,6 +119,7 @@ erDiagram
         varchar university
         varchar studyProgram
         int cohortYear
+        int graduationYear
         enum academicStatus "STUDENT | ALUMNI"
         timestamp createdAt
     }
@@ -215,6 +221,10 @@ erDiagram
         text description
         varchar applicationUrl
         boolean isActive
+        enum moderationStatus "PENDING | APPROVED | REJECTED | ARCHIVED"
+        varchar moderationNote
+        uuid moderatedById FK
+        timestamp moderatedAt
         timestamp createdAt
         timestamp updatedAt
     }
@@ -240,15 +250,72 @@ erDiagram
         boolean isRead
         timestamp createdAt
     }
+
+    AUDIT_LOGS {
+        uuid id PK
+        uuid actorId FK
+        varchar actorEmail
+        varchar actorRole
+        varchar action
+        varchar targetType
+        varchar targetId
+        varchar summary
+        json metadata
+        varchar ipAddress
+        timestamp createdAt
+    }
+
+    REGISTRATION_STATUS_HISTORIES {
+        uuid id PK
+        uuid userId FK
+        enum fromStatus "VerificationStatus?"
+        enum toStatus "VerificationStatus"
+        uuid changedById FK
+        varchar reason
+        varchar internalNote
+        timestamp createdAt
+    }
+
+    PROFILE_CHANGE_REQUESTS {
+        uuid id PK
+        uuid userId FK
+        enum type "PROFILE_UPDATE | ACADEMIC_CORRECTION | ACCOUNT_DELETION"
+        json payload
+        text reason
+        enum status "PENDING | UNDER_REVIEW | APPROVED | REJECTED"
+        uuid reviewedById FK
+        varchar reviewNote
+        timestamp reviewedAt
+        timestamp createdAt
+        timestamp updatedAt
+    }
+
+    USER_REPORTS {
+        uuid id PK
+        uuid reporterId FK
+        enum targetType "THREAD | REPLY | JOB | USER | GENERAL_FEEDBACK"
+        varchar targetId
+        varchar subject
+        text description
+        enum status "OPEN | INVESTIGATING | RESOLVED | DISMISSED"
+        uuid assignedToId FK
+        varchar resolutionNote
+        timestamp resolvedAt
+        timestamp createdAt
+        timestamp updatedAt
+    }
 ```
 
 ---
 
-## 4. Catatan Relasi, Enum, & Constraint PostgreSQL
+## 4. Catatan Enum, Relasi, & Constraint PostgreSQL
 
-- **`users` (`nim` & `email` UNIQUE)**: Mendukung login dengan Email maupun NIM; menyimpan status akademik (`STUDENT` / `ALUMNI`), peran RBAC (`ALUMNI` / `ADMIN`), status verifikasi (`UNVERIFIED` / `PENDING_REVIEW` / `VERIFIED` / `REJECTED`), path dokumen KTM, dan proteksi lockout (`failedLoginAttempts`, `lockedUntil`).
-- **`academic_registries` (`nim` UNIQUE)**: Data induk mahasiswa & alumni terdaftar yang dicocokkan otomatis ketika pengguna menyelesaikan verifikasi email.
-- **`verification_tokens`**: Menyimpan hash kode OTP 6-digit (`codeHash`) dan token tautan (`tokenHash` UNIQUE) untuk verifikasi email maupun reset kata sandi, lengkap dengan pelacakan `attempts`, `expiresAt`, dan `consumedAt`.
-- **`sessions` (`tokenHash` UNIQUE)**: Menyimpan sesi aktif HTTP-only cookie beserta IP/User-Agent dan masa berlaku (`7` hari standar, `30` hari untuk *Remember Me*).
-- **`thread_supports` & `thread_bookmarks`**: Menggunakan *composite unique constraint* `(threadId, userId)` untuk toggle idempoten dukungan dan simpan utas.
-- **`event_rsvps`**: Menggunakan *composite unique constraint* `(eventId, userId)` untuk mencatat kehadiran acara alumni.
+- **`Role`**: `ALUMNI`, `ADMIN` (alias `SUPER_ADMIN`), `SUPER_ADMIN`, `ADMIN_VERIFIKATOR`, `ADMIN_OPERATOR`, `ADMIN_VIEWER`.
+- **`VerificationStatus` vs `AccountStatus`**:
+  - `VerificationStatus` (`PENDING`, `UNDER_REVIEW`, `NEEDS_REVISION`, `APPROVED`, `REJECTED`) melacak status verifikasi akademik/KTM (`isVerified` tersinkron menjadi `true` hanya saat `APPROVED`).
+  - `AccountStatus` (`ACTIVE`, `INACTIVE`, `SUSPENDED`) mengontrol izin akses akun secara terpisah (`isActive` tersinkron menjadi `true` hanya saat `ACTIVE`), lengkap dengan `suspendReason` dan `suspendedAt`.
+- **Privasi Direktori pada `users`**: `isVisibleInDirectory`, `showEmailInDirectory`, dan `showPhoneInDirectory` mengontrol visibilitas profil serta eksposur email/telepon di endpoint `GET /api/users/directory`.
+- **`internalAdminNote` & `RegistrationStatusHistory.internalNote`**: Hanya diserialisasi pada endpoint admin (`sanitizeAdminUser`), tidak pernah dikirim ke endpoint alumni (`/api/auth/me`, `/api/users/me/registration-history`).
+- **`job_postings.moderationStatus`**: `PENDING`, `APPROVED`, `REJECTED`, `ARCHIVED` untuk moderasi lowongan sebelum tampil di daftar publik.
+- **`audit_logs`**: Menyimpan jejak audit dengan `actorId` (`onDelete: SetNull`) dan snapshot `actorEmail` / `actorRole` agar histori audit tetap utuh meski akun aktor dihapus.
+- **Composite Unique Constraints**: `(threadId, userId)` pada `thread_supports` & `thread_bookmarks`, serta `(eventId, userId)` pada `event_rsvps`.
