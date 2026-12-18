@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export default function LoginPage() {
   return (
     <AuthShell
-      eyebrow="Akses Anggota / 01"
+      eyebrow="Akses Anggota"
       title="Masuk ke Forum Alumni"
       subtitle="Gunakan email terdaftar atau NIM Anda untuk melanjutkan diskusi dan mengakses direktori lintas angkatan."
     >

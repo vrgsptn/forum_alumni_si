@@ -3,7 +3,9 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { setClientSession } from "@/lib/auth-session";
+import { ApiError, apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import type { AlumniUser } from "@/types/forum";
 import { ArrowRightIcon } from "./auth-icons";
 import {
   FormAlert,
@@ -17,25 +19,31 @@ interface LoginErrors {
   password?: string;
 }
 
+interface StatusMessage {
+  variant: "error" | "success" | "info";
+  title: string;
+  message: string;
+  verifyEmail?: string;
+}
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const NIM_PATTERN = /^\d{8,14}$/;
 
 export function LoginForm() {
   const router = useRouter();
+  const { setUser } = useAuth();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
   const [errors, setErrors] = useState<LoginErrors>({});
   const [isLoading, setIsLoading] = useState(false);
-  const [statusMessage, setStatusMessage] = useState<{
-    variant: "error" | "success" | "info";
-    title: string;
-    message: string;
-  } | null>(null);
+  const [statusMessage, setStatusMessage] = useState<StatusMessage | null>(null);
 
   const [showForgot, setShowForgot] = useState(false);
   const [resetEmail, setResetEmail] = useState("");
+  const [resetLoading, setResetLoading] = useState(false);
   const [resetSent, setResetSent] = useState(false);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
 
   function validate(): LoginErrors {
     const nextErrors: LoginErrors = {};
@@ -50,8 +58,6 @@ export function LoginForm() {
 
     if (!password) {
       nextErrors.password = "Kata sandi wajib diisi.";
-    } else if (password.length < 6) {
-      nextErrors.password = "Kata sandi minimal terdiri dari 6 karakter.";
     }
 
     return nextErrors;
@@ -68,57 +74,142 @@ export function LoginForm() {
     }
 
     setIsLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 800));
-
-    // Simulasi validasi kredensial agar state error mudah diuji
-    if (password === "salah123" || identifier.trim() === "gagal@alumni-si.ac.id") {
-      setIsLoading(false);
-      setStatusMessage({
-        variant: "error",
-        title: "Gagal memverifikasi akun",
-        message:
-          "Kombinasi email/NIM dan kata sandi tidak ditemukan. Periksa kembali data Anda atau gunakan tautan pemulihan kata sandi.",
+    try {
+      const response = await apiFetch<{ user: AlumniUser }>("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({
+          identifier: identifier.trim(),
+          password,
+          rememberMe,
+        }),
       });
-      return;
-    }
 
-    setClientSession(rememberMe);
-    setIsLoading(false);
-    setStatusMessage({
-      variant: "success",
-      title: "Berhasil masuk",
-      message:
-        "Sesi alumni terverifikasi. Mengarahkan Anda ke beranda Forum Alumni SI...",
-    });
-
-    setTimeout(() => {
+      setUser(response.user);
+      setStatusMessage(null);
       router.replace("/");
       router.refresh();
-    }, 550);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        if (error.status === 403 && error.code === "EMAIL_NOT_VERIFIED") {
+          const detailsEmail =
+            error.details &&
+            typeof error.details === "object" &&
+            "email" in error.details &&
+            typeof (error.details as { email?: unknown }).email === "string"
+              ? (error.details as { email: string }).email
+              : EMAIL_PATTERN.test(identifier.trim())
+                ? identifier.trim()
+                : "";
+
+          setStatusMessage({
+            variant: "info",
+            title: "Email belum diverifikasi",
+            message:
+              error.message ||
+              "Akun Anda belum mengonfirmasi alamat email kampus. Verifikasikan email Anda melalui kode OTP atau tautan verifikasi untuk melanjutkan.",
+            verifyEmail: detailsEmail,
+          });
+          return;
+        }
+
+        if (
+          error.status === 423 ||
+          error.status === 429 ||
+          error.code === "ACCOUNT_LOCKED" ||
+          error.code === "RATE_LIMITED"
+        ) {
+          setStatusMessage({
+            variant: "error",
+            title: "Akses ditangguhkan sementara",
+            message: error.message,
+          });
+          return;
+        }
+
+        setStatusMessage({
+          variant: "error",
+          title: "Gagal masuk ke akun",
+          message: error.message,
+        });
+        return;
+      }
+
+      setStatusMessage({
+        variant: "error",
+        title: "Koneksi terganggu",
+        message:
+          "Tidak dapat terhubung ke server autentikasi. Periksa koneksi Anda lalu coba kembali.",
+      });
+    } finally {
+      setIsLoading(false);
+    }
   }
 
-  function handleResetRequest(event: FormEvent<HTMLFormElement>) {
+  async function handleResetRequest(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!EMAIL_PATTERN.test(resetEmail.trim())) {
+    const trimmedEmail = resetEmail.trim();
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
       setStatusMessage({
         variant: "error",
         title: "Email pemulihan tidak valid",
-        message: "Masukkan alamat email alumni yang terdaftar untuk menerima tautan reset.",
+        message:
+          "Masukkan alamat email yang terdaftar untuk menerima tautan pengaturan ulang kata sandi.",
       });
       return;
     }
+
     setStatusMessage(null);
-    setResetSent(true);
+    setResetLoading(true);
+    try {
+      const response = await apiFetch<{ message?: string } | undefined>(
+        "/api/auth/forgot-password",
+        {
+          method: "POST",
+          body: JSON.stringify({ email: trimmedEmail }),
+        },
+      );
+      setResetSent(true);
+      setResetMessage(
+        response?.message ||
+          `Jika email ${trimmedEmail} terdaftar, tautan pengaturan ulang kata sandi telah dikirimkan ke kotak masuk Anda.`,
+      );
+    } catch (error) {
+      setStatusMessage({
+        variant: "error",
+        title: "Gagal mengirim tautan pemulihan",
+        message:
+          error instanceof ApiError
+            ? error.message
+            : "Terjadi kesalahan saat memproses permintaan pemulihan kata sandi.",
+      });
+    } finally {
+      setResetLoading(false);
+    }
   }
 
   return (
     <div className="space-y-6">
       {statusMessage ? (
-        <FormAlert
-          variant={statusMessage.variant}
-          title={statusMessage.title}
-          message={statusMessage.message}
-        />
+        <div className="space-y-2.5">
+          <FormAlert
+            variant={statusMessage.variant}
+            title={statusMessage.title}
+            message={statusMessage.message}
+          />
+          {statusMessage.verifyEmail !== undefined ? (
+            <Link
+              href={
+                statusMessage.verifyEmail
+                  ? `/verify-email?email=${encodeURIComponent(statusMessage.verifyEmail)}`
+                  : "/verify-email"
+              }
+              className="inline-flex w-full items-center justify-center gap-2 rounded-[6px] border border-[#1F6C9F]/30 bg-[#E1F3FE]/60 px-3.5 py-2 text-xs font-medium text-[#1F6C9F] transition-colors hover:bg-[#E1F3FE]"
+            >
+              <span>Buka Halaman Verifikasi Email</span>
+              <ArrowRightIcon className="h-3.5 w-3.5" />
+            </Link>
+          ) : null}
+        </div>
       ) : null}
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5">
@@ -126,8 +217,8 @@ export function LoginForm() {
           id="login-identifier"
           name="identifier"
           label="Email atau NIM"
-          hint="Contoh: 1906341820"
-          placeholder="raka.pradipta@widyatama.ac.id atau NIM"
+          hint="NIM 8–14 digit"
+          placeholder="nama.mahasiswa@widyatama.ac.id atau NIM"
           autoComplete="username"
           value={identifier}
           onChange={(e) => {
@@ -174,6 +265,7 @@ export function LoginForm() {
               onClick={() => {
                 setShowForgot((prev) => !prev);
                 setResetSent(false);
+                setResetMessage(null);
                 setStatusMessage(null);
               }}
               className="text-xs font-medium text-[#787774] underline decoration-[#EAEAEA] underline-offset-4 transition-colors hover:text-[#111111] hover:decoration-[#111111]"
@@ -192,10 +284,10 @@ export function LoginForm() {
 
       {/* Inline Forgot Password Drawer */}
       {showForgot ? (
-        <div className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-4 space-y-3">
+        <div className="space-y-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-4">
           <div className="flex items-center justify-between">
             <p className="text-xs font-semibold text-[#111111]">
-              Pemulihan Kata Sandi Alumni
+              Pemulihan Kata Sandi
             </p>
             <button
               type="button"
@@ -208,30 +300,30 @@ export function LoginForm() {
 
           {resetSent ? (
             <p className="text-xs leading-relaxed text-[#346538]">
-              Tautan pengaturan ulang kata sandi telah dikirim ke{" "}
-              <span className="font-mono font-medium">{resetEmail}</span>.
-              Periksa kotak masuk atau folder spam Anda.
+              {resetMessage}
             </p>
           ) : (
             <form onSubmit={handleResetRequest} noValidate className="space-y-3">
               <p className="text-xs leading-relaxed text-[#787774]">
-                Masukkan email yang terdaftar pada data alumni SI untuk menerima
-                tautan pengaturan ulang kata sandi.
+                Masukkan email yang terdaftar pada akun Forum Alumni SI untuk
+                menerima tautan pengaturan ulang kata sandi.
               </p>
               <div className="flex gap-2">
                 <input
                   type="email"
                   value={resetEmail}
                   onChange={(e) => setResetEmail(e.target.value)}
-                  placeholder="nama.alumni@domain.id"
+                  placeholder="nama.anda@widyatama.ac.id"
                   aria-label="Email pemulihan"
-                  className="w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111111] placeholder:text-[#787774]/70 focus:border-[#111111] focus:outline-none"
+                  disabled={resetLoading}
+                  className="w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111111] placeholder:text-[#787774]/70 focus:border-[#111111] focus:outline-none disabled:opacity-60"
                 />
                 <button
                   type="submit"
-                  className="shrink-0 rounded-[6px] border border-[#111111] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#FFFFFF]"
+                  disabled={resetLoading}
+                  className="shrink-0 rounded-[6px] border border-[#111111] bg-[#FFFFFF] px-3 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#111111] hover:text-[#FFFFFF] disabled:opacity-60"
                 >
-                  Kirim
+                  {resetLoading ? "Mengirim..." : "Kirim"}
                 </button>
               </div>
             </form>
@@ -247,7 +339,7 @@ export function LoginForm() {
             href="/register"
             className="inline-flex items-center gap-1 font-medium text-[#111111] underline decoration-[#EAEAEA] underline-offset-4 transition-colors hover:decoration-[#111111]"
           >
-            <span>Daftar akun alumni</span>
+            <span>Daftar akun anggota</span>
             <ArrowRightIcon className="h-3.5 w-3.5" />
           </Link>
         </p>

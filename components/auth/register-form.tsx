@@ -1,8 +1,15 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowRightIcon } from "./auth-icons";
+import { useRouter } from "next/navigation";
+import { ApiError, apiFetch } from "@/lib/api";
+import type { AcademicStatus, AlumniUser } from "@/types/forum";
+import {
+  ArrowRightIcon,
+  FileIcon,
+  UploadIcon,
+} from "./auth-icons";
 import {
   FormAlert,
   PasswordField,
@@ -15,40 +22,74 @@ interface RegisterFormState {
   fullName: string;
   nim: string;
   cohortYear: string;
-  email: string;
+  academicStatus: AcademicStatus;
+  university: string;
+  faculty: string;
+  studyProgram: string;
   concentration: string;
+  email: string;
   password: string;
   confirmPassword: string;
 }
 
-type RegisterErrors = Partial<Record<keyof RegisterFormState, string>>;
+type RegisterErrors = Partial<
+  Record<keyof RegisterFormState | "verificationDocument", string>
+>;
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ALLOWED_EMAIL_SUFFIXES = ["widyatama.ac.id", ".ac.id", ".edu"];
 const NIM_PATTERN = /^\d{8,14}$/;
+const MAX_DOC_BYTES = 5 * 1024 * 1024;
+const ALLOWED_DOC_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "application/pdf",
+]);
 
-const COHORT_YEARS = Array.from({ length: 18 }, (_, index) => {
-  const year = String(2025 - index);
+const COHORT_YEARS = Array.from({ length: 19 }, (_, index) => {
+  const year = String(2026 - index);
   return { value: year, label: `Angkatan ${year}` };
 });
 
+const STUDY_PROGRAM_OPTIONS = [
+  { value: "Sistem Informasi", label: "Sistem Informasi" },
+  { value: "Teknik Informatika", label: "Teknik Informatika" },
+  { value: "Manajemen Bisnis", label: "Manajemen Bisnis" },
+];
+
 const CONCENTRATION_OPTIONS = [
   {
-    value: "tata-kelola-ea",
-    label: "Sistem Informasi — Tata Kelola & Enterprise Architecture",
+    value: "",
+    label: "Pilih konsentrasi (opsional)",
   },
   {
-    value: "rekayasa-data",
-    label: "Sistem Informasi — Rekayasa Data & Analitik Bisnis",
+    value: "Tata Kelola & Enterprise Architecture",
+    label: "Tata Kelola & Enterprise Architecture",
   },
   {
-    value: "manajemen-produk-ux",
-    label: "Sistem Informasi — Manajemen Produk & Desain Interaksi",
+    value: "Rekayasa Data & Analitik Bisnis",
+    label: "Rekayasa Data & Analitik Bisnis",
   },
   {
-    value: "keamanan-audit-ti",
-    label: "Sistem Informasi — Keamanan Informasi & Audit TI",
+    value: "Manajemen Produk & Desain Interaksi",
+    label: "Manajemen Produk & Desain Interaksi",
+  },
+  {
+    value: "Keamanan Informasi & Audit TI",
+    label: "Keamanan Informasi & Audit TI",
   },
 ];
+
+function isCampusEmail(email: string): boolean {
+  const lower = email.trim().toLowerCase();
+  const atIndex = lower.lastIndexOf("@");
+  if (atIndex === -1) return false;
+  const domain = lower.slice(atIndex + 1);
+  return ALLOWED_EMAIL_SUFFIXES.some((suffix) =>
+    suffix.startsWith(".") ? domain.endsWith(suffix) : domain === suffix || domain.endsWith(`.${suffix}`),
+  );
+}
 
 function getPasswordStrength(password: string): {
   label: string;
@@ -61,31 +102,54 @@ function getPasswordStrength(password: string): {
       badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]",
     };
   }
-  const hasNumber = /\d/.test(password);
+  const hasLower = /[a-z]/.test(password);
   const hasUpper = /[A-Z]/.test(password);
+  const hasNumber = /\d/.test(password);
   const hasSymbol = /[^A-Za-z0-9]/.test(password);
-  const score = [hasNumber, hasUpper, hasSymbol].filter(Boolean).length;
 
-  if (score >= 2 && password.length >= 10) {
+  if (!hasLower || !hasUpper || !hasNumber) {
+    return {
+      label: "Perlu huruf besar, kecil & angka",
+      badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]",
+    };
+  }
+
+  if (password.length >= 10 && hasSymbol) {
     return { label: "Kuat", badgeClass: "bg-[#EDF3EC] text-[#346538]" };
   }
-  return { label: "Cukup", badgeClass: "bg-[#FBF3DB] text-[#956400]" };
+  return { label: "Memenuhi syarat", badgeClass: "bg-[#FBF3DB] text-[#956400]" };
+}
+
+function formatFileSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 export function RegisterForm() {
+  const router = useRouter();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const [form, setForm] = useState<RegisterFormState>({
     fullName: "",
     nim: "",
     cohortYear: "",
-    email: "",
+    academicStatus: "ALUMNI",
+    university: "Universitas Widyatama",
+    faculty: "Fakultas Teknik",
+    studyProgram: "Sistem Informasi",
     concentration: "",
+    email: "",
     password: "",
     confirmPassword: "",
   });
 
+  const [verificationDocument, setVerificationDocument] = useState<File | null>(
+    null,
+  );
   const [errors, setErrors] = useState<RegisterErrors>({});
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isSubmitted, setIsSubmitted] = useState(false);
 
   const strength = getPasswordStrength(form.password);
 
@@ -97,6 +161,39 @@ export function RegisterForm() {
     if (errors[key]) {
       setErrors((prev) => ({ ...prev, [key]: undefined }));
     }
+    if (submitError) {
+      setSubmitError(null);
+    }
+  }
+
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) {
+      setVerificationDocument(null);
+      return;
+    }
+
+    if (!ALLOWED_DOC_TYPES.has(file.type)) {
+      setErrors((prev) => ({
+        ...prev,
+        verificationDocument:
+          "Format berkas harus JPG, PNG, WEBP, atau PDF.",
+      }));
+      event.target.value = "";
+      return;
+    }
+
+    if (file.size > MAX_DOC_BYTES) {
+      setErrors((prev) => ({
+        ...prev,
+        verificationDocument: "Ukuran berkas maksimal 5 MB.",
+      }));
+      event.target.value = "";
+      return;
+    }
+
+    setErrors((prev) => ({ ...prev, verificationDocument: undefined }));
+    setVerificationDocument(file);
   }
 
   function validate(): RegisterErrors {
@@ -114,16 +211,35 @@ export function RegisterForm() {
       next.cohortYear = "Pilih tahun angkatan masuk Anda.";
     }
 
-    if (!EMAIL_PATTERN.test(form.email.trim())) {
-      next.email = "Masukkan alamat email aktif yang valid.";
+    if (!form.university.trim()) {
+      next.university = "Nama universitas wajib diisi.";
     }
 
-    if (!form.concentration) {
-      next.concentration = "Pilih program studi atau konsentrasi Anda.";
+    if (!form.faculty.trim()) {
+      next.faculty = "Nama fakultas wajib diisi.";
+    }
+
+    if (!form.studyProgram.trim()) {
+      next.studyProgram = "Pilih program studi Anda.";
+    }
+
+    const trimmedEmail = form.email.trim();
+    if (!EMAIL_PATTERN.test(trimmedEmail)) {
+      next.email = "Masukkan alamat email yang valid.";
+    } else if (!isCampusEmail(trimmedEmail)) {
+      next.email =
+        "Gunakan email kampus atau institusi (.ac.id, @widyatama.ac.id, atau .edu).";
     }
 
     if (form.password.length < 8) {
       next.password = "Kata sandi minimal 8 karakter.";
+    } else if (
+      !/[a-z]/.test(form.password) ||
+      !/[A-Z]/.test(form.password) ||
+      !/\d/.test(form.password)
+    ) {
+      next.password =
+        "Kata sandi wajib memuat huruf besar, huruf kecil, dan angka.";
     }
 
     if (!form.confirmPassword) {
@@ -137,71 +253,118 @@ export function RegisterForm() {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setSubmitError(null);
+
     const validationErrors = validate();
     setErrors(validationErrors);
-
     if (Object.keys(validationErrors).length > 0) {
       return;
     }
 
     setIsLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    setIsLoading(false);
-    setIsSubmitted(true);
-  }
+    try {
+      const payload = new FormData();
+      payload.append("fullName", form.fullName.trim());
+      payload.append("nim", form.nim.trim());
+      payload.append("cohortYear", form.cohortYear);
+      payload.append("academicStatus", form.academicStatus);
+      payload.append("university", form.university.trim());
+      payload.append("faculty", form.faculty.trim());
+      payload.append("studyProgram", form.studyProgram.trim());
+      if (form.studyProgram === "Sistem Informasi" && form.concentration.trim()) {
+        payload.append("concentration", form.concentration.trim());
+      }
+      payload.append("email", form.email.trim().toLowerCase());
+      payload.append("password", form.password);
+      payload.append("confirmPassword", form.confirmPassword);
+      if (verificationDocument) {
+        payload.append("verificationDocument", verificationDocument);
+      }
 
-  if (isSubmitted) {
-    return (
-      <div className="space-y-6">
-        <FormAlert
-          variant="success"
-          title="Pendaftaran akun alumni diterima"
-          message={`Data atas nama ${form.fullName.trim()} (NIM ${form.nim.trim()}, Angkatan ${form.cohortYear}) telah dicatat untuk verifikasi. Tautan aktivasi dikirim ke ${form.email.trim()}.`}
-        />
+      await apiFetch<{
+        user: AlumniUser;
+        requiresEmailVerification: boolean;
+        registryMatched?: boolean;
+      }>("/api/auth/register", {
+        method: "POST",
+        body: payload,
+      });
 
-        <div className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-5 space-y-3 text-xs text-[#2F3437]">
-          <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-[#787774]">
-            Ringkasan Pendaftaran
-          </p>
-          <dl className="grid grid-cols-2 gap-y-2.5 gap-x-4">
-            <div>
-              <dt className="text-[#787774]">Nama Lengkap</dt>
-              <dd className="font-medium text-[#111111]">{form.fullName}</dd>
-            </div>
-            <div>
-              <dt className="text-[#787774]">NIM / Angkatan</dt>
-              <dd className="font-mono font-medium text-[#111111]">
-                {form.nim} / {form.cohortYear}
-              </dd>
-            </div>
-          </dl>
-        </div>
-
-        <Link
-          href="/login"
-          className="inline-flex w-full items-center justify-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all duration-150 hover:bg-[#333333] active:scale-[0.98]"
-        >
-          <span>Lanjut ke Halaman Masuk</span>
-          <ArrowRightIcon className="h-4 w-4" />
-        </Link>
-      </div>
-    );
+      const encodedEmail = encodeURIComponent(form.email.trim().toLowerCase());
+      router.push(`/verify-email?email=${encodedEmail}`);
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setSubmitError(error.message);
+      } else {
+        setSubmitError(
+          "Tidak dapat memproses pendaftaran. Periksa koneksi Anda lalu coba kembali.",
+        );
+      }
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   return (
     <div className="space-y-6">
+      {submitError ? (
+        <FormAlert
+          variant="error"
+          title="Pendaftaran belum berhasil"
+          message={submitError}
+        />
+      ) : null}
+
       <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <TextField
           id="register-fullname"
           name="fullName"
           label="Nama Lengkap"
-          placeholder="Contoh: Raka Pradipta"
+          placeholder="Nama sesuai ijazah atau KTM"
           autoComplete="name"
           value={form.fullName}
           onChange={(e) => updateField("fullName", e.target.value)}
           error={errors.fullName}
           disabled={isLoading}
         />
+
+        {/* Academic Status Segmented Control */}
+        <div className="space-y-1.5">
+          <span className="block text-sm font-medium text-[#111111]">
+            Status Keanggotaan
+          </span>
+          <div
+            role="radiogroup"
+            aria-label="Status Keanggotaan"
+            className="grid grid-cols-2 gap-2"
+          >
+            {(
+              [
+                { value: "STUDENT", label: "Mahasiswa Aktif" },
+                { value: "ALUMNI", label: "Alumni" },
+              ] as const
+            ).map((option) => {
+              const selected = form.academicStatus === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  disabled={isLoading}
+                  onClick={() => updateField("academicStatus", option.value)}
+                  className={`rounded-[6px] border px-3 py-2 text-xs font-medium transition-colors ${
+                    selected
+                      ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
+                      : "border-[#EAEAEA] bg-[#FFFFFF] text-[#2F3437] hover:bg-[#F7F6F3]"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField
@@ -232,37 +395,78 @@ export function RegisterForm() {
           />
         </div>
 
-        <TextField
-          id="register-email"
-          name="email"
-          type="email"
-          label="Email Aktif"
-          placeholder="raka.pradipta@perusahaan.co.id"
-          autoComplete="email"
-          value={form.email}
-          onChange={(e) => updateField("email", e.target.value)}
-          error={errors.email}
+        <div className="grid gap-4 sm:grid-cols-2">
+          <TextField
+            id="register-university"
+            name="university"
+            label="Universitas"
+            value={form.university}
+            onChange={(e) => updateField("university", e.target.value)}
+            error={errors.university}
+            disabled={isLoading}
+          />
+
+          <TextField
+            id="register-faculty"
+            name="faculty"
+            label="Fakultas"
+            value={form.faculty}
+            onChange={(e) => updateField("faculty", e.target.value)}
+            error={errors.faculty}
+            disabled={isLoading}
+          />
+        </div>
+
+        <SelectField
+          id="register-study-program"
+          name="studyProgram"
+          label="Program Studi"
+          options={STUDY_PROGRAM_OPTIONS}
+          value={form.studyProgram}
+          onChange={(e) => updateField("studyProgram", e.target.value)}
+          error={errors.studyProgram}
           disabled={isLoading}
         />
 
-        <SelectField
-          id="register-concentration"
-          name="concentration"
-          label="Program Studi / Konsentrasi"
-          placeholder="Pilih konsentrasi Sistem Informasi"
-          options={CONCENTRATION_OPTIONS}
-          value={form.concentration}
-          onChange={(e) => updateField("concentration", e.target.value)}
-          error={errors.concentration}
-          disabled={isLoading}
-        />
+        {form.studyProgram === "Sistem Informasi" ? (
+          <SelectField
+            id="register-concentration"
+            name="concentration"
+            label="Konsentrasi"
+            hint="Opsional"
+            options={CONCENTRATION_OPTIONS}
+            value={form.concentration}
+            onChange={(e) => updateField("concentration", e.target.value)}
+            error={errors.concentration}
+            disabled={isLoading}
+          />
+        ) : null}
+
+        <div className="space-y-1.5">
+          <TextField
+            id="register-email"
+            name="email"
+            type="email"
+            label="Email Kampus / Institusi"
+            hint=".ac.id / @widyatama.ac.id"
+            placeholder="nama.mahasiswa@widyatama.ac.id"
+            autoComplete="email"
+            value={form.email}
+            onChange={(e) => updateField("email", e.target.value)}
+            error={errors.email}
+            disabled={isLoading}
+          />
+          <p className="text-[11px] leading-relaxed text-[#787774]">
+            Kode OTP verifikasi 6 digit akan dikirimkan ke email institusi Anda.
+          </p>
+        </div>
 
         <div className="space-y-2">
           <PasswordField
             id="register-password"
             name="password"
             label="Kata Sandi"
-            hint="Minimal 8 karakter"
+            hint="Min. 8 karakter (A-z, 0-9)"
             placeholder="Buat kata sandi akun"
             autoComplete="new-password"
             value={form.password}
@@ -294,9 +498,85 @@ export function RegisterForm() {
           disabled={isLoading}
         />
 
+        {/* Optional Verification Document (KTM / Ijazah) */}
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <label
+              htmlFor="register-verification-doc"
+              className="block text-sm font-medium text-[#111111]"
+            >
+              Dokumen Verifikasi (KTM / Ijazah)
+            </label>
+            <span className="font-mono text-[11px] text-[#787774]">
+              Opsional &middot; Maks. 5 MB
+            </span>
+          </div>
+
+          <input
+            ref={fileInputRef}
+            id="register-verification-doc"
+            name="verificationDocument"
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,.pdf"
+            onChange={handleFileChange}
+            disabled={isLoading}
+            className="sr-only"
+          />
+
+          {verificationDocument ? (
+            <div className="flex items-center justify-between gap-3 rounded-[6px] border border-[#EAEAEA] bg-[#F9F9F8] px-3.5 py-2.5">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <FileIcon className="h-4 w-4 shrink-0 text-[#2F3437]" />
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-[#111111]">
+                    {verificationDocument.name}
+                  </p>
+                  <p className="font-mono text-[10px] text-[#787774]">
+                    {formatFileSize(verificationDocument.size)}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setVerificationDocument(null);
+                  if (fileInputRef.current) {
+                    fileInputRef.current.value = "";
+                  }
+                }}
+                className="shrink-0 font-mono text-[11px] text-[#9F2F2D] hover:underline"
+              >
+                Hapus
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => fileInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] border border-dashed border-[#CFCFCF] bg-[#FFFFFF] px-3.5 py-3 text-xs text-[#787774] transition-colors hover:border-[#111111] hover:bg-[#F9F9F8] hover:text-[#111111]"
+            >
+              <UploadIcon className="h-4 w-4 shrink-0" />
+              <span>
+                Unggah foto KTM atau bukti mahasiswa/alumni (JPG, PNG, WEBP, PDF)
+              </span>
+            </button>
+          )}
+
+          {errors.verificationDocument ? (
+            <p role="alert" className="text-xs text-[#9F2F2D]">
+              {errors.verificationDocument}
+            </p>
+          ) : (
+            <p className="text-[11px] text-[#787774]">
+              Membantu verifikasi manual apabila NIM Anda belum tercatat otomatis di pangkalan data akademik.
+            </p>
+          )}
+        </div>
+
         <div className="pt-2">
           <SubmitButton
-            label="Daftarkan Akun Alumni"
+            label="Daftarkan Akun"
             loadingLabel="Memproses pendaftaran..."
             isLoading={isLoading}
           />
