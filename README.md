@@ -1,10 +1,10 @@
 # Forum Alumni Sistem Informasi — Universitas Widyatama
 
-Portal komunitas, direktori, pengumuman resmi, lowongan kerja, dan pusat administrasi untuk alumni serta mahasiswa aktif **Program Studi Sistem Informasi, Universitas Widyatama**.
+Portal komunitas, direktori, pengumuman resmi, lowongan kerja, tata kelola keanggotaan, dan konsol administrasi terpisah untuk alumni serta mahasiswa aktif **Program Studi Sistem Informasi, Universitas Widyatama**.
 
 Aplikasi ini menggunakan arsitektur **full-stack terpisah (sibling repositories)**:
-- **`frontend/`**: Next.js 16.5.0 (App Router, React 19, TypeScript, Tailwind CSS v4) dengan estetika *warm monochrome editorial*.
-- **`backend/`**: Express 5, TypeScript, Prisma ORM 7, dan PostgreSQL lokal (`forum_alumni_si`).
+- **`frontend/`**: Next.js 16.5.0 (App Router, React 19.3.1, TypeScript, Tailwind CSS v4) dengan estetika *warm monochrome editorial* untuk website alumni dan shell konsol terpisah (`#141413` charcoal sidebar) untuk portal administrator.
+- **`backend/`**: Express 5, TypeScript 6, Prisma ORM 7, dan PostgreSQL lokal (`forum_alumni_si`).
 
 ---
 
@@ -14,10 +14,12 @@ Aplikasi ini menggunakan arsitektur **full-stack terpisah (sibling repositories)
 Browser (http://localhost:3000)
    │
    ├─► Next.js App Router (frontend/)
+   │      ├─ Portal Alumni & Mahasiswa (/login, /register, /, /direktori, /profil, /masukan, ...)
+   │      ├─ Konsol Administrator Terpisah (/admin/login, /admin, /admin/*)
    │      └─ next.config.ts rewrites: /api/:path* ──► http://localhost:4000/api/:path*
    │         (Cookie sesi HttpOnly tetap same-origin di localhost:3000)
    │
-   └─► Express + Prisma API (backend/)
+   └─► Express + Prisma API + RBAC + CSRF (backend/)
           └─ PostgreSQL lokal (database: forum_alumni_si)
 ```
 
@@ -25,19 +27,38 @@ Browser (http://localhost:3000)
 
 ## 2. Daftar Rute Aplikasi (`frontend/`)
 
+### A. Rute Publik & Autentikasi Anggota
 | Rute | Akses | Deskripsi |
 | :--- | :--- | :--- |
-| `/login` | Publik (redirect `/` jika sudah login) | Halaman masuk via Email atau NIM + panel lupa kata sandi |
-| `/register` | Publik (redirect `/` jika sudah login) | Pendaftaran mahasiswa aktif (`STUDENT`) / alumni (`ALUMNI`) + unggah opsional KTM |
+| `/login` | Publik (redirect `/` jika sudah login) | Halaman masuk anggota via Email atau NIM + panel lupa kata sandi |
+| `/register` | Publik (redirect `/` jika sudah login) | Pendaftaran mahasiswa aktif (`STUDENT`) / alumni (`ALUMNI`), tahun lulus opsional, & unggah KTM |
 | `/verify-email` | Publik | Verifikasi email via tautan token otomatis atau kode OTP 6-digit + kirim ulang |
 | `/reset-password` | Publik | Atur ulang kata sandi menggunakan token pemulihan email |
+
+### B. Rute Terproteksi Website Alumni
+| Rute | Akses | Deskripsi |
+| :--- | :--- | :--- |
 | `/` | Terproteksi | Beranda forum diskusi: filter kategori, pencarian shortcut `/`, composer utas, agenda RSVP, lowongan & sorotan |
-| `/threads/[id]` | Terproteksi | Detail utas diskusi, dukungan (*upvote*), simpan (*bookmark*), edit/hapus utas, dan balasan komentar |
-| `/direktori` | Terproteksi | Direktori alumni & mahasiswa terverifikasi dengan filter angkatan, program studi, konsentrasi, & status |
-| `/lowongan` | Terproteksi | Portal lowongan kerja alumni dengan filter mode kerja dan modal rujukan loker |
+| `/threads/[id]` | Terproteksi | Detail utas diskusi, dukungan (*upvote*), simpan (*bookmark*), edit/hapus utas, balasan komentar, & tautan laporkan |
+| `/direktori` | Terproteksi | Direktori alumni & mahasiswa terverifikasi dengan filter angkatan, tahun lulus, prodi, konsentrasi, status, & privasi email/telepon |
+| `/lowongan` | Terproteksi | Portal lowongan kerja alumni dengan filter mode kerja, modal rujukan loker, badge status moderasi, & filter *Kiriman Saya* |
 | `/pengumuman` | Terproteksi | Pusat berita/pengumuman resmi Prodi SI dan manajemen acara alumni + RSVP |
-| `/profil` | Terproteksi | Status verifikasi kampus, edit biodata & karier, unggah ulang KTM, dan ganti kata sandi |
-| `/admin` | Khusus `ADMIN` (RBAC) | Dashboard statistik, antrean verifikasi KTM (`APPROVE`/`REJECT`), CRUD Master Data Alumni, `AcademicRegistry`, & ekspor CSV/Excel |
+| `/profil` | Terproteksi | Status verifikasi 5-tahap & status akun, riwayat pendaftaran, ajukan ulang KTM, edit biodata, privasi direktori, ajuan perubahan data, & ganti sandi |
+| `/masukan` | Terproteksi | Kirim masukan atau laporan penyalahgunaan (`THREAD`, `REPLY`, `JOB`, `USER`, `GENERAL_FEEDBACK`) & pantau status penyelesaian |
+
+### C. Rute Konsol Administrator Terpisah (`/admin/*`)
+| Rute | Permission / Akses | Deskripsi |
+| :--- | :--- | :--- |
+| `/admin/login` | Publik (Admin) | Halaman masuk khusus administrator (`POST /api/auth/admin-login`) terpisah dari login alumni |
+| `/admin` | `admin.access` | Ringkasan eksekutif: 6 kartu KPI, grafik tren pendaftaran SVG, antrean aksi cepat, & preview audit log |
+| `/admin/registrations` | `registrations.read` / `review` | Alur review pendaftaran 5-status (`PENDING`, `UNDER_REVIEW`, `NEEDS_REVISION`, `APPROVED`, `REJECTED`), preview KTM, catatan internal, & riwayat status |
+| `/admin/users` | `users.read` / `write` / `role` / `delete` | Manajemen pengguna dengan pemisahan `verificationStatus` vs `accountStatus` (`ACTIVE`/`INACTIVE`/`SUSPENDED`), detail modal, & ubah role |
+| `/admin/requests` | `requests.read` / `review`, `content.manage` | Tinjauan ajuan perubahan data/koreksi akademik/hapus akun & moderasi lowongan kerja |
+| `/admin/feedback` | `reports.read` / `manage` | Pengelolaan masukan dan laporan penyalahgunaan (`OPEN`, `INVESTIGATING`, `RESOLVED`, `DISMISSED`) |
+| `/admin/content` | `content.manage` / `registry.read` | CRUD Pengumuman resmi, CRUD Acara & daftar peserta RSVP, serta CRUD `AcademicRegistry` |
+| `/admin/admins` | `admins.manage` (`SUPER_ADMIN`) | Manajemen akun 4-role admin (`SUPER_ADMIN`, `ADMIN_VERIFIKATOR`, `ADMIN_OPERATOR`, `ADMIN_VIEWER`) & matriks hak akses |
+| `/admin/reports` | `analytics.read`, `export.data` | Analitik periode (`7d`/`30d`/`90d`/`12m`), distribusi prodi/status/tahun lulus, & ekspor CSV/XLSX |
+| `/admin/audit` | `audit.read` | Audit Log Viewer dengan filter aktor, aksi, target, & inspeksi metadata |
 
 ---
 
@@ -54,11 +75,11 @@ cd ../backend
 npm install
 cp .env.example .env
 npm run db:migrate
-npm run db:seed
+MAIL_MODE=dev-outbox npm run db:seed
 npm run dev
 ```
 
-Backend berjalan di `http://localhost:4000` (health check: `GET /health`). Lihat [`backend/README.md`](../backend/README.md) untuk detail variabel `.env`, mode email `dev-outbox`, dan daftar akun seed.
+Backend berjalan di `http://localhost:4000` (health check: `GET /health`). Lihat [`backend/README.md`](../backend/README.md) untuk detail variabel `.env`, matriks 4-role RBAC, mode email `dev-outbox`, dan daftar akun seed.
 
 ### B. Jalankan Frontend (`frontend/`)
 
@@ -68,7 +89,7 @@ npm install
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Variabel opsional `BACKEND_URL` dapat disetel jika backend berjalan selain di `http://localhost:4000`.
+Buka `http://localhost:3000` (atau `http://localhost:3000/admin/login` untuk konsol admin). Variabel opsional `BACKEND_URL` dapat disetel jika backend berjalan selain di `http://localhost:4000`.
 
 ---
 
@@ -76,6 +97,7 @@ Buka `http://localhost:3000`. Variabel opsional `BACKEND_URL` dapat disetel jika
 
 ### Frontend (`frontend/`)
 ```bash
+npx next typegen
 npx tsc --noEmit
 npm run lint
 npm run build
@@ -85,7 +107,7 @@ npm run build
 ```bash
 npx tsc --noEmit
 npm run build
-npm test
+MAIL_MODE=dev-outbox npm test
 ```
 
 ---
@@ -94,5 +116,5 @@ npm test
 
 - [Kontrak API Full-Stack (`docs/api-contract.md`)](./docs/api-contract.md)
 - [ERD & Alur Autentikasi (`docs/erd.md`)](./docs/erd.md)
-- [Audit Kelengkapan 12 Fitur (`docs/cek-kelengkapan-fitur.md`)](./docs/cek-kelengkapan-fitur.md)
+- [Audit Kelengkapan Fitur & Governance (`docs/cek-kelengkapan-fitur.md`)](./docs/cek-kelengkapan-fitur.md)
 - [Dokumentasi Backend (`../backend/README.md`)](../backend/README.md)
