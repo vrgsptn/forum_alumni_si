@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
-import { clearClientSession } from "@/lib/auth-session";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import { getInitials } from "@/lib/auth-session";
 import type {
   AlumniUser,
   ForumNotification,
   NavSection,
+  Notification,
+  VerificationStatus,
 } from "@/types/forum";
 import {
   BellIcon,
@@ -17,48 +22,201 @@ import {
   SearchIcon,
 } from "./forum-icons";
 
-interface TopNavbarProps {
-  user: AlumniUser;
-  activeNav: NavSection;
-  onSelectNav: (section: NavSection) => void;
-  searchQuery: string;
-  onSearchChange: (value: string) => void;
-  notifications: ForumNotification[];
-  onMarkAllRead: () => void;
+interface LegacyUserLike {
+  id: string;
+  name?: string;
+  fullName?: string;
+  initials?: string;
+  cohort?: number;
+  cohortYear?: number;
+  nim: string;
+  role?: string;
+  roleTitle?: string | null;
+  company?: string | null;
+  verificationStatus?: VerificationStatus;
+  isVerified?: boolean;
 }
 
-const NAV_ITEMS: { id: NavSection; label: string }[] = [
-  { id: "beranda", label: "Beranda" },
-  { id: "diskusi", label: "Diskusi" },
-  { id: "direktori", label: "Direktori Alumni" },
-  { id: "lowongan", label: "Lowongan" },
+export interface TopNavbarProps {
+  user?: AlumniUser | LegacyUserLike | null;
+  activeNav?: NavSection;
+  onSelectNav?: (section: NavSection) => void;
+  searchQuery?: string;
+  onSearchChange?: (value: string) => void;
+  notifications?: Array<Notification | ForumNotification>;
+  onMarkAllRead?: () => void;
+}
+
+interface NavItem {
+  id: NavSection;
+  label: string;
+  href: string;
+}
+
+const BASE_NAV_ITEMS: NavItem[] = [
+  { id: "beranda", label: "Beranda", href: "/" },
+  { id: "direktori", label: "Direktori", href: "/direktori" },
+  { id: "lowongan", label: "Lowongan", href: "/lowongan" },
+  { id: "pengumuman", label: "Pengumuman", href: "/pengumuman" },
 ];
 
+function formatRelativeTime(isoDate: string): string {
+  const parsed = Date.parse(isoDate);
+  if (Number.isNaN(parsed)) return isoDate;
+  const diffSeconds = Math.max(0, Math.floor((Date.now() - parsed) / 1000));
+  if (diffSeconds < 60) return "Baru saja";
+  const diffMinutes = Math.floor(diffSeconds / 60);
+  if (diffMinutes < 60) return `${diffMinutes} menit lalu`;
+  const diffHours = Math.floor(diffMinutes / 60);
+  if (diffHours < 24) return `${diffHours} jam lalu`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) return "Kemarin";
+  if (diffDays < 7) return `${diffDays} hari lalu`;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(parsed));
+}
+
+function getVerificationPill(status?: VerificationStatus, isVerified?: boolean) {
+  if (status === "VERIFIED" || isVerified) {
+    return {
+      label: "Terverifikasi",
+      className: "bg-[#EDF3EC] text-[#346538]",
+    };
+  }
+  if (status === "PENDING_REVIEW") {
+    return {
+      label: "Menunggu Tinjauan",
+      className: "bg-[#FBF3DB] text-[#956400]",
+    };
+  }
+  if (status === "REJECTED") {
+    return {
+      label: "Perlu Perbaikan",
+      className: "bg-[#FDEBEC] text-[#9F2F2D]",
+    };
+  }
+  return {
+    label: "Belum Verifikasi",
+    className: "bg-[#F7F6F3] text-[#787774]",
+  };
+}
+
+function isRouteActive(pathname: string | null, item: NavItem): boolean {
+  if (!pathname) return item.id === "beranda";
+  if (item.href === "/") {
+    return pathname === "/" || pathname.startsWith("/threads");
+  }
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+}
+
 export function TopNavbar({
-  user,
+  user: propUser,
   activeNav,
   onSelectNav,
-  searchQuery,
+  searchQuery: propSearchQuery,
   onSearchChange,
-  notifications,
+  notifications: propNotifications,
   onMarkAllRead,
 }: TopNavbarProps) {
+  const pathname = usePathname();
   const router = useRouter();
+  const { user: authUser, logout } = useAuth();
+
+  const resolvedUser = authUser ?? propUser ?? null;
+  const isAdmin = resolvedUser?.role === "ADMIN";
+
+  const navItems = useMemo<NavItem[]>(() => {
+    if (isAdmin) {
+      return [...BASE_NAV_ITEMS, { id: "admin", label: "Admin", href: "/admin" }];
+    }
+    return BASE_NAV_ITEMS;
+  }, [isAdmin]);
+
   const [notifOpen, setNotifOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
-
-  function handleLogout() {
-    clearClientSession();
-    setProfileOpen(false);
-    router.replace("/login");
-    router.refresh();
-  }
+  const [localSearch, setLocalSearch] = useState("");
+  const [apiNotifications, setApiNotifications] = useState<Notification[]>([]);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
-  const unreadCount = notifications.filter((item) => item.unread).length;
+  const isControlledSearch = typeof onSearchChange === "function";
+  const currentSearch = isControlledSearch
+    ? (propSearchQuery ?? "")
+    : localSearch;
+
+  useEffect(() => {
+    if (propNotifications !== undefined || !authUser) {
+      return;
+    }
+
+    let cancelled = false;
+    apiFetch<
+      | Notification[]
+      | { notifications?: Notification[]; items?: Notification[] }
+    >("/api/notifications")
+      .then((res) => {
+        if (cancelled) return;
+        const list = Array.isArray(res)
+          ? res
+          : Array.isArray(res.notifications)
+            ? res.notifications
+            : Array.isArray(res.items)
+              ? res.items
+              : [];
+        setApiNotifications(list);
+      })
+      .catch(() => {
+        if (!cancelled) setApiNotifications([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [authUser, propNotifications]);
+
+  const normalizedNotifications = useMemo(() => {
+    if (propNotifications !== undefined) {
+      return propNotifications.map((item) => {
+        if ("isRead" in item) {
+          return {
+            id: item.id,
+            title: item.title,
+            detail: item.detail,
+            linkUrl: item.linkUrl ?? null,
+            unread: !item.isRead,
+            timeLabel: formatRelativeTime(item.createdAt),
+          };
+        }
+        return {
+          id: item.id,
+          title: item.title,
+          detail: item.detail,
+          linkUrl: null,
+          unread: item.unread,
+          timeLabel: item.timeLabel,
+        };
+      });
+    }
+
+    return apiNotifications.map((item) => ({
+      id: item.id,
+      title: item.title,
+      detail: item.detail,
+      linkUrl: item.linkUrl ?? null,
+      unread: !item.isRead,
+      timeLabel: formatRelativeTime(item.createdAt),
+    }));
+  }, [propNotifications, apiNotifications]);
+
+  const unreadCount = normalizedNotifications.filter(
+    (item) => item.unread,
+  ).length;
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -97,14 +255,81 @@ export function TopNavbar({
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  async function handleMarkAllRead() {
+    if (onMarkAllRead) {
+      onMarkAllRead();
+      return;
+    }
+
+    setApiNotifications((prev) =>
+      prev.map((item) => ({ ...item, isRead: true })),
+    );
+    try {
+      await apiFetch("/api/notifications/read-all", { method: "PATCH" });
+    } catch {
+      // Keep UI responsive; next reload will sync server state
+    }
+  }
+
+  async function handleLogout() {
+    setIsLoggingOut(true);
+    setProfileOpen(false);
+    await logout();
+    router.replace("/login");
+    router.refresh();
+  }
+
+  function handleSearchInput(value: string) {
+    if (onSearchChange) {
+      onSearchChange(value);
+    } else {
+      setLocalSearch(value);
+    }
+  }
+
+  function handleSearchSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isControlledSearch) return;
+    const trimmed = localSearch.trim();
+    router.push(trimmed ? `/?search=${encodeURIComponent(trimmed)}` : "/");
+  }
+
+  const displayName =
+    (resolvedUser && "fullName" in resolvedUser ? resolvedUser.fullName : undefined) ||
+    (resolvedUser && "name" in resolvedUser ? resolvedUser.name : undefined) ||
+    "Anggota SI";
+  const displayInitials =
+    (resolvedUser && "initials" in resolvedUser && resolvedUser.initials) ||
+    getInitials(displayName);
+  const displayCohort =
+    (resolvedUser && "cohortYear" in resolvedUser
+      ? resolvedUser.cohortYear
+      : undefined) ||
+    (resolvedUser && "cohort" in resolvedUser ? resolvedUser.cohort : undefined);
+  const displayRoleTitle =
+    (resolvedUser && "roleTitle" in resolvedUser
+      ? resolvedUser.roleTitle
+      : undefined) ||
+    (resolvedUser?.role === "ADMIN"
+      ? "Administrator Forum"
+      : resolvedUser && "academicStatus" in resolvedUser && resolvedUser.academicStatus === "STUDENT"
+        ? "Mahasiswa Sistem Informasi"
+        : "Alumni Sistem Informasi");
+  const displayCompany =
+    resolvedUser && "company" in resolvedUser ? resolvedUser.company : null;
+  const verificationPill = getVerificationPill(
+    resolvedUser?.verificationStatus,
+    resolvedUser?.isVerified,
+  );
+
   return (
     <header className="sticky top-0 z-30 border-b border-[#EAEAEA] bg-[#FFFFFF]/90 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
         {/* Left: Brand & Nav Links */}
         <div className="flex items-center gap-7">
-          <button
-            type="button"
-            onClick={() => onSelectNav("beranda")}
+          <Link
+            href="/"
+            onClick={() => onSelectNav?.("beranda")}
             className="inline-flex items-center gap-2.5 text-left text-[#111111] transition-opacity hover:opacity-80"
           >
             <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5">
@@ -125,16 +350,18 @@ export function TopNavbar({
                 Universitas Widyatama
               </span>
             </span>
-          </button>
+          </Link>
 
           <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
-            {NAV_ITEMS.map((item) => {
-              const isActive = activeNav === item.id;
+            {navItems.map((item) => {
+              const isActive = activeNav
+                ? activeNav === item.id || isRouteActive(pathname, item)
+                : isRouteActive(pathname, item);
               return (
-                <button
+                <Link
                   key={item.id}
-                  type="button"
-                  onClick={() => onSelectNav(item.id)}
+                  href={item.href}
+                  onClick={() => onSelectNav?.(item.id)}
                   className={`rounded-[6px] px-3 py-1.5 text-[13px] transition-colors ${
                     isActive
                       ? "bg-[#F7F6F3] font-medium text-[#111111]"
@@ -142,7 +369,7 @@ export function TopNavbar({
                   }`}
                 >
                   {item.label}
-                </button>
+                </Link>
               );
             })}
           </nav>
@@ -151,21 +378,25 @@ export function TopNavbar({
         {/* Right: Search, Notifications, Profile */}
         <div className="flex items-center gap-2.5">
           {/* Compact Search Input with "/" keystroke badge */}
-          <div className="relative hidden sm:block">
+          <form onSubmit={handleSearchSubmit} className="relative hidden sm:block">
+            <label htmlFor="navbar-search" className="sr-only">
+              Cari utas atau alumni
+            </label>
             <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
             <input
               ref={searchInputRef}
+              id="navbar-search"
+              name="search"
               type="text"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
+              value={currentSearch}
+              onChange={(e) => handleSearchInput(e.target.value)}
               placeholder="Cari utas atau alumni..."
-              aria-label="Cari utas diskusi"
               className="w-48 rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3]/75 py-1.5 pl-8 pr-8 text-xs text-[#111111] placeholder:text-[#787774]/80 transition-all focus:w-64 focus:border-[#111111] focus:bg-[#FFFFFF] focus:outline-none"
             />
-            {searchQuery ? (
+            {currentSearch ? (
               <button
                 type="button"
-                onClick={() => onSearchChange("")}
+                onClick={() => handleSearchInput("")}
                 aria-label="Hapus pencarian"
                 className="absolute right-2 top-1/2 -translate-y-1/2 text-[#787774] hover:text-[#111111]"
               >
@@ -176,7 +407,7 @@ export function TopNavbar({
                 /
               </kbd>
             )}
-          </div>
+          </form>
 
           {/* Notifications Popover */}
           <div ref={notifRef} className="relative">
@@ -205,7 +436,7 @@ export function TopNavbar({
                   {unreadCount > 0 ? (
                     <button
                       type="button"
-                      onClick={onMarkAllRead}
+                      onClick={() => void handleMarkAllRead()}
                       className="font-mono text-[11px] text-[#787774] hover:text-[#111111]"
                     >
                       Tandai dibaca
@@ -217,26 +448,57 @@ export function TopNavbar({
                   )}
                 </div>
 
-                <ul className="divide-y divide-[#EAEAEA]">
-                  {notifications.map((notif) => (
-                    <li key={notif.id} className="py-3 first:pt-2.5 last:pb-0.5">
-                      <div className="flex items-start justify-between gap-2">
-                        <p className="text-xs font-medium text-[#111111]">
-                          {notif.title}
-                        </p>
-                        {notif.unread ? (
-                          <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1F6C9F]" />
-                        ) : null}
-                      </div>
-                      <p className="mt-1 text-xs leading-relaxed text-[#787774]">
-                        {notif.detail}
-                      </p>
-                      <p className="mt-1.5 font-mono text-[10px] text-[#787774]">
-                        {notif.timeLabel}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
+                {normalizedNotifications.length === 0 ? (
+                  <p className="py-6 text-center text-xs text-[#787774]">
+                    Belum ada notifikasi baru.
+                  </p>
+                ) : (
+                  <ul className="max-h-80 divide-y divide-[#EAEAEA] overflow-y-auto">
+                    {normalizedNotifications.map((notif) => (
+                      <li key={notif.id} className="py-3 first:pt-2.5 last:pb-0.5">
+                        {notif.linkUrl ? (
+                          <Link
+                            href={notif.linkUrl}
+                            onClick={() => setNotifOpen(false)}
+                            className="block rounded-[4px] transition-opacity hover:opacity-80"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-xs font-medium text-[#111111]">
+                                {notif.title}
+                              </p>
+                              {notif.unread ? (
+                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1F6C9F]" />
+                              ) : null}
+                            </div>
+                            <p className="mt-1 text-xs leading-relaxed text-[#787774]">
+                              {notif.detail}
+                            </p>
+                            <p className="mt-1.5 font-mono text-[10px] text-[#787774]">
+                              {notif.timeLabel}
+                            </p>
+                          </Link>
+                        ) : (
+                          <>
+                            <div className="flex items-start justify-between gap-2">
+                              <p className="text-xs font-medium text-[#111111]">
+                                {notif.title}
+                              </p>
+                              {notif.unread ? (
+                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1F6C9F]" />
+                              ) : null}
+                            </div>
+                            <p className="mt-1 text-xs leading-relaxed text-[#787774]">
+                              {notif.detail}
+                            </p>
+                            <p className="mt-1.5 font-mono text-[10px] text-[#787774]">
+                              {notif.timeLabel}
+                            </p>
+                          </>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ) : null}
           </div>
@@ -253,55 +515,74 @@ export function TopNavbar({
               className="flex items-center gap-2 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] py-1 pl-1.5 pr-2.5 text-left transition-colors hover:bg-[#F7F6F3]"
             >
               <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#111111] font-mono text-[10px] font-medium text-[#FFFFFF]">
-                {user.initials}
+                {displayInitials}
               </span>
               <span className="hidden text-xs font-medium text-[#111111] lg:inline">
-                {user.name}
+                {displayName}
               </span>
               <ChevronDownIcon className="h-3.5 w-3.5 text-[#787774]" />
             </button>
 
             {profileOpen ? (
-              <div className="absolute right-0 mt-2 w-64 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+              <div className="absolute right-0 mt-2 w-72 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
                 <div className="border-b border-[#EAEAEA] pb-3">
                   <p className="text-sm font-semibold text-[#111111]">
-                    {user.name}
+                    {displayName}
                   </p>
                   <p className="mt-0.5 text-xs text-[#787774]">
-                    {user.role}, {user.company}
+                    {displayCompany
+                      ? `${displayRoleTitle}, ${displayCompany}`
+                      : displayRoleTitle}
                   </p>
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className="rounded-full bg-[#EDF3EC] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#346538]">
-                      SI {user.cohort}
-                    </span>
-                    <span className="font-mono text-[11px] text-[#787774]">
-                      NIM {user.nim}
-                    </span>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {displayCohort ? (
+                      <span className="rounded-full bg-[#EDF3EC] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#346538]">
+                        SI {displayCohort}
+                      </span>
+                    ) : null}
+                    {resolvedUser?.nim ? (
+                      <span className="font-mono text-[11px] text-[#787774]">
+                        NIM {resolvedUser.nim}
+                      </span>
+                    ) : null}
                   </div>
                 </div>
 
                 <div className="mt-2.5 space-y-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onSelectNav("direktori");
-                      setProfileOpen(false);
-                    }}
+                  <Link
+                    href="/profil"
+                    onClick={() => setProfileOpen(false)}
                     className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
                   >
-                    <span>Profil Alumni Saya</span>
-                    <span className="font-mono text-[10px] text-[#787774]">
-                      Terverifikasi
+                    <span>Profil &amp; Verifikasi Saya</span>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${verificationPill.className}`}
+                    >
+                      {verificationPill.label}
                     </span>
-                  </button>
+                  </Link>
+
+                  {isAdmin ? (
+                    <Link
+                      href="/admin"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                    >
+                      <span>Panel Administrator</span>
+                      <span className="rounded-full bg-[#E1F3FE] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] text-[#1F6C9F]">
+                        Admin
+                      </span>
+                    </Link>
+                  ) : null}
 
                   <button
                     type="button"
-                    onClick={handleLogout}
-                    className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC]"
+                    disabled={isLoggingOut}
+                    onClick={() => void handleLogout()}
+                    className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC] disabled:opacity-60"
                   >
                     <LogOutIcon className="h-3.5 w-3.5" />
-                    <span>Keluar ke Halaman Masuk</span>
+                    <span>{isLoggingOut ? "Mengeluarkan..." : "Keluar"}</span>
                   </button>
                 </div>
               </div>
@@ -312,13 +593,15 @@ export function TopNavbar({
 
       {/* Mobile Navigation Strip */}
       <div className="flex items-center gap-1 overflow-x-auto border-t border-[#EAEAEA] px-5 py-2 md:hidden">
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeNav === item.id;
+        {navItems.map((item) => {
+          const isActive = activeNav
+            ? activeNav === item.id || isRouteActive(pathname, item)
+            : isRouteActive(pathname, item);
           return (
-            <button
+            <Link
               key={item.id}
-              type="button"
-              onClick={() => onSelectNav(item.id)}
+              href={item.href}
+              onClick={() => onSelectNav?.(item.id)}
               className={`shrink-0 rounded-[6px] px-2.5 py-1 text-xs transition-colors ${
                 isActive
                   ? "bg-[#F7F6F3] font-medium text-[#111111]"
@@ -326,7 +609,7 @@ export function TopNavbar({
               }`}
             >
               {item.label}
-            </button>
+            </Link>
           );
         })}
       </div>
