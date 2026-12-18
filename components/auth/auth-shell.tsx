@@ -58,6 +58,7 @@ export function AuthShell({
             {/* Brand Header */}
             <Link
               href="/"
+              prefetch={false}
               className="inline-flex items-center gap-3 text-[#111111] transition-opacity hover:opacity-80"
             >
               <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] p-0.5">
@@ -162,6 +163,7 @@ export function AuthShell({
           <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-5 lg:hidden">
             <Link
               href="/"
+              prefetch={false}
               className="inline-flex items-center gap-2.5 text-[#111111]"
             >
               <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5">

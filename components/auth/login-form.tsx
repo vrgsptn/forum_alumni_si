@@ -87,7 +87,6 @@ export function LoginForm() {
       setUser(response.user);
       setStatusMessage(null);
       router.replace("/");
-      router.refresh();
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 403 && error.code === "EMAIL_NOT_VERIFIED") {
