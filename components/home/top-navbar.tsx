@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { getInitials } from "@/lib/auth-session";
+import { getVerificationMeta, isAdminRole } from "@/lib/formatters";
 import type {
   AlumniUser,
   ForumNotification,
@@ -79,31 +80,6 @@ function formatRelativeTime(isoDate: string): string {
   }).format(new Date(parsed));
 }
 
-function getVerificationPill(status?: VerificationStatus, isVerified?: boolean) {
-  if (status === "VERIFIED" || isVerified) {
-    return {
-      label: "Terverifikasi",
-      className: "bg-[#EDF3EC] text-[#346538]",
-    };
-  }
-  if (status === "PENDING_REVIEW") {
-    return {
-      label: "Menunggu Tinjauan",
-      className: "bg-[#FBF3DB] text-[#956400]",
-    };
-  }
-  if (status === "REJECTED") {
-    return {
-      label: "Perlu Perbaikan",
-      className: "bg-[#FDEBEC] text-[#9F2F2D]",
-    };
-  }
-  return {
-    label: "Belum Verifikasi",
-    className: "bg-[#F7F6F3] text-[#787774]",
-  };
-}
-
 function isRouteActive(pathname: string | null, item: NavItem): boolean {
   if (!pathname) return item.id === "beranda";
   if (item.href === "/") {
@@ -123,10 +99,10 @@ export function TopNavbar({
 }: TopNavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user: authUser, logout } = useAuth();
+  const { user: authUser, isAdmin: authIsAdmin, logout } = useAuth();
 
   const resolvedUser = authUser ?? propUser ?? null;
-  const isAdmin = resolvedUser?.role === "ADMIN";
+  const isAdmin = authUser ? authIsAdmin : isAdminRole(resolvedUser?.role);
 
   const navItems = useMemo<NavItem[]>(() => {
     if (isAdmin) {
@@ -310,14 +286,14 @@ export function TopNavbar({
     (resolvedUser && "roleTitle" in resolvedUser
       ? resolvedUser.roleTitle
       : undefined) ||
-    (resolvedUser?.role === "ADMIN"
+    (isAdmin
       ? "Administrator Forum"
       : resolvedUser && "academicStatus" in resolvedUser && resolvedUser.academicStatus === "STUDENT"
         ? "Mahasiswa Sistem Informasi"
         : "Alumni Sistem Informasi");
   const displayCompany =
     resolvedUser && "company" in resolvedUser ? resolvedUser.company : null;
-  const verificationPill = getVerificationPill(
+  const verificationMeta = getVerificationMeta(
     resolvedUser?.verificationStatus,
     resolvedUser?.isVerified,
   );
@@ -556,9 +532,20 @@ export function TopNavbar({
                   >
                     <span>Profil &amp; Verifikasi Saya</span>
                     <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${verificationPill.className}`}
+                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${verificationMeta.badgeClass}`}
                     >
-                      {verificationPill.label}
+                      {verificationMeta.label}
+                    </span>
+                  </Link>
+
+                  <Link
+                    href="/masukan"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                  >
+                    <span>Masukan &amp; Laporan</span>
+                    <span className="font-mono text-[10px] text-[#787774]">
+                      Bantuan
                     </span>
                   </Link>
 
@@ -568,7 +555,7 @@ export function TopNavbar({
                       onClick={() => setProfileOpen(false)}
                       className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
                     >
-                      <span>Panel Administrator</span>
+                      <span>Console Admin</span>
                       <span className="rounded-full bg-[#E1F3FE] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] text-[#1F6C9F]">
                         Admin
                       </span>

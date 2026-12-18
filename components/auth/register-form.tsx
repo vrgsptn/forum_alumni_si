@@ -22,6 +22,7 @@ interface RegisterFormState {
   fullName: string;
   nim: string;
   cohortYear: string;
+  graduationYear: string;
   academicStatus: AcademicStatus;
   university: string;
   faculty: string;
@@ -51,6 +52,14 @@ const COHORT_YEARS = Array.from({ length: 19 }, (_, index) => {
   const year = String(2026 - index);
   return { value: year, label: `Angkatan ${year}` };
 });
+
+const GRADUATION_YEARS = [
+  { value: "", label: "Pilih tahun lulus (opsional)" },
+  ...Array.from({ length: 19 }, (_, index) => {
+    const year = String(2026 - index);
+    return { value: year, label: `Lulus ${year}` };
+  }),
+];
 
 const STUDY_PROGRAM_OPTIONS = [
   { value: "Sistem Informasi", label: "Sistem Informasi" },
@@ -134,6 +143,7 @@ export function RegisterForm() {
     fullName: "",
     nim: "",
     cohortYear: "",
+    graduationYear: "",
     academicStatus: "ALUMNI",
     university: "Universitas Widyatama",
     faculty: "Fakultas Teknik",
@@ -211,6 +221,15 @@ export function RegisterForm() {
       next.cohortYear = "Pilih tahun angkatan masuk Anda.";
     }
 
+    if (form.graduationYear && form.cohortYear) {
+      const grad = Number(form.graduationYear);
+      const cohort = Number(form.cohortYear);
+      if (grad < cohort) {
+        next.graduationYear =
+          "Tahun lulus tidak boleh lebih awal dari tahun angkatan.";
+      }
+    }
+
     if (!form.university.trim()) {
       next.university = "Nama universitas wajib diisi.";
     }
@@ -267,6 +286,9 @@ export function RegisterForm() {
       payload.append("fullName", form.fullName.trim());
       payload.append("nim", form.nim.trim());
       payload.append("cohortYear", form.cohortYear);
+      if (form.academicStatus === "ALUMNI" && form.graduationYear) {
+        payload.append("graduationYear", form.graduationYear);
+      }
       payload.append("academicStatus", form.academicStatus);
       payload.append("university", form.university.trim());
       payload.append("faculty", form.faculty.trim());
@@ -394,6 +416,20 @@ export function RegisterForm() {
             disabled={isLoading}
           />
         </div>
+
+        {form.academicStatus === "ALUMNI" ? (
+          <SelectField
+            id="register-graduation-year"
+            name="graduationYear"
+            label="Tahun Lulus"
+            hint="Opsional"
+            options={GRADUATION_YEARS}
+            value={form.graduationYear}
+            onChange={(e) => updateField("graduationYear", e.target.value)}
+            error={errors.graduationYear}
+            disabled={isLoading}
+          />
+        ) : null}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField

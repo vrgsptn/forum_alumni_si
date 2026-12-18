@@ -163,7 +163,7 @@ export function VerifyEmailForm() {
 
   if (verifiedResult) {
     const isFullyVerified =
-      verifiedResult.verificationStatus === "VERIFIED" ||
+      verifiedResult.verificationStatus === "APPROVED" ||
       verifiedResult.user?.isVerified;
 
     return (
@@ -185,7 +185,9 @@ export function VerifyEmailForm() {
             >
               <ShieldCheckIcon className="h-3.5 w-3.5" />
               <span>
-                {isFullyVerified ? "Terverifikasi Otomatis" : "Menunggu Tinjauan Admin"}
+                {isFullyVerified
+                  ? "Disetujui Otomatis"
+                  : "Menunggu Verifikasi Admin"}
               </span>
             </span>
             <span className="font-mono text-[11px] text-[#787774]">
@@ -199,8 +201,8 @@ export function VerifyEmailForm() {
             </p>
             <p className="text-xs leading-relaxed text-[#2F3437]">
               {isFullyVerified
-                ? `Identitas akademik atas nama ${verifiedResult.user.fullName} cocok dengan Pangkalan Data Akademik (${verifiedResult.user.university}). Akun Anda kini berstatus terverifikasi penuh.`
-                : `Alamat email ${verifiedResult.user.email} kini aktif dan Anda dapat masuk ke forum. Data NIM/dokumen pendukung Anda sedang menunggu tinjauan administrator untuk lencana terverifikasi penuh.`}
+                ? `Identitas akademik atas nama ${verifiedResult.user.fullName} cocok dengan Pangkalan Data Akademik (${verifiedResult.user.university}). Akun Anda kini berstatus disetujui dan terverifikasi penuh.`
+                : `Alamat email ${verifiedResult.user.email} kini aktif dan Anda dapat masuk ke forum. Pendaftaran Anda berstatus menunggu peninjauan administrator untuk verifikasi keanggotaan penuh.`}
             </p>
           </div>
         </div>
