@@ -22,6 +22,7 @@ import type { AcademicStatus, AlumniUser, PaginationMeta } from "@/types/forum";
 
 interface DirectoryFacets {
   cohorts: number[];
+  graduationYears?: number[];
   studyPrograms: string[];
   concentrations: string[];
 }
@@ -35,6 +36,7 @@ export default function DirektoriPage() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [cohort, setCohort] = useState("");
+  const [graduationYear, setGraduationYear] = useState("");
   const [studyProgram, setStudyProgram] = useState("");
   const [concentration, setConcentration] = useState("");
   const [academicStatus, setAcademicStatus] = useState<"" | AcademicStatus>("");
@@ -43,6 +45,7 @@ export default function DirektoriPage() {
   const [users, setUsers] = useState<AlumniUser[]>([]);
   const [facets, setFacets] = useState<DirectoryFacets>({
     cohorts: [],
+    graduationYears: [],
     studyPrograms: [],
     concentrations: [],
   });
@@ -65,6 +68,7 @@ export default function DirektoriPage() {
     const params = new URLSearchParams();
     if (debouncedSearch) params.set("search", debouncedSearch);
     if (cohort) params.set("cohort", cohort);
+    if (graduationYear) params.set("graduationYear", graduationYear);
     if (studyProgram) params.set("studyProgram", studyProgram);
     if (concentration) params.set("concentration", concentration);
     if (academicStatus) params.set("academicStatus", academicStatus);
@@ -99,6 +103,7 @@ export default function DirektoriPage() {
   }, [
     debouncedSearch,
     cohort,
+    graduationYear,
     studyProgram,
     concentration,
     academicStatus,
@@ -113,13 +118,19 @@ export default function DirektoriPage() {
   }, []);
 
   const hasActiveFilters = Boolean(
-    debouncedSearch || cohort || studyProgram || concentration || academicStatus,
+    debouncedSearch ||
+      cohort ||
+      graduationYear ||
+      studyProgram ||
+      concentration ||
+      academicStatus,
   );
 
   function resetFilters() {
     setSearchInput("");
     setDebouncedSearch("");
     setCohort("");
+    setGraduationYear("");
     setStudyProgram("");
     setConcentration("");
     setAcademicStatus("");
@@ -236,38 +247,69 @@ export default function DirektoriPage() {
             </div>
           </div>
 
-          {(facets.studyPrograms.length > 1 || hasActiveFilters) ? (
+          {(facets.studyPrograms.length > 1 ||
+            (facets.graduationYears && facets.graduationYears.length > 0) ||
+            hasActiveFilters) ? (
             <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-[#EAEAEA] pt-3">
-              {facets.studyPrograms.length > 1 ? (
-                <div className="flex items-center gap-2">
-                  <label
-                    htmlFor="dir-prodi"
-                    className="text-[11px] font-medium text-[#787774]"
-                  >
-                    Program Studi:
-                  </label>
-                  <select
-                    id="dir-prodi"
-                    value={studyProgram}
-                    onChange={(e) => {
-                      setStudyProgram(e.target.value);
-                      setPage(1);
-                    }}
-                    className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-                  >
-                    <option value="">Semua Prodi</option>
-                    {facets.studyPrograms.map((prodi) => (
-                      <option key={prodi} value={prodi}>
-                        {prodi}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ) : (
-                <span className="font-mono text-[11px] text-[#787774]">
-                  Menampilkan anggota aktif terkonfirmasi email
-                </span>
-              )}
+              <div className="flex flex-wrap items-center gap-3">
+                {facets.graduationYears && facets.graduationYears.length > 0 ? (
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="dir-grad-year"
+                      className="text-[11px] font-medium text-[#787774]"
+                    >
+                      Tahun Lulus:
+                    </label>
+                    <select
+                      id="dir-grad-year"
+                      value={graduationYear}
+                      onChange={(e) => {
+                        setGraduationYear(e.target.value);
+                        setPage(1);
+                      }}
+                      className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    >
+                      <option value="">Semua</option>
+                      {facets.graduationYears.map((yr) => (
+                        <option key={yr} value={String(yr)}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : null}
+
+                {facets.studyPrograms.length > 1 ? (
+                  <div className="flex items-center gap-2">
+                    <label
+                      htmlFor="dir-prodi"
+                      className="text-[11px] font-medium text-[#787774]"
+                    >
+                      Program Studi:
+                    </label>
+                    <select
+                      id="dir-prodi"
+                      value={studyProgram}
+                      onChange={(e) => {
+                        setStudyProgram(e.target.value);
+                        setPage(1);
+                      }}
+                      className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    >
+                      <option value="">Semua Prodi</option>
+                      {facets.studyPrograms.map((prodi) => (
+                        <option key={prodi} value={prodi}>
+                          {prodi}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <span className="font-mono text-[11px] text-[#787774]">
+                    Menampilkan anggota aktif terkonfirmasi email
+                  </span>
+                )}
+              </div>
 
               {hasActiveFilters ? (
                 <button
@@ -382,6 +424,9 @@ export default function DirektoriPage() {
                         </p>
                         <p className="mt-1 text-xs text-[#787774]">
                           {person.studyProgram}
+                          {person.graduationYear
+                            ? ` · Lulus ${person.graduationYear}`
+                            : ""}
                           {person.concentration ? ` · ${person.concentration}` : ""}
                         </p>
 
@@ -389,6 +434,17 @@ export default function DirektoriPage() {
                           <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-[#2F3437]">
                             {person.bio}
                           </p>
+                        ) : null}
+
+                        {(person.email || person.phone) ? (
+                          <div className="mt-3 space-y-1 rounded-[6px] border border-[#EAEAEA] bg-[#F9F9F8] px-3 py-2 font-mono text-[11px] text-[#2F3437]">
+                            {person.email ? (
+                              <p className="truncate">{person.email}</p>
+                            ) : null}
+                            {person.phone ? (
+                              <p className="truncate">{person.phone}</p>
+                            ) : null}
+                          </div>
                         ) : null}
                       </div>
 

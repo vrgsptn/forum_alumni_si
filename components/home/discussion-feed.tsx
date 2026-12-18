@@ -211,10 +211,10 @@ export function DiscussionFeed({
             const authorInitials = getInitials(thread.author?.fullName);
             const authorHeadline = getAuthorHeadline(thread.author);
             const authorVerified =
-              thread.author?.verificationStatus === "VERIFIED" ||
+              thread.author?.verificationStatus === "APPROVED" ||
               Boolean(thread.author?.isVerified);
             const verificationBadge = authorVerified
-              ? getVerificationMeta("VERIFIED", true)
+              ? getVerificationMeta("APPROVED", true)
               : null;
 
             return (

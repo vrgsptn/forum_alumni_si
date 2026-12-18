@@ -25,6 +25,7 @@ import {
   getAnnouncementCategoryStyle,
   getErrorMessage,
   getEventAttendeeCount,
+  isAdminRole,
   isEventAttending,
   unwrapItems,
   type EventWithAttendance,
@@ -351,9 +352,12 @@ function PengumumanContent() {
     }
   }
 
-  const isAdmin = user?.role === "ADMIN";
+  const isAdmin = isAdminRole(user?.role);
   const canCreateEvent = Boolean(
-    user && (user.role === "ADMIN" || user.isVerified || user.verificationStatus === "VERIFIED"),
+    user &&
+      (isAdmin ||
+        user.isVerified ||
+        user.verificationStatus === "APPROVED"),
   );
 
   return (
@@ -619,7 +623,7 @@ function PengumumanContent() {
                   const dateParts = formatShortDateParts(evt.eventDate);
                   const attendeeCount = getEventAttendeeCount(evt);
                   const canDeleteEvent = Boolean(
-                    user && (user.id === evt.creatorId || user.role === "ADMIN"),
+                    user && (user.id === evt.creatorId || isAdmin),
                   );
 
                   return (

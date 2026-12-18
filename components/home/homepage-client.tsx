@@ -396,7 +396,7 @@ export function HomepageClient() {
                 rekan alumni dan mahasiswa Sistem Informasi Universitas Widyatama.
               </p>
 
-              {user && verificationMeta && user.verificationStatus !== "VERIFIED" ? (
+              {user && verificationMeta && user.verificationStatus !== "APPROVED" ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] px-4 py-3 text-xs">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
@@ -405,9 +405,13 @@ export function HomepageClient() {
                       {verificationMeta.label}
                     </span>
                     <span className="text-[#2F3437]">
-                      {user.verificationStatus === "PENDING_REVIEW"
-                        ? "Dokumen verifikasi Anda sedang ditinjau oleh admin."
-                        : "Lengkapi dokumen KTM atau bukti alumni untuk verifikasi akun."}
+                      {user.verificationStatus === "UNDER_REVIEW"
+                        ? "Dokumen verifikasi Anda sedang ditinjau oleh tim verifikator."
+                        : user.verificationStatus === "NEEDS_REVISION"
+                          ? "Admin meminta perbaikan data atau dokumen verifikasi Anda."
+                          : user.verificationStatus === "REJECTED"
+                            ? "Pengajuan verifikasi ditolak. Periksa catatan peninjau di halaman profil."
+                            : "Lengkapi dokumen KTM atau bukti alumni untuk verifikasi akun."}
                     </span>
                   </div>
                   <Link

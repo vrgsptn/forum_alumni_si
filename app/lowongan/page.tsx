@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   BriefcaseIcon,
   CloseIcon,
@@ -18,6 +19,8 @@ import { useAuth } from "@/lib/auth-context";
 import {
   formatRelativeTime,
   getErrorMessage,
+  getModerationStatusMeta,
+  isAdminRole,
   unwrapItems,
 } from "@/lib/formatters";
 import type { JobPosting } from "@/types/forum";
@@ -29,6 +32,7 @@ export default function LowonganPage() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [workMode, setWorkMode] = useState<string>("Semua");
+  const [onlyMine, setOnlyMine] = useState(false);
 
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -59,6 +63,7 @@ export default function LowonganPage() {
     const params = new URLSearchParams();
     if (debouncedSearch) params.set("search", debouncedSearch);
     if (workMode && workMode !== "Semua") params.set("workMode", workMode);
+    if (onlyMine) params.set("mine", "true");
     const query = params.toString();
 
     apiFetch<JobPosting[] | { items?: JobPosting[] }>(
@@ -82,7 +87,7 @@ export default function LowonganPage() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, workMode, reloadTick]);
+  }, [debouncedSearch, workMode, onlyMine, reloadTick]);
 
   const reloadJobs = useCallback(() => {
     setIsLoading(true);
@@ -185,30 +190,49 @@ export default function LowonganPage() {
 
         {/* Filter Bar */}
         <section className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div
-            role="tablist"
-            aria-label="Filter mode kerja"
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            {WORK_MODES.map((mode) => {
-              const selected = workMode === mode;
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => setWorkMode(mode)}
-                  className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.04em] transition-colors ${
-                    selected
-                      ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
-                      : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:border-[#CFCFCF] hover:text-[#111111]"
-                  }`}
-                >
-                  {mode}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              role="tablist"
+              aria-label="Filter mode kerja"
+              className="flex flex-wrap items-center gap-1.5"
+            >
+              {WORK_MODES.map((mode) => {
+                const selected = workMode === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setWorkMode(mode)}
+                    className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.04em] transition-colors ${
+                      selected
+                        ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
+                        : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:border-[#CFCFCF] hover:text-[#111111]"
+                    }`}
+                  >
+                    {mode}
+                  </button>
+                );
+              })}
+            </div>
+            {user ? (
+              <button
+                type="button"
+                aria-pressed={onlyMine}
+                onClick={() => {
+                  setIsLoading(true);
+                  setOnlyMine((prev) => !prev);
+                }}
+                className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.04em] transition-colors ${
+                  onlyMine
+                    ? "border-[#1F6C9F] bg-[#E1F3FE] text-[#1F6C9F]"
+                    : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:text-[#111111]"
+                }`}
+              >
+                Kiriman Saya
+              </button>
+            ) : null}
           </div>
 
           <div className="relative w-full sm:w-72">
@@ -268,8 +292,12 @@ export default function LowonganPage() {
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {jobs.map((job) => {
                 const canDelete = Boolean(
-                  user && (user.id === job.referrerId || user.role === "ADMIN"),
+                  user && (user.id === job.referrerId || isAdminRole(user.role)),
                 );
+                const moderationMeta =
+                  job.moderationStatus && job.moderationStatus !== "APPROVED"
+                    ? getModerationStatusMeta(job.moderationStatus)
+                    : null;
 
                 return (
                   <article
@@ -278,9 +306,18 @@ export default function LowonganPage() {
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
-                        <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#1F6C9F]">
-                          {job.workMode}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#1F6C9F]">
+                            {job.workMode}
+                          </span>
+                          {moderationMeta ? (
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${moderationMeta.badgeClass}`}
+                            >
+                              {moderationMeta.label}
+                            </span>
+                          ) : null}
+                        </div>
                         <time
                           dateTime={job.createdAt}
                           className="font-mono text-[11px] text-[#787774]"
@@ -304,6 +341,12 @@ export default function LowonganPage() {
                       <p className="mt-3.5 whitespace-pre-line text-sm leading-[1.65] text-[#2F3437]">
                         {job.description}
                       </p>
+
+                      {job.moderationNote ? (
+                        <p className="mt-3 rounded-[6px] border border-[#EAEAEA] bg-[#F9F9F8] px-3 py-2 text-xs text-[#787774]">
+                          Catatan moderator: {job.moderationNote}
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#EAEAEA] pt-4">
@@ -319,6 +362,13 @@ export default function LowonganPage() {
                       </div>
 
                       <div className="flex items-center gap-2">
+                        <Link
+                          href={`/masukan?targetType=JOB&targetId=${encodeURIComponent(job.id)}&subject=${encodeURIComponent(`Laporan lowongan: ${job.roleTitle} - ${job.company}`)}`}
+                          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                        >
+                          Laporkan
+                        </Link>
+
                         {job.applicationUrl ? (
                           <a
                             href={job.applicationUrl}

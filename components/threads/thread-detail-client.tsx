@@ -26,6 +26,7 @@ import {
   getThreadReplyCount,
   getThreadSupportCount,
   getVerificationMeta,
+  isAdminRole,
 } from "@/lib/formatters";
 import type { Thread, ThreadReply } from "@/types/forum";
 
@@ -109,7 +110,7 @@ export function ThreadDetailClient() {
   }, []);
 
   const canModifyThread = Boolean(
-    user && thread && (user.id === thread.authorId || user.role === "ADMIN"),
+    user && thread && (user.id === thread.authorId || isAdminRole(user.role)),
   );
 
   async function handleToggleSupport() {
@@ -488,7 +489,7 @@ export function ThreadDetailClient() {
                           SI &apos;{String(thread.author.cohortYear).slice(-2)}
                         </span>
                       ) : null}
-                      {thread.author?.verificationStatus === "VERIFIED" ||
+                      {thread.author?.verificationStatus === "APPROVED" ||
                       thread.author?.isVerified ? (
                         <span className="rounded-full bg-[#EDF3EC] px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.04em] text-[#346538]">
                           Terverifikasi
@@ -532,6 +533,13 @@ export function ThreadDetailClient() {
                     />
                     <span>{thread.isBookmarked ? "Tersimpan" : "Simpan"}</span>
                   </button>
+
+                  <Link
+                    href={`/masukan?targetType=THREAD&targetId=${encodeURIComponent(thread.id)}&subject=${encodeURIComponent(`Laporan utas: ${thread.title.slice(0, 80)}`)}`}
+                    className="inline-flex items-center rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-1.5 text-xs text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                  >
+                    Laporkan
+                  </Link>
 
                   {canModifyThread && !isEditing ? (
                     <>
@@ -649,12 +657,12 @@ export function ThreadDetailClient() {
                   {replies.map((reply) => {
                     const canDeleteReply = Boolean(
                       user &&
-                        (user.id === reply.authorId || user.role === "ADMIN"),
+                        (user.id === reply.authorId || isAdminRole(user.role)),
                     );
                     const verifiedBadge =
-                      reply.author?.verificationStatus === "VERIFIED" ||
+                      reply.author?.verificationStatus === "APPROVED" ||
                       reply.author?.isVerified
-                        ? getVerificationMeta("VERIFIED", true)
+                        ? getVerificationMeta("APPROVED", true)
                         : null;
 
                     return (
@@ -699,6 +707,12 @@ export function ThreadDetailClient() {
                             >
                               {formatRelativeTime(reply.createdAt)}
                             </time>
+                            <Link
+                              href={`/masukan?targetType=REPLY&targetId=${encodeURIComponent(reply.id)}&subject=${encodeURIComponent(`Laporan komentar pada: ${thread.title.slice(0, 60)}`)}`}
+                              className="font-mono text-[10px] text-[#787774] underline decoration-[#EAEAEA] underline-offset-4 hover:text-[#111111]"
+                            >
+                              Laporkan
+                            </Link>
                             {canDeleteReply ? (
                               <button
                                 type="button"
