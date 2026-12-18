@@ -1,72 +1,97 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { CATEGORY_STYLES } from "@/data/forum-mock";
-import type { DiscussionCategory } from "@/types/forum";
+import { apiFetch } from "@/lib/api";
+import { getErrorMessage } from "@/lib/formatters";
+import type { Category, Thread } from "@/types/forum";
 import { CloseIcon } from "./forum-icons";
 
 interface ComposerModalProps {
   isOpen: boolean;
+  categories: Category[];
   onClose: () => void;
-  onPublish: (payload: {
-    title: string;
-    category: DiscussionCategory;
-    excerpt: string;
-  }) => void;
+  onCreated: (thread: Thread) => void;
 }
-
-const CATEGORIES: DiscussionCategory[] = [
-  "Karir & Loker",
-  "Riset & Skripsi",
-  "Reuni Angkatan",
-  "Tech Talk",
-];
 
 export function ComposerModal({
   isOpen,
+  categories,
   onClose,
-  onPublish,
+  onCreated,
 }: ComposerModalProps) {
   const [title, setTitle] = useState("");
-  const [category, setCategory] = useState<DiscussionCategory>("Tech Talk");
-  const [excerpt, setExcerpt] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState("");
+  const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const activeCategoryId =
+    selectedCategoryId &&
+    categories.some((category) => category.id === selectedCategoryId)
+      ? selectedCategoryId
+      : (categories[0]?.id ?? "");
 
   useEffect(() => {
     if (!isOpen) return;
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !isSubmitting) {
         onClose();
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, isSubmitting, onClose]);
 
   if (!isOpen) return null;
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!activeCategoryId) {
+      setError("Kategori diskusi belum tersedia. Muat ulang halaman terlebih dahulu.");
+      return;
+    }
     if (title.trim().length < 10) {
       setError("Judul utas minimal terdiri dari 10 karakter agar jelas.");
       return;
     }
-    if (excerpt.trim().length < 20) {
-      setError("Tuliskan ringkasan atau konteks diskusi minimal 20 karakter.");
+    if (body.trim().length < 20) {
+      setError("Tuliskan isi atau konteks diskusi minimal 20 karakter.");
       return;
     }
 
-    onPublish({
-      title: title.trim(),
-      category,
-      excerpt: excerpt.trim(),
-    });
-
-    setTitle("");
-    setExcerpt("");
-    setCategory("Tech Talk");
+    setIsSubmitting(true);
     setError(null);
-    onClose();
+
+    try {
+      const response = await apiFetch<{ thread: Thread } | Thread>(
+        "/api/threads",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            title: title.trim(),
+            categoryId: activeCategoryId,
+            body: body.trim(),
+          }),
+        },
+      );
+
+      const createdThread =
+        response && typeof response === "object" && "thread" in response
+          ? response.thread
+          : (response as Thread);
+
+      onCreated(createdThread);
+      setTitle("");
+      setBody("");
+      setSelectedCategoryId("");
+      onClose();
+    } catch (err) {
+      setError(
+        getErrorMessage(err, "Gagal menerbitkan utas diskusi. Silakan coba lagi."),
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -76,10 +101,10 @@ export function ComposerModal({
       aria-labelledby="composer-modal-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/25 p-4 backdrop-blur-[2px]"
       onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="w-full max-w-xl rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] p-6 sm:p-8 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+      <div className="w-full max-w-xl rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] p-6 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-8">
         <div className="flex items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#787774]">
@@ -94,15 +119,16 @@ export function ComposerModal({
           </div>
           <button
             type="button"
+            disabled={isSubmitting}
             onClick={onClose}
             aria-label="Tutup jendela buat utas"
-            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#EAEAEA] text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#EAEAEA] text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111] disabled:opacity-50"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-5">
+        <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-5 space-y-5">
           {error ? (
             <div
               role="alert"
@@ -116,26 +142,38 @@ export function ComposerModal({
             <label className="block text-xs font-medium text-[#111111]">
               Kategori Diskusi
             </label>
-            <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((item) => {
-                const style = CATEGORY_STYLES[item];
-                const selected = category === item;
-                return (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setCategory(item)}
-                    className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.05em] transition-all ${
-                      selected
-                        ? `${style.bg} ${style.text} ${style.activeBorder}`
-                        : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:border-[#CFCFCF] hover:text-[#111111]"
-                    }`}
-                  >
-                    {item}
-                  </button>
-                );
-              })}
-            </div>
+            {categories.length === 0 ? (
+              <p className="text-xs text-[#787774]">Memuat daftar kategori...</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {categories.map((item) => {
+                  const selected = activeCategoryId === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedCategoryId(item.id)}
+                      style={
+                        selected
+                          ? {
+                              backgroundColor: item.pastelBg || "#F7F6F3",
+                              color: item.pastelText || "#111111",
+                              borderColor: item.pastelText || "#111111",
+                            }
+                          : undefined
+                      }
+                      className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.05em] transition-all ${
+                        selected
+                          ? ""
+                          : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:border-[#CFCFCF] hover:text-[#111111]"
+                      }`}
+                    >
+                      {item.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -160,37 +198,39 @@ export function ComposerModal({
 
           <div className="space-y-1.5">
             <label
-              htmlFor="composer-excerpt"
+              htmlFor="composer-body"
               className="block text-xs font-medium text-[#111111]"
             >
               Isi / Konteks Diskusi
             </label>
             <textarea
-              id="composer-excerpt"
-              rows={4}
-              value={excerpt}
+              id="composer-body"
+              rows={5}
+              value={body}
               onChange={(e) => {
-                setExcerpt(e.target.value);
+                setBody(e.target.value);
                 if (error) setError(null);
               }}
               placeholder="Tuliskan latar belakang, pertanyaan spesifik, atau catatan studi kasus yang ingin dibahas bersama alumni..."
-              className="w-full resize-none rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3.5 py-2.5 text-sm leading-relaxed text-[#111111] placeholder:text-[#787774]/70 focus:border-[#111111] focus:outline-none"
+              className="w-full resize-y rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3.5 py-2.5 text-sm leading-relaxed text-[#111111] placeholder:text-[#787774]/70 focus:border-[#111111] focus:outline-none"
             />
           </div>
 
           <div className="flex items-center justify-end gap-2.5 border-t border-[#EAEAEA] pt-4">
             <button
               type="button"
+              disabled={isSubmitting}
               onClick={onClose}
-              className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3]"
+              className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-all duration-150 hover:bg-[#333333] active:scale-[0.98]"
+              disabled={isSubmitting || categories.length === 0}
+              className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-all duration-150 hover:bg-[#333333] active:scale-[0.98] disabled:opacity-60"
             >
-              Terbitkan Utas
+              {isSubmitting ? "Menerbitkan..." : "Terbitkan Utas"}
             </button>
           </div>
         </form>

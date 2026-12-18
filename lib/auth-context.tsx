@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Suspense,
   createContext,
   useCallback,
   useContext,
@@ -47,12 +48,24 @@ function unwrapUserResponse(
   return response as AlumniUser;
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
+function AuthPathnameListener({
+  onPathChange,
+}: {
+  onPathChange: (pathname: string) => void;
+}) {
   const pathname = usePathname();
+  useEffect(() => {
+    onPathChange(pathname);
+  }, [pathname, onPathChange]);
+  return null;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [pathname, setPathname] = useState<string | null>(null);
   const router = useRouter();
   const isPublic = isPublicAuthRoute(pathname);
   const [user, setUser] = useState<AlumniUser | null>(null);
-  const [isLoading, setIsLoading] = useState(!isPublic);
+  const [isLoading, setIsLoading] = useState(true);
 
   const handleUnauthorized = useCallback(() => {
     clearClientSessionCookie();
@@ -61,7 +74,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       credentials: "include",
     }).catch(() => {});
 
-    if (!isPublicAuthRoute(pathname)) {
+    const currentPath =
+      pathname ??
+      (typeof window !== "undefined" ? window.location.pathname : null);
+    if (!isPublicAuthRoute(currentPath)) {
       router.replace("/login");
     }
   }, [pathname, router]);
@@ -86,7 +102,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [handleUnauthorized]);
 
   useEffect(() => {
-    if (isPublic) return;
+    const currentPath =
+      pathname ??
+      (typeof window !== "undefined" ? window.location.pathname : null);
+    if (isPublicAuthRoute(currentPath)) {
+      return;
+    }
     let cancelled = false;
 
     apiFetch<{ user: AlumniUser } | AlumniUser>("/api/auth/me")
@@ -110,7 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [isPublic, handleUnauthorized]);
+  }, [pathname, handleUnauthorized]);
 
   const logout = useCallback(async () => {
     try {
@@ -134,7 +155,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, isPublic, isLoading, refreshUser, logout],
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      <Suspense fallback={null}>
+        <AuthPathnameListener onPathChange={setPathname} />
+      </Suspense>
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth(): AuthContextValue {
