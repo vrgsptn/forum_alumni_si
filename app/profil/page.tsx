@@ -1,9 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
+  ActivityIcon,
+  FileTextIcon,
   LockIcon,
+  RefreshIcon,
   ShieldCheckIcon,
+  SlidersIcon,
   UploadIcon,
 } from "@/components/home/forum-icons";
 import { PageFooter } from "@/components/home/page-footer";
@@ -14,10 +19,20 @@ import { getInitials } from "@/lib/auth-session";
 import {
   formatDateTimeId,
   getAcademicStatusLabel,
+  getAccountStatusMeta,
+  getChangeRequestStatusMeta,
+  getChangeRequestTypeLabel,
   getErrorMessage,
+  getRoleMeta,
   getVerificationMeta,
+  unwrapItems,
 } from "@/lib/formatters";
-import type { AlumniUser } from "@/types/forum";
+import type {
+  AlumniUser,
+  ChangeRequestType,
+  ProfileChangeRequest,
+  RegistrationStatusHistoryItem,
+} from "@/types/forum";
 
 interface ProfilContentProps {
   user: AlumniUser;
@@ -26,8 +41,11 @@ interface ProfilContentProps {
 }
 
 function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
-  // Profile form state initialized directly from user prop
+  // 1. Biodata form state initialized from user prop
   const [fullName, setFullName] = useState(user.fullName ?? "");
+  const [graduationYear, setGraduationYear] = useState(
+    user.graduationYear ? String(user.graduationYear) : "",
+  );
   const [roleTitle, setRoleTitle] = useState(user.roleTitle ?? "");
   const [company, setCompany] = useState(user.company ?? "");
   const [concentration, setConcentration] = useState(user.concentration ?? "");
@@ -39,13 +57,83 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
   const [profileError, setProfileError] = useState<string | null>(null);
   const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
 
-  // Document upload state
+  // 2. Resubmit verification form state
+  const [resubmitFullName, setResubmitFullName] = useState(user.fullName ?? "");
+  const [resubmitNim, setResubmitNim] = useState(user.nim ?? "");
+  const [resubmitCohortYear, setResubmitCohortYear] = useState(
+    String(user.cohortYear ?? ""),
+  );
+  const [resubmitGradYear, setResubmitGradYear] = useState(
+    user.graduationYear ? String(user.graduationYear) : "",
+  );
+  const [resubmitUniversity, setResubmitUniversity] = useState(
+    user.university ?? "Universitas Widyatama",
+  );
+  const [resubmitFaculty, setResubmitFaculty] = useState(
+    user.faculty ?? "Fakultas Teknik",
+  );
+  const [resubmitStudyProgram, setResubmitStudyProgram] = useState(
+    user.studyProgram ?? "Sistem Informasi",
+  );
+  const [resubmitConcentration, setResubmitConcentration] = useState(
+    user.concentration ?? "",
+  );
   const [docFile, setDocFile] = useState<File | null>(null);
-  const [docUploading, setDocUploading] = useState(false);
-  const [docError, setDocError] = useState<string | null>(null);
-  const [docSuccess, setDocSuccess] = useState<string | null>(null);
+  const [resubmitSaving, setResubmitSaving] = useState(false);
+  const [resubmitError, setResubmitError] = useState<string | null>(null);
+  const [resubmitSuccess, setResubmitSuccess] = useState<string | null>(null);
 
-  // Password form state
+  // 3. Registration timeline state
+  const [history, setHistory] = useState<RegistrationStatusHistoryItem[]>([]);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyTick, setHistoryTick] = useState(0);
+
+  // 4. Privacy settings state
+  const [isVisibleInDirectory, setIsVisibleInDirectory] = useState(
+    user.isVisibleInDirectory ?? true,
+  );
+  const [showEmailInDirectory, setShowEmailInDirectory] = useState(
+    user.showEmailInDirectory ?? false,
+  );
+  const [showPhoneInDirectory, setShowPhoneInDirectory] = useState(
+    user.showPhoneInDirectory ?? false,
+  );
+  const [privacySaving, setPrivacySaving] = useState(false);
+  const [privacyError, setPrivacyError] = useState<string | null>(null);
+  const [privacySuccess, setPrivacySuccess] = useState<string | null>(null);
+
+  // 5. Change requests state
+  const [requests, setRequests] = useState<ProfileChangeRequest[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [requestsError, setRequestsError] = useState<string | null>(null);
+  const [requestsTick, setRequestsTick] = useState(0);
+
+  const [reqType, setReqType] = useState<ChangeRequestType>("ACADEMIC_CORRECTION");
+  const [reqNim, setReqNim] = useState(user.nim ?? "");
+  const [reqFullName, setReqFullName] = useState(user.fullName ?? "");
+  const [reqCohortYear, setReqCohortYear] = useState(
+    String(user.cohortYear ?? ""),
+  );
+  const [reqGradYear, setReqGradYear] = useState(
+    user.graduationYear ? String(user.graduationYear) : "",
+  );
+  const [reqStudyProgram, setReqStudyProgram] = useState(
+    user.studyProgram ?? "Sistem Informasi",
+  );
+  const [reqConcentration, setReqConcentration] = useState(
+    user.concentration ?? "",
+  );
+  const [reqRoleTitle, setReqRoleTitle] = useState(user.roleTitle ?? "");
+  const [reqCompany, setReqCompany] = useState(user.company ?? "");
+  const [reqCity, setReqCity] = useState(user.city ?? "");
+  const [reqConfirmDelete, setReqConfirmDelete] = useState(false);
+  const [reqReason, setReqReason] = useState("");
+  const [reqSubmitting, setReqSubmitting] = useState(false);
+  const [reqFormError, setReqFormError] = useState<string | null>(null);
+  const [reqFormSuccess, setReqFormSuccess] = useState<string | null>(null);
+
+  // 6. Password form state
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmNewPassword, setConfirmNewPassword] = useState("");
@@ -53,10 +141,86 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
   const [pwError, setPwError] = useState<string | null>(null);
   const [pwSuccess, setPwSuccess] = useState<string | null>(null);
 
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<
+      | RegistrationStatusHistoryItem[]
+      | { items?: RegistrationStatusHistoryItem[] }
+    >("/api/users/me/registration-history")
+      .then((res) => {
+        if (cancelled) return;
+        setHistory(unwrapItems<RegistrationStatusHistoryItem>(res, ["history"]));
+        setHistoryError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setHistoryError(
+          getErrorMessage(err, "Gagal memuat riwayat proses verifikasi."),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setHistoryLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [historyTick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<ProfileChangeRequest[] | { items?: ProfileChangeRequest[] }>(
+      "/api/requests/me",
+    )
+      .then((res) => {
+        if (cancelled) return;
+        setRequests(unwrapItems<ProfileChangeRequest>(res, ["requests"]));
+        setRequestsError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setRequestsError(
+          getErrorMessage(err, "Gagal memuat daftar pengajuan perubahan data."),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setRequestsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [requestsTick]);
+
+  const reloadHistory = useCallback(() => {
+    setHistoryLoading(true);
+    setHistoryError(null);
+    setHistoryTick((n) => n + 1);
+  }, []);
+
+  const reloadRequests = useCallback(() => {
+    setRequestsLoading(true);
+    setRequestsError(null);
+    setRequestsTick((n) => n + 1);
+  }, []);
+
   async function handleSaveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (fullName.trim().length < 2) {
       setProfileError("Nama lengkap minimal 2 karakter.");
+      return;
+    }
+
+    const parsedGradYear = graduationYear.trim()
+      ? Number(graduationYear.trim())
+      : null;
+    if (
+      parsedGradYear !== null &&
+      (!Number.isInteger(parsedGradYear) ||
+        parsedGradYear < 1990 ||
+        parsedGradYear > 2040)
+    ) {
+      setProfileError("Tahun lulus harus berada di antara 1990 dan 2040.");
       return;
     }
 
@@ -68,6 +232,7 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
         method: "PATCH",
         body: JSON.stringify({
           fullName: fullName.trim(),
+          graduationYear: parsedGradYear,
           roleTitle: roleTitle.trim() || null,
           company: company.trim() || null,
           concentration: concentration.trim() || null,
@@ -86,26 +251,48 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
     }
   }
 
-  async function handleUploadDocument(event: FormEvent<HTMLFormElement>) {
+  async function handleResubmitVerification(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!docFile) {
-      setDocError(
-        "Pilih berkas KTM atau dokumen bukti mahasiswa/alumni terlebih dahulu.",
-      );
+    if (resubmitFullName.trim().length < 2) {
+      setResubmitError("Nama lengkap minimal 2 karakter.");
+      return;
+    }
+    if (!/^\d{8,14}$/.test(resubmitNim.trim())) {
+      setResubmitError("NIM harus terdiri dari 8 sampai 14 digit angka.");
       return;
     }
 
-    setDocUploading(true);
-    setDocError(null);
-    setDocSuccess(null);
+    setResubmitSaving(true);
+    setResubmitError(null);
+    setResubmitSuccess(null);
     try {
       const formData = new FormData();
-      formData.append("verificationDocument", docFile);
+      formData.append("fullName", resubmitFullName.trim());
+      formData.append("nim", resubmitNim.trim());
+      if (resubmitCohortYear.trim()) {
+        formData.append("cohortYear", resubmitCohortYear.trim());
+      }
+      if (resubmitGradYear.trim()) {
+        formData.append("graduationYear", resubmitGradYear.trim());
+      }
+      if (resubmitUniversity.trim()) {
+        formData.append("university", resubmitUniversity.trim());
+      }
+      if (resubmitFaculty.trim()) {
+        formData.append("faculty", resubmitFaculty.trim());
+      }
+      if (resubmitStudyProgram.trim()) {
+        formData.append("studyProgram", resubmitStudyProgram.trim());
+      }
+      formData.append("concentration", resubmitConcentration.trim());
+      if (docFile) {
+        formData.append("verificationDocument", docFile);
+      }
 
       const res = await apiFetch<{ user?: AlumniUser }>(
-        "/api/users/me/verification-document",
+        "/api/users/me/resubmit-verification",
         {
-          method: "POST",
+          method: "PATCH",
           body: formData,
         },
       );
@@ -116,13 +303,110 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
         await refreshUser();
       }
       setDocFile(null);
-      setDocSuccess(
-        "Dokumen verifikasi berhasil diunggah dan masuk ke antrean peninjauan admin.",
+      reloadHistory();
+      setResubmitSuccess(
+        "Data dan dokumen verifikasi berhasil dikirim ulang untuk ditinjau admin.",
       );
     } catch (err) {
-      setDocError(getErrorMessage(err, "Gagal mengunggah dokumen verifikasi."));
+      setResubmitError(
+        getErrorMessage(err, "Gagal mengirim ulang pengajuan verifikasi."),
+      );
     } finally {
-      setDocUploading(false);
+      setResubmitSaving(false);
+    }
+  }
+
+  async function handleSavePrivacy(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPrivacySaving(true);
+    setPrivacyError(null);
+    setPrivacySuccess(null);
+    try {
+      const res = await apiFetch<{ user?: AlumniUser }>("/api/users/me/privacy", {
+        method: "PATCH",
+        body: JSON.stringify({
+          isVisibleInDirectory,
+          showEmailInDirectory,
+          showPhoneInDirectory,
+        }),
+      });
+      if (res?.user) {
+        setUser(res.user);
+      } else {
+        await refreshUser();
+      }
+      setPrivacySuccess("Pengaturan privasi direktori berhasil disimpan.");
+    } catch (err) {
+      setPrivacyError(
+        getErrorMessage(err, "Gagal menyimpan pengaturan privasi."),
+      );
+    } finally {
+      setPrivacySaving(false);
+    }
+  }
+
+  async function handleSubmitChangeRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (reqReason.trim().length < 10) {
+      setReqFormError("Alasan pengajuan minimal 10 karakter.");
+      return;
+    }
+    if (reqType === "ACCOUNT_DELETION" && !reqConfirmDelete) {
+      setReqFormError(
+        "Centang konfirmasi permintaan penghapusan/penonaktifan akun terlebih dahulu.",
+      );
+      return;
+    }
+
+    let payload: Record<string, unknown> = {};
+    if (reqType === "ACADEMIC_CORRECTION") {
+      payload = {
+        ...(reqFullName.trim() ? { fullName: reqFullName.trim() } : {}),
+        ...(reqNim.trim() ? { nim: reqNim.trim() } : {}),
+        ...(reqCohortYear.trim()
+          ? { cohortYear: Number(reqCohortYear.trim()) }
+          : {}),
+        ...(reqGradYear.trim()
+          ? { graduationYear: Number(reqGradYear.trim()) }
+          : {}),
+        ...(reqStudyProgram.trim()
+          ? { studyProgram: reqStudyProgram.trim() }
+          : {}),
+        concentration: reqConcentration.trim() || null,
+      };
+    } else if (reqType === "PROFILE_UPDATE") {
+      payload = {
+        ...(reqFullName.trim() ? { fullName: reqFullName.trim() } : {}),
+        roleTitle: reqRoleTitle.trim() || null,
+        company: reqCompany.trim() || null,
+        city: reqCity.trim() || null,
+      };
+    } else {
+      payload = { confirmDeletion: true };
+    }
+
+    setReqSubmitting(true);
+    setReqFormError(null);
+    setReqFormSuccess(null);
+    try {
+      const created = await apiFetch<ProfileChangeRequest>("/api/requests", {
+        method: "POST",
+        body: JSON.stringify({
+          type: reqType,
+          payload,
+          reason: reqReason.trim(),
+        }),
+      });
+      setRequests((prev) => [created, ...prev]);
+      setReqReason("");
+      setReqConfirmDelete(false);
+      setReqFormSuccess(
+        "Pengajuan perubahan data berhasil dikirim untuk ditinjau admin.",
+      );
+    } catch (err) {
+      setReqFormError(getErrorMessage(err, "Gagal mengirim pengajuan."));
+    } finally {
+      setReqSubmitting(false);
     }
   }
 
@@ -168,10 +452,16 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
     user.verificationStatus,
     user.isVerified,
   );
+  const accountMeta = getAccountStatusMeta(user.accountStatus, user.isActive);
+  const roleMeta = getRoleMeta(user.role);
+  const canResubmitVerification =
+    user.verificationStatus === "NEEDS_REVISION" ||
+    user.verificationStatus === "REJECTED" ||
+    user.verificationStatus === "PENDING";
 
   return (
     <div className="mt-8 space-y-8">
-      {/* Academic & Verification Identity Card */}
+      {/* 1. Academic & Verification Identity Card */}
       <section className="bento-card rounded-[12px] p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
           <div className="flex items-start gap-4">
@@ -188,14 +478,20 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
                 >
                   {verificationMeta.label}
                 </span>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${accountMeta.badgeClass}`}
+                >
+                  Akun {accountMeta.label}
+                </span>
               </div>
               <p className="mt-1 font-mono text-xs text-[#787774]">
                 NIM {user.nim} &middot; {user.email}
               </p>
               <p className="mt-1 text-xs text-[#2F3437]">
                 {getAcademicStatusLabel(user.academicStatus)} &middot;{" "}
-                {user.studyProgram} ({user.cohortYear}) &middot;{" "}
-                {user.university}
+                {user.studyProgram} (Angkatan {user.cohortYear}
+                {user.graduationYear ? `, Lulus ${user.graduationYear}` : ""})
+                &middot; {user.university}
               </p>
             </div>
           </div>
@@ -210,7 +506,8 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
               </span>
             </div>
             <div className="mt-1">
-              Peran Akun: <span className="text-[#111111]">{user.role}</span>
+              Peran Akun:{" "}
+              <span className="text-[#111111]">{roleMeta.label}</span>
             </div>
           </div>
         </div>
@@ -221,45 +518,234 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
             {user.verificationNote}
           </div>
         ) : null}
+
+        {/* Registration Timeline */}
+        <div className="mt-6 border-t border-[#EAEAEA] pt-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <ActivityIcon className="h-4 w-4 text-[#787774]" />
+              <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
+                Riwayat Proses Pendaftaran &amp; Verifikasi
+              </h3>
+            </div>
+            <button
+              type="button"
+              onClick={reloadHistory}
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#787774] hover:text-[#111111]"
+            >
+              <RefreshIcon className="h-3 w-3" />
+              <span>Segarkan</span>
+            </button>
+          </div>
+
+          {historyLoading ? (
+            <div className="mt-3 h-16 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+          ) : historyError ? (
+            <p className="mt-3 text-xs text-[#9F2F2D]">{historyError}</p>
+          ) : history.length === 0 ? (
+            <p className="mt-3 text-xs text-[#787774]">
+              Belum ada catatan perubahan status verifikasi.
+            </p>
+          ) : (
+            <ol className="mt-4 space-y-3 border-l border-[#EAEAEA] pl-4">
+              {history.map((item) => {
+                const toMeta = getVerificationMeta(item.toStatus);
+                return (
+                  <li key={item.id} className="relative text-xs">
+                    <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full border border-[#EAEAEA] bg-[#111111]" />
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${toMeta.badgeClass}`}
+                      >
+                        {toMeta.label}
+                      </span>
+                      <time className="font-mono text-[11px] text-[#787774]">
+                        {formatDateTimeId(item.createdAt)}
+                      </time>
+                      {item.changedBy ? (
+                        <span className="font-mono text-[11px] text-[#787774]">
+                          oleh {item.changedBy.fullName}
+                        </span>
+                      ) : null}
+                    </div>
+                    {item.reason ? (
+                      <p className="mt-1 text-xs text-[#2F3437]">{item.reason}</p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+        </div>
       </section>
 
-      {/* Upload / Re-upload KTM when not yet VERIFIED */}
-      {user.verificationStatus !== "VERIFIED" ? (
+      {/* 2. Resubmit Verification Form (when PENDING / NEEDS_REVISION / REJECTED) */}
+      {canResubmitVerification ? (
         <section className="bento-card rounded-[12px] p-6 sm:p-8">
           <div className="flex items-start gap-3 border-b border-[#EAEAEA] pb-4">
             <ShieldCheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#787774]" />
             <div>
               <h2 className="font-serif text-xl font-normal text-[#111111]">
-                Unggah Dokumen Bukti Mahasiswa / Alumni (KTM / Ijazah)
+                Perbaiki &amp; Ajukan Ulang Verifikasi
               </h2>
               <p className="mt-1 text-xs text-[#787774]">
-                Jika NIM Anda belum otomatis cocok dengan data induk akademik,
-                unggah pindaian KTM, transkrip, atau ijazah (JPG/PNG/PDF, maks.
-                5 MB) untuk ditinjau admin.
+                Perbarui data akademik atau unggah ulang pindaian KTM/ijazah
+                (JPG/PNG/PDF, maks. 5 MB) agar dapat ditinjau ulang oleh admin
+                verifikator.
               </p>
             </div>
           </div>
 
           <form
-            onSubmit={(e) => void handleUploadDocument(e)}
+            onSubmit={(e) => void handleResubmitVerification(e)}
             className="mt-5 space-y-4"
           >
-            {docError ? (
+            {resubmitError ? (
               <div
                 role="alert"
                 className="rounded-[8px] border border-[#9F2F2D]/15 bg-[#FDEBEC] px-3.5 py-2.5 text-xs text-[#9F2F2D]"
               >
-                {docError}
+                {resubmitError}
               </div>
             ) : null}
-            {docSuccess ? (
+            {resubmitSuccess ? (
               <div
                 role="status"
                 className="rounded-[8px] border border-[#346538]/20 bg-[#EDF3EC] px-3.5 py-2.5 text-xs text-[#346538]"
               >
-                {docSuccess}
+                {resubmitSuccess}
               </div>
             ) : null}
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="resubmit-fullname"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Nama Lengkap Sesuai Dokumen
+                </label>
+                <input
+                  id="resubmit-fullname"
+                  type="text"
+                  value={resubmitFullName}
+                  onChange={(e) => setResubmitFullName(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="resubmit-nim"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  NIM
+                </label>
+                <input
+                  id="resubmit-nim"
+                  type="text"
+                  value={resubmitNim}
+                  onChange={(e) => setResubmitNim(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+              <div>
+                <label
+                  htmlFor="resubmit-cohort"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Angkatan
+                </label>
+                <input
+                  id="resubmit-cohort"
+                  type="number"
+                  value={resubmitCohortYear}
+                  onChange={(e) => setResubmitCohortYear(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="resubmit-grad"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Tahun Lulus
+                </label>
+                <input
+                  id="resubmit-grad"
+                  type="number"
+                  placeholder="2023"
+                  value={resubmitGradYear}
+                  onChange={(e) => setResubmitGradYear(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="resubmit-prodi"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Program Studi
+                </label>
+                <input
+                  id="resubmit-prodi"
+                  type="text"
+                  value={resubmitStudyProgram}
+                  onChange={(e) => setResubmitStudyProgram(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="resubmit-conc"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Konsentrasi
+                </label>
+                <input
+                  id="resubmit-conc"
+                  type="text"
+                  value={resubmitConcentration}
+                  onChange={(e) => setResubmitConcentration(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label
+                  htmlFor="resubmit-univ"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Universitas
+                </label>
+                <input
+                  id="resubmit-univ"
+                  type="text"
+                  value={resubmitUniversity}
+                  onChange={(e) => setResubmitUniversity(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="resubmit-faculty"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Fakultas
+                </label>
+                <input
+                  id="resubmit-faculty"
+                  type="text"
+                  value={resubmitFaculty}
+                  onChange={(e) => setResubmitFaculty(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+            </div>
 
             {user.verificationDocPath ? (
               <p className="font-mono text-[11px] text-[#787774]">
@@ -276,14 +762,14 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
                 <span className="truncate">
                   {docFile
                     ? docFile.name
-                    : "Pilih berkas gambar atau PDF (KTM / Ijazah)..."}
+                    : "Pilih berkas KTM / Ijazah baru (opsional jika hanya memperbaiki teks)..."}
                 </span>
                 <input
                   type="file"
                   accept="image/*,.pdf"
                   onChange={(e) => {
                     setDocFile(e.target.files?.[0] ?? null);
-                    setDocError(null);
+                    setResubmitError(null);
                   }}
                   className="sr-only"
                 />
@@ -291,17 +777,17 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
 
               <button
                 type="submit"
-                disabled={docUploading || !docFile}
+                disabled={resubmitSaving}
                 className="rounded-[6px] bg-[#111111] px-4 py-3 text-xs font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] disabled:opacity-50"
               >
-                {docUploading ? "Mengunggah..." : "Unggah Dokumen"}
+                {resubmitSaving ? "Mengirim..." : "Kirim Ulang Verifikasi"}
               </button>
             </div>
           </form>
         </section>
       ) : null}
 
-      {/* Edit Biodata + Change Password Grid */}
+      {/* 3. Edit Biodata + Privacy + Password Grid */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
         {/* Form Edit Biodata */}
         <section className="bento-card rounded-[12px] p-6 sm:p-8 lg:col-span-7">
@@ -330,20 +816,38 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
               </div>
             ) : null}
 
-            <div>
-              <label
-                htmlFor="prof-fullname"
-                className="block text-xs font-medium text-[#111111]"
-              >
-                Nama Lengkap
-              </label>
-              <input
-                id="prof-fullname"
-                type="text"
-                value={fullName}
-                onChange={(e) => setFullName(e.target.value)}
-                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
-              />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label
+                  htmlFor="prof-fullname"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Nama Lengkap
+                </label>
+                <input
+                  id="prof-fullname"
+                  type="text"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="prof-grad-year"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Tahun Lulus
+                </label>
+                <input
+                  id="prof-grad-year"
+                  type="number"
+                  value={graduationYear}
+                  onChange={(e) => setGraduationYear(e.target.value)}
+                  placeholder="2023"
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -480,99 +984,498 @@ function ProfilContent({ user, refreshUser, setUser }: ProfilContentProps) {
           </form>
         </section>
 
-        {/* Form Ganti Kata Sandi */}
-        <section className="bento-card rounded-[12px] p-6 sm:p-8 lg:col-span-5">
-          <div className="flex items-center gap-2 border-b border-[#EAEAEA] pb-4">
-            <LockIcon className="h-4 w-4 text-[#787774]" />
-            <h2 className="font-serif text-xl font-normal text-[#111111]">
-              Ganti Kata Sandi
-            </h2>
-          </div>
+        {/* Right Column: Privacy Settings + Password */}
+        <div className="space-y-8 lg:col-span-5">
+          {/* Pengaturan Privasi Direktori */}
+          <section className="bento-card rounded-[12px] p-6 sm:p-8">
+            <div className="flex items-center gap-2 border-b border-[#EAEAEA] pb-4">
+              <SlidersIcon className="h-4 w-4 text-[#787774]" />
+              <h2 className="font-serif text-xl font-normal text-[#111111]">
+                Pengaturan Privasi Direktori
+              </h2>
+            </div>
 
-          <form
-            onSubmit={(e) => void handleChangePassword(e)}
-            className="mt-5 space-y-4"
+            <form
+              onSubmit={(e) => void handleSavePrivacy(e)}
+              className="mt-5 space-y-3.5"
+            >
+              {privacyError ? (
+                <div
+                  role="alert"
+                  className="rounded-[8px] border border-[#9F2F2D]/15 bg-[#FDEBEC] px-3.5 py-2.5 text-xs text-[#9F2F2D]"
+                >
+                  {privacyError}
+                </div>
+              ) : null}
+              {privacySuccess ? (
+                <div
+                  role="status"
+                  className="rounded-[8px] border border-[#346538]/20 bg-[#EDF3EC] px-3.5 py-2.5 text-xs text-[#346538]"
+                >
+                  {privacySuccess}
+                </div>
+              ) : null}
+
+              <label className="flex items-start gap-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={isVisibleInDirectory}
+                  onChange={(e) => setIsVisibleInDirectory(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-[#EAEAEA] accent-[#111111]"
+                />
+                <span>
+                  <strong className="block font-medium text-[#111111]">
+                    Tampilkan profil saya di Direktori Alumni
+                  </strong>
+                  <span className="mt-0.5 block text-[#787774]">
+                    Jika dimatikan, profil Anda tidak muncul pada hasil pencarian
+                    direktori publik.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={showEmailInDirectory}
+                  onChange={(e) => setShowEmailInDirectory(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-[#EAEAEA] accent-[#111111]"
+                />
+                <span>
+                  <strong className="block font-medium text-[#111111]">
+                    Tampilkan email kampus di kartu direktori
+                  </strong>
+                  <span className="mt-0.5 block text-[#787774]">
+                    Memudahkan alumni atau rekruter menghubungi Anda via email.
+                  </span>
+                </span>
+              </label>
+
+              <label className="flex items-start gap-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={showPhoneInDirectory}
+                  onChange={(e) => setShowPhoneInDirectory(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-[#EAEAEA] accent-[#111111]"
+                />
+                <span>
+                  <strong className="block font-medium text-[#111111]">
+                    Tampilkan nomor telepon di kartu direktori
+                  </strong>
+                  <span className="mt-0.5 block text-[#787774]">
+                    Hanya terlihat oleh anggota forum yang sudah masuk.
+                  </span>
+                </span>
+              </label>
+
+              <div className="flex justify-end border-t border-[#EAEAEA] pt-4">
+                <button
+                  type="submit"
+                  disabled={privacySaving}
+                  className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333] disabled:opacity-60"
+                >
+                  {privacySaving ? "Menyimpan..." : "Simpan Privasi"}
+                </button>
+              </div>
+            </form>
+          </section>
+
+          {/* Form Ganti Kata Sandi */}
+          <section className="bento-card rounded-[12px] p-6 sm:p-8">
+            <div className="flex items-center gap-2 border-b border-[#EAEAEA] pb-4">
+              <LockIcon className="h-4 w-4 text-[#787774]" />
+              <h2 className="font-serif text-xl font-normal text-[#111111]">
+                Ganti Kata Sandi
+              </h2>
+            </div>
+
+            <form
+              onSubmit={(e) => void handleChangePassword(e)}
+              className="mt-5 space-y-4"
+            >
+              {pwError ? (
+                <div
+                  role="alert"
+                  className="rounded-[8px] border border-[#9F2F2D]/15 bg-[#FDEBEC] px-3.5 py-2.5 text-xs text-[#9F2F2D]"
+                >
+                  {pwError}
+                </div>
+              ) : null}
+              {pwSuccess ? (
+                <div
+                  role="status"
+                  className="rounded-[8px] border border-[#346538]/20 bg-[#EDF3EC] px-3.5 py-2.5 text-xs text-[#346538]"
+                >
+                  {pwSuccess}
+                </div>
+              ) : null}
+
+              <div>
+                <label
+                  htmlFor="pw-current"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Kata Sandi Saat Ini
+                </label>
+                <input
+                  id="pw-current"
+                  type="password"
+                  value={currentPassword}
+                  onChange={(e) => setCurrentPassword(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="pw-new"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Kata Sandi Baru
+                </label>
+                <input
+                  id="pw-new"
+                  type="password"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+                <p className="mt-1 font-mono text-[10px] text-[#787774]">
+                  Minimal 8 karakter dengan kombinasi huruf dan angka.
+                </p>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="pw-confirm"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Konfirmasi Kata Sandi Baru
+                </label>
+                <input
+                  id="pw-confirm"
+                  type="password"
+                  value={confirmNewPassword}
+                  onChange={(e) => setConfirmNewPassword(e.target.value)}
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex justify-end border-t border-[#EAEAEA] pt-4">
+                <button
+                  type="submit"
+                  disabled={pwSaving}
+                  className="rounded-[6px] border border-[#111111] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] active:scale-[0.98] disabled:opacity-60"
+                >
+                  {pwSaving ? "Memproses..." : "Perbarui Kata Sandi"}
+                </button>
+              </div>
+            </form>
+          </section>
+        </div>
+      </div>
+
+      {/* 4. Pengajuan Perubahan Data / Koreksi Akademik / Hapus Akun */}
+      <section className="bento-card rounded-[12px] p-6 sm:p-8">
+        <div className="flex flex-col justify-between gap-4 border-b border-[#EAEAEA] pb-4 sm:flex-row sm:items-center">
+          <div className="flex items-start gap-3">
+            <FileTextIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#787774]" />
+            <div>
+              <h2 className="font-serif text-xl font-normal text-[#111111]">
+                Pengajuan Perubahan Data &amp; Koreksi Akademik
+              </h2>
+              <p className="mt-1 text-xs text-[#787774]">
+                Ajukan koreksi NIM, angkatan, tahun lulus, program studi, atau
+                permohonan penonaktifan/penghapusan akun melalui peninjauan admin.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/masukan"
+            className="shrink-0 font-mono text-[11px] text-[#111111] underline decoration-[#CFCFCF] underline-offset-4 hover:decoration-[#111111]"
           >
-            {pwError ? (
+            Masukan &amp; Laporan Penyalahgunaan
+          </Link>
+        </div>
+
+        <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <form
+            onSubmit={(e) => void handleSubmitChangeRequest(e)}
+            className="space-y-4 lg:col-span-6"
+          >
+            {reqFormError ? (
               <div
                 role="alert"
                 className="rounded-[8px] border border-[#9F2F2D]/15 bg-[#FDEBEC] px-3.5 py-2.5 text-xs text-[#9F2F2D]"
               >
-                {pwError}
+                {reqFormError}
               </div>
             ) : null}
-            {pwSuccess ? (
+            {reqFormSuccess ? (
               <div
                 role="status"
                 className="rounded-[8px] border border-[#346538]/20 bg-[#EDF3EC] px-3.5 py-2.5 text-xs text-[#346538]"
               >
-                {pwSuccess}
+                {reqFormSuccess}
               </div>
             ) : null}
 
             <div>
               <label
-                htmlFor="pw-current"
+                htmlFor="req-type"
                 className="block text-xs font-medium text-[#111111]"
               >
-                Kata Sandi Saat Ini
+                Jenis Pengajuan
               </label>
-              <input
-                id="pw-current"
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
-              />
+              <select
+                id="req-type"
+                value={reqType}
+                onChange={(e) => {
+                  setReqType(e.target.value as ChangeRequestType);
+                  setReqFormError(null);
+                }}
+                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+              >
+                <option value="ACADEMIC_CORRECTION">
+                  Koreksi Data Akademik (NIM / Angkatan / Tahun Lulus / Prodi)
+                </option>
+                <option value="PROFILE_UPDATE">
+                  Pembaruan Data Profil via Admin
+                </option>
+                <option value="ACCOUNT_DELETION">
+                  Permintaan Penghapusan / Penonaktifan Akun
+                </option>
+              </select>
             </div>
+
+            {reqType === "ACADEMIC_CORRECTION" ? (
+              <div className="space-y-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#111111]">
+                      NIM Usulan
+                    </label>
+                    <input
+                      type="text"
+                      value={reqNim}
+                      onChange={(e) => setReqNim(e.target.value)}
+                      className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#111111]">
+                      Nama Lengkap Usulan
+                    </label>
+                    <input
+                      type="text"
+                      value={reqFullName}
+                      onChange={(e) => setReqFullName(e.target.value)}
+                      className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#111111]">
+                      Angkatan
+                    </label>
+                    <input
+                      type="number"
+                      value={reqCohortYear}
+                      onChange={(e) => setReqCohortYear(e.target.value)}
+                      className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#111111]">
+                      Tahun Lulus
+                    </label>
+                    <input
+                      type="number"
+                      value={reqGradYear}
+                      onChange={(e) => setReqGradYear(e.target.value)}
+                      placeholder="2023"
+                      className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-[#111111]">
+                      Program Studi
+                    </label>
+                    <input
+                      type="text"
+                      value={reqStudyProgram}
+                      onChange={(e) => setReqStudyProgram(e.target.value)}
+                      className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#111111]">
+                    Konsentrasi
+                  </label>
+                  <input
+                    type="text"
+                    value={reqConcentration}
+                    onChange={(e) => setReqConcentration(e.target.value)}
+                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+              </div>
+            ) : reqType === "PROFILE_UPDATE" ? (
+              <div className="grid grid-cols-1 gap-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-4 sm:grid-cols-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-[#111111]">
+                    Nama Lengkap
+                  </label>
+                  <input
+                    type="text"
+                    value={reqFullName}
+                    onChange={(e) => setReqFullName(e.target.value)}
+                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#111111]">
+                    Jabatan
+                  </label>
+                  <input
+                    type="text"
+                    value={reqRoleTitle}
+                    onChange={(e) => setReqRoleTitle(e.target.value)}
+                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#111111]">
+                    Perusahaan
+                  </label>
+                  <input
+                    type="text"
+                    value={reqCompany}
+                    onChange={(e) => setReqCompany(e.target.value)}
+                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-[#111111]">
+                    Kota
+                  </label>
+                  <input
+                    type="text"
+                    value={reqCity}
+                    onChange={(e) => setReqCity(e.target.value)}
+                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-[8px] border border-[#9F2F2D]/20 bg-[#FDEBEC] p-4 text-xs text-[#9F2F2D]">
+                <p className="font-semibold">Perhatian Penghapusan Akun</p>
+                <p className="mt-1 leading-relaxed">
+                  Setelah disetujui administrator, akun Anda akan dinonaktifkan
+                  dan seluruh sesi aktif akan dicabut.
+                </p>
+                <label className="mt-3 flex items-center gap-2 font-medium">
+                  <input
+                    type="checkbox"
+                    checked={reqConfirmDelete}
+                    onChange={(e) => setReqConfirmDelete(e.target.checked)}
+                    className="h-4 w-4 rounded border-[#9F2F2D] accent-[#9F2F2D]"
+                  />
+                  <span>Saya memahami dan mengonfirmasi pengajuan ini</span>
+                </label>
+              </div>
+            )}
 
             <div>
               <label
-                htmlFor="pw-new"
+                htmlFor="req-reason"
                 className="block text-xs font-medium text-[#111111]"
               >
-                Kata Sandi Baru
+                Alasan / Keterangan Pengajuan
               </label>
-              <input
-                id="pw-new"
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
-              />
-              <p className="mt-1 font-mono text-[10px] text-[#787774]">
-                Minimal 8 karakter dengan kombinasi huruf dan angka.
-              </p>
-            </div>
-
-            <div>
-              <label
-                htmlFor="pw-confirm"
-                className="block text-xs font-medium text-[#111111]"
-              >
-                Konfirmasi Kata Sandi Baru
-              </label>
-              <input
-                id="pw-confirm"
-                type="password"
-                value={confirmNewPassword}
-                onChange={(e) => setConfirmNewPassword(e.target.value)}
-                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+              <textarea
+                id="req-reason"
+                rows={3}
+                value={reqReason}
+                onChange={(e) => setReqReason(e.target.value)}
+                placeholder="Jelaskan perubahan yang diminta beserta rujukan dokumen pendukung (min. 10 karakter)..."
+                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-xs leading-relaxed text-[#111111] focus:border-[#111111] focus:outline-none"
               />
             </div>
 
-            <div className="flex justify-end border-t border-[#EAEAEA] pt-4">
+            <button
+              type="submit"
+              disabled={reqSubmitting}
+              className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333] disabled:opacity-60"
+            >
+              {reqSubmitting ? "Mengirim..." : "Kirim Pengajuan"}
+            </button>
+          </form>
+
+          {/* Submitted Change Requests List */}
+          <div className="space-y-3 lg:col-span-6">
+            <div className="flex items-center justify-between">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
+                Riwayat Pengajuan Saya
+              </h3>
               <button
-                type="submit"
-                disabled={pwSaving}
-                className="rounded-[6px] border border-[#111111] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] active:scale-[0.98] disabled:opacity-60"
+                type="button"
+                onClick={reloadRequests}
+                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#787774] hover:text-[#111111]"
               >
-                {pwSaving ? "Memproses..." : "Perbarui Kata Sandi"}
+                <RefreshIcon className="h-3 w-3" />
+                <span>Segarkan</span>
               </button>
             </div>
-          </form>
-        </section>
-      </div>
+
+            {requestsLoading ? (
+              <div className="h-40 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+            ) : requestsError ? (
+              <p className="text-xs text-[#9F2F2D]">{requestsError}</p>
+            ) : requests.length === 0 ? (
+              <div className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-6 text-center text-xs text-[#787774]">
+                Belum ada pengajuan perubahan data yang dikirim.
+              </div>
+            ) : (
+              <ul className="space-y-3">
+                {requests.map((reqItem) => {
+                  const statusMeta = getChangeRequestStatusMeta(reqItem.status);
+                  return (
+                    <li
+                      key={reqItem.id}
+                      className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-4 text-xs"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold text-[#111111]">
+                          {getChangeRequestTypeLabel(reqItem.type)}
+                        </span>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${statusMeta.badgeClass}`}
+                        >
+                          {statusMeta.label}
+                        </span>
+                      </div>
+                      <p className="mt-2 leading-relaxed text-[#2F3437]">
+                        {reqItem.reason}
+                      </p>
+                      {reqItem.reviewNote ? (
+                        <p className="mt-2 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-[11px] text-[#787774]">
+                          Catatan Admin: {reqItem.reviewNote}
+                        </p>
+                      ) : null}
+                      <p className="mt-2 font-mono text-[10px] text-[#787774]">
+                        Dikirim {formatDateTimeId(reqItem.createdAt)}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -593,8 +1496,9 @@ export default function ProfilPage() {
             Profil &amp; Verifikasi Saya
           </h1>
           <p className="mt-2.5 max-w-2xl text-sm leading-[1.65] text-[#787774]">
-            Kelola informasi profesional Anda di direktori alumni, pantau status
-            verifikasi keanggotaan, dan perbarui keamanan akun.
+            Kelola informasi profesional Anda di direktori alumni, pantau
+            riwayat verifikasi keanggotaan, atur privasi, dan ajukan koreksi
+            data akademik.
           </p>
         </section>
 
@@ -605,7 +1509,7 @@ export default function ProfilPage() {
           </div>
         ) : (
           <ProfilContent
-            key={`${user.id}:${user.updatedAt ?? ""}`}
+            key={`${user.id}:${user.updatedAt ?? ""}:${user.verificationStatus}`}
             user={user}
             refreshUser={refreshUser}
             setUser={setUser}
