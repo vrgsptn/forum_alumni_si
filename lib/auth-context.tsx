@@ -13,14 +13,17 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearClientSessionCookie } from "@/lib/auth-session";
+import { isAdminRole } from "@/lib/formatters";
 import type { AlumniUser } from "@/types/forum";
 
 interface AuthContextValue {
   user: AlumniUser | null;
   isLoading: boolean;
+  isAdmin: boolean;
+  hasPermission: (permission: string) => boolean;
   refreshUser: () => Promise<AlumniUser | null>;
   setUser: (user: AlumniUser | null) => void;
-  logout: () => Promise<void>;
+  logout: (redirectTo?: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -30,6 +33,7 @@ const PUBLIC_AUTH_ROUTES = [
   "/register",
   "/verify-email",
   "/reset-password",
+  "/admin/login",
 ];
 
 function isPublicAuthRoute(pathname: string | null): boolean {
@@ -78,7 +82,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       pathname ??
       (typeof window !== "undefined" ? window.location.pathname : null);
     if (!isPublicAuthRoute(currentPath)) {
-      router.replace("/login");
+      if (currentPath && currentPath.startsWith("/admin")) {
+        router.replace("/admin/login");
+      } else {
+        router.replace("/login");
+      }
     }
   }, [pathname, router]);
 
@@ -133,26 +141,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [pathname, handleUnauthorized]);
 
-  const logout = useCallback(async () => {
-    try {
-      await apiFetch("/api/auth/logout", { method: "POST" });
-    } catch {
-      // Proceed with local cleanup even if session already expired
-    } finally {
-      clearClientSessionCookie();
-      setUser(null);
-    }
-  }, []);
+  const logout = useCallback(
+    async (redirectTo?: string) => {
+      try {
+        await apiFetch("/api/auth/logout", { method: "POST" });
+      } catch {
+        // Proceed with local cleanup even if session already expired
+      } finally {
+        clearClientSessionCookie();
+        setUser(null);
+        if (redirectTo) {
+          router.replace(redirectTo);
+          router.refresh();
+        }
+      }
+    },
+    [router],
+  );
+
+  const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
+
+  const hasPermission = useCallback(
+    (permission: string): boolean => {
+      if (!user) return false;
+      if (Array.isArray(user.permissions)) {
+        return user.permissions.includes(permission);
+      }
+      return user.role === "ADMIN" || user.role === "SUPER_ADMIN";
+    },
+    [user],
+  );
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       isLoading: isPublic ? false : isLoading,
+      isAdmin,
+      hasPermission,
       refreshUser,
       setUser,
       logout,
     }),
-    [user, isPublic, isLoading, refreshUser, logout],
+    [user, isPublic, isLoading, isAdmin, hasPermission, refreshUser, logout],
   );
 
   return (

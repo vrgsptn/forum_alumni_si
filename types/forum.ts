@@ -1,12 +1,43 @@
-export type UserRole = "ALUMNI" | "ADMIN";
+export type UserRole =
+  | "ALUMNI"
+  | "ADMIN"
+  | "SUPER_ADMIN"
+  | "ADMIN_VERIFIKATOR"
+  | "ADMIN_OPERATOR"
+  | "ADMIN_VIEWER";
 
 export type AcademicStatus = "STUDENT" | "ALUMNI";
 
 export type VerificationStatus =
-  | "UNVERIFIED"
-  | "PENDING_REVIEW"
-  | "VERIFIED"
+  | "PENDING"
+  | "UNDER_REVIEW"
+  | "NEEDS_REVISION"
+  | "APPROVED"
   | "REJECTED";
+
+export type AccountStatus = "ACTIVE" | "INACTIVE" | "SUSPENDED";
+
+export type ModerationStatus = "PENDING" | "APPROVED" | "REJECTED" | "ARCHIVED";
+
+export type ChangeRequestType =
+  | "PROFILE_UPDATE"
+  | "ACADEMIC_CORRECTION"
+  | "ACCOUNT_DELETION";
+
+export type ChangeRequestStatus =
+  | "PENDING"
+  | "UNDER_REVIEW"
+  | "APPROVED"
+  | "REJECTED";
+
+export type ReportTargetType =
+  | "THREAD"
+  | "REPLY"
+  | "JOB"
+  | "USER"
+  | "GENERAL_FEEDBACK";
+
+export type ReportStatus = "OPEN" | "INVESTIGATING" | "RESOLVED" | "DISMISSED";
 
 export type EventFormat = "Luring" | "Daring" | "Hibrida";
 
@@ -23,12 +54,17 @@ export interface AlumniUser {
   email: string;
   fullName: string;
   cohortYear: number;
+  graduationYear?: number | null;
   university: string;
   faculty: string;
   studyProgram: string;
   concentration?: string | null;
   academicStatus: AcademicStatus;
   role: UserRole;
+  permissions?: string[];
+  accountStatus: AccountStatus;
+  suspendReason?: string | null;
+  suspendedAt?: string | null;
   roleTitle?: string | null;
   company?: string | null;
   bio?: string | null;
@@ -40,6 +76,13 @@ export interface AlumniUser {
   verificationStatus: VerificationStatus;
   verificationDocPath?: string | null;
   verificationNote?: string | null;
+  isVisibleInDirectory?: boolean;
+  showEmailInDirectory?: boolean;
+  showPhoneInDirectory?: boolean;
+  lastLoginAt?: string | null;
+  internalAdminNote?: string | null;
+  failedLoginAttempts?: number;
+  lockedUntil?: string | null;
   isActive: boolean;
   createdAt?: string;
   updatedAt?: string;
@@ -50,6 +93,7 @@ export interface AuthorSummary {
   nim?: string;
   fullName: string;
   cohortYear: number;
+  graduationYear?: number | null;
   academicStatus?: AcademicStatus;
   studyProgram?: string;
   concentration?: string | null;
@@ -129,6 +173,10 @@ export interface JobPosting {
   description: string;
   applicationUrl?: string | null;
   isActive: boolean;
+  moderationStatus?: ModerationStatus;
+  moderationNote?: string | null;
+  moderatedById?: string | null;
+  moderatedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   referrer?: AuthorSummary;
@@ -157,19 +205,135 @@ export interface Notification {
   createdAt: string;
 }
 
+export interface RegistrationStatusHistoryItem {
+  id: string;
+  userId: string;
+  fromStatus?: VerificationStatus | null;
+  toStatus: VerificationStatus;
+  changedById?: string | null;
+  changedBy?: {
+    id: string;
+    fullName: string;
+    role: UserRole;
+  } | null;
+  reason?: string | null;
+  internalNote?: string | null;
+  createdAt: string;
+}
+
+export interface AuditLogItem {
+  id: string;
+  actorId?: string | null;
+  actorEmail?: string | null;
+  actorRole?: UserRole | string | null;
+  actor?: {
+    id: string;
+    fullName: string;
+    email: string;
+    role: UserRole;
+  } | null;
+  action: string;
+  targetType: string;
+  targetId?: string | null;
+  summary: string;
+  metadata?: Record<string, unknown> | null;
+  ipAddress?: string | null;
+  createdAt: string;
+}
+
+export interface ProfileChangeRequest {
+  id: string;
+  userId: string;
+  user?: Pick<
+    AlumniUser,
+    "id" | "fullName" | "nim" | "email" | "cohortYear" | "studyProgram"
+  >;
+  type: ChangeRequestType;
+  payload: Record<string, unknown>;
+  reason: string;
+  status: ChangeRequestStatus;
+  reviewedById?: string | null;
+  reviewedBy?: {
+    id: string;
+    fullName: string;
+    role: UserRole;
+  } | null;
+  reviewNote?: string | null;
+  reviewedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UserReport {
+  id: string;
+  reporterId: string;
+  reporter?: Pick<
+    AlumniUser,
+    "id" | "fullName" | "nim" | "email" | "cohortYear"
+  >;
+  targetType: ReportTargetType;
+  targetId?: string | null;
+  subject: string;
+  description: string;
+  status: ReportStatus;
+  assignedToId?: string | null;
+  assignedTo?: {
+    id: string;
+    fullName: string;
+    role: UserRole;
+  } | null;
+  resolutionNote?: string | null;
+  resolvedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface AdminStats {
   totalUsers: number;
   verifiedUsers: number;
   pendingReviewUsers: number;
+  pendingVerifications?: number;
   unverifiedUsers?: number;
   rejectedUsers?: number;
   activeStudents?: number;
+  totalStudents?: number;
   totalAlumni?: number;
   totalThreads: number;
   totalEvents: number;
   totalJobs: number;
   totalAnnouncements: number;
   totalRegistryEntries?: number;
+}
+
+export interface AdminOverviewPendingCounts {
+  registrations: number;
+  changeRequests: number;
+  openReports: number;
+  pendingJobs: number;
+}
+
+export interface AdminOverviewData {
+  stats?: AdminStats;
+  metrics?: Record<string, number>;
+  registrationTrend: { date: string; label: string; count: number }[];
+  pendingQueue: AlumniUser[];
+  recentAudits: AuditLogItem[];
+  pendingCounts: AdminOverviewPendingCounts;
+}
+
+export interface AdminAnalyticsData {
+  period?: string;
+  periodCounts?: {
+    registrations: number;
+    approvals: number;
+    threads: number;
+    jobs: number;
+    events: number;
+  };
+  byStatus: Array<{ status: VerificationStatus | string; count: number }>;
+  byStudyProgram: Array<{ studyProgram: string; count: number }>;
+  byGraduationYear: Array<{ graduationYear: number | null; count: number }>;
+  periodSeries: Array<{ date: string; label: string; count: number }>;
 }
 
 export interface AcademicRegistryEntry {
@@ -179,6 +343,7 @@ export interface AcademicRegistryEntry {
   university: string;
   studyProgram: string;
   cohortYear: number;
+  graduationYear?: number | null;
   academicStatus: AcademicStatus;
   createdAt: string;
 }
@@ -198,7 +363,7 @@ export type NavSection =
   | "pengumuman"
   | "admin";
 
-/* Legacy mock-era types retained until Wave 2 migrates homepage components */
+/* Legacy mock-era types retained for component compatibility */
 export type DiscussionCategory =
   | "Karir & Loker"
   | "Riset & Skripsi"

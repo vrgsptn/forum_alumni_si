@@ -2,20 +2,25 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { AUTH_COOKIE_NAME } from "@/lib/auth-session";
 
-const PROTECTED_PREFIXES = [
+const ALUMNI_PROTECTED_PREFIXES = [
   "/direktori",
   "/lowongan",
   "/pengumuman",
   "/profil",
+  "/masukan",
   "/threads",
-  "/admin",
 ];
 
-function isProtectedPath(pathname: string): boolean {
+function isAlumniProtectedPath(pathname: string): boolean {
   if (pathname === "/") return true;
-  return PROTECTED_PREFIXES.some(
+  return ALUMNI_PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
+}
+
+function isAdminProtectedPath(pathname: string): boolean {
+  if (pathname === "/admin/login") return false;
+  return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
 export function proxy(request: NextRequest) {
@@ -23,9 +28,12 @@ export function proxy(request: NextRequest) {
   const sessionToken = request.cookies.get(AUTH_COOKIE_NAME)?.value?.trim();
   const hasSessionCookie = Boolean(sessionToken);
 
-  if (isProtectedPath(pathname) && !hasSessionCookie) {
-    const loginUrl = new URL("/login", request.url);
-    return NextResponse.redirect(loginUrl);
+  if (isAdminProtectedPath(pathname) && !hasSessionCookie) {
+    return NextResponse.redirect(new URL("/admin/login", request.url));
+  }
+
+  if (isAlumniProtectedPath(pathname) && !hasSessionCookie) {
+    return NextResponse.redirect(new URL("/login", request.url));
   }
 
   if ((pathname === "/login" || pathname === "/register") && hasSessionCookie) {
@@ -46,6 +54,8 @@ export const config = {
     "/pengumuman/:path*",
     "/profil",
     "/profil/:path*",
+    "/masukan",
+    "/masukan/:path*",
     "/threads/:path*",
     "/admin",
     "/admin/:path*",
