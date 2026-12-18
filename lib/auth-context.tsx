@@ -7,6 +7,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -68,8 +69,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [pathname, setPathname] = useState<string | null>(null);
   const router = useRouter();
   const isPublic = isPublicAuthRoute(pathname);
-  const [user, setUser] = useState<AlumniUser | null>(null);
+  const [user, setUserState] = useState<AlumniUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const userRef = useRef<AlumniUser | null>(null);
+  const inFlightRef = useRef(false);
+
+  const setUser = useCallback((nextUser: AlumniUser | null) => {
+    userRef.current = nextUser;
+    setUserState(nextUser);
+  }, []);
 
   const handleUnauthorized = useCallback(() => {
     clearClientSessionCookie();
@@ -99,15 +107,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(resolvedUser);
       return resolvedUser;
     } catch (error) {
-      setUser(null);
       if (error instanceof ApiError && error.status === 401) {
+        setUser(null);
         handleUnauthorized();
+        return null;
       }
-      return null;
+      if (error instanceof ApiError && error.status === 403) {
+        setUser(null);
+        return null;
+      }
+      // Preserve existing user state on transient 429/5xx or network errors
+      return userRef.current;
     } finally {
       setIsLoading(false);
     }
-  }, [handleUnauthorized]);
+  }, [handleUnauthorized, setUser]);
 
   useEffect(() => {
     const currentPath =
@@ -116,7 +130,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (isPublicAuthRoute(currentPath)) {
       return;
     }
+    if (userRef.current !== null || inFlightRef.current) {
+      return;
+    }
+
     let cancelled = false;
+    inFlightRef.current = true;
 
     apiFetch<{ user: AlumniUser } | AlumniUser>("/api/auth/me")
       .then((response) => {
@@ -125,12 +144,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
       .catch((error) => {
         if (cancelled) return;
-        setUser(null);
         if (error instanceof ApiError && error.status === 401) {
+          setUser(null);
           handleUnauthorized();
+        } else if (error instanceof ApiError && error.status === 403) {
+          setUser(null);
         }
+        // Keep existing user on transient 429/5xx/network errors
       })
       .finally(() => {
+        inFlightRef.current = false;
         if (!cancelled) {
           setIsLoading(false);
         }
@@ -139,7 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [pathname, handleUnauthorized]);
+  }, [pathname, handleUnauthorized, setUser]);
 
   const logout = useCallback(
     async (redirectTo?: string) => {
@@ -156,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       }
     },
-    [router],
+    [router, setUser],
   );
 
   const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
@@ -182,7 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser,
       logout,
     }),
-    [user, isPublic, isLoading, isAdmin, hasPermission, refreshUser, logout],
+    [user, isPublic, isLoading, isAdmin, hasPermission, refreshUser, setUser, logout],
   );
 
   return (
