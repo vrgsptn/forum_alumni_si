@@ -1,0 +1,539 @@
+"use client";
+
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import {
+  BriefcaseIcon,
+  CloseIcon,
+  ExternalLinkIcon,
+  MapPinIcon,
+  PlusIcon,
+  RefreshIcon,
+  SearchIcon,
+  TrashIcon,
+} from "@/components/home/forum-icons";
+import { PageFooter } from "@/components/home/page-footer";
+import { TopNavbar } from "@/components/home/top-navbar";
+import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
+import {
+  formatRelativeTime,
+  getErrorMessage,
+  unwrapItems,
+} from "@/lib/formatters";
+import type { JobPosting } from "@/types/forum";
+
+const WORK_MODES = ["Semua", "Hibrida", "Penuh Waktu", "Remote", "Magang"] as const;
+
+export default function LowonganPage() {
+  const { user } = useAuth();
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [workMode, setWorkMode] = useState<string>("Semua");
+
+  const [jobs, setJobs] = useState<JobPosting[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [roleTitle, setRoleTitle] = useState("");
+  const [company, setCompany] = useState("");
+  const [formWorkMode, setFormWorkMode] = useState("Hibrida");
+  const [location, setLocation] = useState("");
+  const [description, setDescription] = useState("");
+  const [applicationUrl, setApplicationUrl] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput.trim());
+    }, 280);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (debouncedSearch) params.set("search", debouncedSearch);
+    if (workMode && workMode !== "Semua") params.set("workMode", workMode);
+    const query = params.toString();
+
+    apiFetch<JobPosting[] | { items?: JobPosting[] }>(
+      query ? `/api/jobs?${query}` : "/api/jobs",
+    )
+      .then((res) => {
+        if (cancelled) return;
+        setJobs(unwrapItems<JobPosting>(res, ["jobs"]));
+        setError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(getErrorMessage(err, "Gagal memuat daftar lowongan."));
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [debouncedSearch, workMode, reloadTick]);
+
+  const reloadJobs = useCallback(() => {
+    setIsLoading(true);
+    setError(null);
+    setReloadTick((n) => n + 1);
+  }, []);
+
+  async function handleCreateJob(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (roleTitle.trim().length < 3) {
+      setFormError("Nama posisi wajib diisi (minimal 3 karakter).");
+      return;
+    }
+    if (company.trim().length < 2) {
+      setFormError("Nama perusahaan wajib diisi.");
+      return;
+    }
+    if (location.trim().length < 2) {
+      setFormError("Lokasi kerja wajib diisi.");
+      return;
+    }
+    if (description.trim().length < 20) {
+      setFormError("Deskripsi pekerjaan minimal 20 karakter.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    setFormError(null);
+    try {
+      const res = await apiFetch<JobPosting | { job: JobPosting }>("/api/jobs", {
+        method: "POST",
+        body: JSON.stringify({
+          roleTitle: roleTitle.trim(),
+          company: company.trim(),
+          workMode: formWorkMode,
+          location: location.trim(),
+          description: description.trim(),
+          applicationUrl: applicationUrl.trim() || undefined,
+        }),
+      });
+      const created =
+        res && typeof res === "object" && "job" in res
+          ? res.job
+          : (res as JobPosting);
+
+      setJobs((prev) => [created, ...prev]);
+      setRoleTitle("");
+      setCompany("");
+      setFormWorkMode("Hibrida");
+      setLocation("");
+      setDescription("");
+      setApplicationUrl("");
+      setModalOpen(false);
+    } catch (err) {
+      setFormError(getErrorMessage(err, "Gagal menerbitkan lowongan."));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleDeleteJob(jobId: string) {
+    setDeletingId(jobId);
+    try {
+      await apiFetch(`/api/jobs/${jobId}`, { method: "DELETE" });
+      setJobs((prev) => prev.filter((item) => item.id !== jobId));
+    } catch (err) {
+      setError(getErrorMessage(err, "Gagal menghapus lowongan."));
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
+      <TopNavbar activeNav="lowongan" />
+
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
+        <section className="flex flex-col justify-between gap-6 border-b border-[#EAEAEA] pb-8 md:flex-row md:items-end">
+          <div>
+            <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#1F6C9F]">
+              Karir &amp; Rujukan Alumni
+            </span>
+            <h1 className="mt-3 font-serif text-[32px] font-normal leading-[1.12] tracking-[-0.03em] text-[#111111] sm:text-[40px]">
+              Lowongan &amp; Peluang Magang
+            </h1>
+            <p className="mt-2.5 max-w-2xl text-sm leading-[1.65] text-[#787774]">
+              Rujukan posisi terbuka, kesempatan magang, dan kontak perekrutan
+              langsung dari alumni Sistem Informasi Universitas Widyatama.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setModalOpen(true)}
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] active:scale-[0.98] md:self-auto"
+          >
+            <PlusIcon className="h-4 w-4" />
+            <span>Bagikan Lowongan</span>
+          </button>
+        </section>
+
+        {/* Filter Bar */}
+        <section className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div
+            role="tablist"
+            aria-label="Filter mode kerja"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {WORK_MODES.map((mode) => {
+              const selected = workMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => setWorkMode(mode)}
+                  className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.04em] transition-colors ${
+                    selected
+                      ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
+                      : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:border-[#CFCFCF] hover:text-[#111111]"
+                  }`}
+                >
+                  {mode}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <label htmlFor="jobs-search" className="sr-only">
+              Cari lowongan berdasarkan posisi atau perusahaan
+            </label>
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
+            <input
+              id="jobs-search"
+              type="text"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Cari posisi, perusahaan, lokasi..."
+              className="w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#111111] placeholder:text-[#787774]/80 focus:border-[#111111] focus:outline-none"
+            />
+          </div>
+        </section>
+
+        {/* Jobs List */}
+        <section aria-label="Daftar lowongan" className="mt-8">
+          {isLoading ? (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  className="h-52 animate-pulse rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-6"
+                />
+              ))}
+            </div>
+          ) : error ? (
+            <div className="bento-card rounded-[10px] p-10 text-center">
+              <p className="font-serif text-xl text-[#111111]">
+                Gagal memuat lowongan
+              </p>
+              <p className="mt-2 text-sm text-[#787774]">{error}</p>
+              <button
+                type="button"
+                onClick={reloadJobs}
+                className="mt-5 inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#111111] hover:bg-[#F7F6F3]"
+              >
+                <RefreshIcon className="h-3.5 w-3.5" />
+                <span>Muat Ulang</span>
+              </button>
+            </div>
+          ) : jobs.length === 0 ? (
+            <div className="bento-card rounded-[10px] p-12 text-center">
+              <BriefcaseIcon className="mx-auto h-7 w-7 text-[#787774]" />
+              <p className="mt-3 font-serif text-xl text-[#111111]">
+                Belum ada lowongan yang sesuai
+              </p>
+              <p className="mt-1.5 text-sm text-[#787774]">
+                Coba ubah filter mode kerja atau bagikan informasi peluang karir
+                dari tim Anda.
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+              {jobs.map((job) => {
+                const canDelete = Boolean(
+                  user && (user.id === job.referrerId || user.role === "ADMIN"),
+                );
+
+                return (
+                  <article
+                    key={job.id}
+                    className="bento-card flex flex-col justify-between rounded-[10px] p-6 sm:p-7"
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#1F6C9F]">
+                          {job.workMode}
+                        </span>
+                        <time
+                          dateTime={job.createdAt}
+                          className="font-mono text-[11px] text-[#787774]"
+                        >
+                          {formatRelativeTime(job.createdAt)}
+                        </time>
+                      </div>
+
+                      <h2 className="mt-3.5 font-serif text-[22px] font-normal leading-[1.2] tracking-[-0.02em] text-[#111111]">
+                        {job.roleTitle}
+                      </h2>
+                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#2F3437]">
+                        <span className="font-semibold">{job.company}</span>
+                        <span className="text-[#787774]">&middot;</span>
+                        <span className="inline-flex items-center gap-1 text-[#787774]">
+                          <MapPinIcon className="h-3.5 w-3.5" />
+                          {job.location}
+                        </span>
+                      </div>
+
+                      <p className="mt-3.5 whitespace-pre-line text-sm leading-[1.65] text-[#2F3437]">
+                        {job.description}
+                      </p>
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#EAEAEA] pt-4">
+                      <div className="font-mono text-[11px] text-[#787774]">
+                        {job.referrer ? (
+                          <span>
+                            Dirujuk oleh {job.referrer.fullName} (SI &apos;
+                            {String(job.referrer.cohortYear).slice(-2)})
+                          </span>
+                        ) : (
+                          <span>Rujukan Alumni SI</span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {job.applicationUrl ? (
+                          <a
+                            href={job.applicationUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
+                          >
+                            <span>Lamar</span>
+                            <ExternalLinkIcon className="h-3 w-3" />
+                          </a>
+                        ) : null}
+
+                        {canDelete ? (
+                          <button
+                            type="button"
+                            disabled={deletingId === job.id}
+                            onClick={() => void handleDeleteJob(job.id)}
+                            aria-label={`Hapus lowongan ${job.roleTitle}`}
+                            className="inline-flex items-center gap-1 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC] disabled:opacity-50"
+                          >
+                            <TrashIcon className="h-3.5 w-3.5" />
+                            <span>Hapus</span>
+                          </button>
+                        ) : null}
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      </main>
+
+      <PageFooter />
+
+      {/* Share Job Modal */}
+      {modalOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="share-job-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/25 p-4 backdrop-blur-[2px]"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isSubmitting) setModalOpen(false);
+          }}
+        >
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] p-6 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-8">
+            <div className="flex items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
+              <div>
+                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#787774]">
+                  Rujukan Karir
+                </p>
+                <h2
+                  id="share-job-title"
+                  className="mt-1 font-serif text-2xl font-normal text-[#111111]"
+                >
+                  Bagikan Lowongan
+                </h2>
+              </div>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setModalOpen(false)}
+                aria-label="Tutup form bagikan lowongan"
+                className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#EAEAEA] text-[#787774] hover:bg-[#F7F6F3] hover:text-[#111111]"
+              >
+                <CloseIcon className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => void handleCreateJob(e)}
+              noValidate
+              className="mt-5 space-y-4"
+            >
+              {formError ? (
+                <div
+                  role="alert"
+                  className="rounded-[8px] border border-[#9F2F2D]/15 bg-[#FDEBEC] px-3.5 py-2.5 text-xs text-[#9F2F2D]"
+                >
+                  {formError}
+                </div>
+              ) : null}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="job-role"
+                    className="block text-xs font-medium text-[#111111]"
+                  >
+                    Nama Posisi
+                  </label>
+                  <input
+                    id="job-role"
+                    type="text"
+                    value={roleTitle}
+                    onChange={(e) => setRoleTitle(e.target.value)}
+                    placeholder="Contoh: Analytics Engineer"
+                    className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="job-company"
+                    className="block text-xs font-medium text-[#111111]"
+                  >
+                    Perusahaan
+                  </label>
+                  <input
+                    id="job-company"
+                    type="text"
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    placeholder="Contoh: Bank Jago"
+                    className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="job-mode"
+                    className="block text-xs font-medium text-[#111111]"
+                  >
+                    Mode Kerja
+                  </label>
+                  <select
+                    id="job-mode"
+                    value={formWorkMode}
+                    onChange={(e) => setFormWorkMode(e.target.value)}
+                    className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                  >
+                    <option value="Hibrida">Hibrida</option>
+                    <option value="Penuh Waktu">Penuh Waktu</option>
+                    <option value="Remote">Remote</option>
+                    <option value="Magang">Magang</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="job-location"
+                    className="block text-xs font-medium text-[#111111]"
+                  >
+                    Lokasi
+                  </label>
+                  <input
+                    id="job-location"
+                    type="text"
+                    value={location}
+                    onChange={(e) => setLocation(e.target.value)}
+                    placeholder="Contoh: Bandung / Jakarta Selatan"
+                    className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="job-url"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Tautan Pendaftaran (Opsional)
+                </label>
+                <input
+                  id="job-url"
+                  type="url"
+                  value={applicationUrl}
+                  onChange={(e) => setApplicationUrl(e.target.value)}
+                  placeholder="https://karir.perusahaan.co.id/posisi"
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="job-desc"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Ringkasan &amp; Kualifikasi
+                </label>
+                <textarea
+                  id="job-desc"
+                  rows={4}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Jelaskan ruang lingkup peran, kualifikasi utama, dan mekanisme rujukan alumni..."
+                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm leading-relaxed text-[#111111] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2.5 border-t border-[#EAEAEA] pt-4">
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setModalOpen(false)}
+                  className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333] disabled:opacity-60"
+                >
+                  {isSubmitting ? "Menyimpan..." : "Terbitkan Lowongan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
