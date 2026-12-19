@@ -236,6 +236,8 @@ export function DiscussionFeed({
             const isBookmarked = Boolean(thread.isBookmarked);
             const supportCount = getThreadSupportCount(thread);
             const replyCount = getThreadReplyCount(thread);
+            const authorId = (thread.author?.id || thread.authorId || "").trim();
+            const authorName = thread.author?.fullName || "Anggota SI";
             const authorInitials = getInitials(thread.author?.fullName);
             const authorHeadline = getAuthorHeadline(thread.author);
             const authorVerified =
@@ -300,34 +302,69 @@ export function DiscussionFeed({
 
                   {/* Footer: Author + Engagement Actions */}
                   <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E5E0] pt-4">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-[11px] font-medium text-[#111111]">
-                        {authorInitials}
-                      </span>
-                      <div className="min-w-0 leading-tight">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="break-words text-xs font-semibold text-[#111111]">
-                            {thread.author?.fullName || "Anggota SI"}
-                          </span>
-                          {thread.author?.cohortYear ? (
-                            <span className="font-mono text-[11px] text-[#6B6A66]">
-                              SI &apos;{String(thread.author.cohortYear).slice(-2)}
+                    {authorId ? (
+                      <Link
+                        href={`/alumni/${authorId}`}
+                        title={`Lihat profil ${authorName}`}
+                        className="group flex min-w-0 items-center gap-2.5 rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
+                      >
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-[11px] font-medium text-[#111111] transition-colors group-hover:border-[#D4D3CE] group-hover:bg-[#EAE9E4]">
+                          {authorInitials}
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="break-words text-xs font-semibold text-[#111111] underline-offset-2 group-hover:underline">
+                              {authorName}
                             </span>
-                          ) : null}
-                          {verificationBadge ? (
-                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-1.5 py-0.5 text-[10px] font-medium text-[#2F3437]">
-                              <span
-                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationBadge.dotClass}`}
-                              />
-                              <span>Terverifikasi</span>
-                            </span>
-                          ) : null}
+                            {thread.author?.cohortYear ? (
+                              <span className="font-mono text-[11px] text-[#6B6A66]">
+                                SI &apos;{String(thread.author.cohortYear).slice(-2)}
+                              </span>
+                            ) : null}
+                            {verificationBadge ? (
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-1.5 py-0.5 text-[10px] font-medium text-[#2F3437]">
+                                <span
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationBadge.dotClass}`}
+                                />
+                                <span>Terverifikasi</span>
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="mt-0.5 break-words text-[11px] text-[#6B6A66]">
+                            {authorHeadline}
+                          </p>
                         </div>
-                        <p className="mt-0.5 break-words text-[11px] text-[#6B6A66]">
-                          {authorHeadline}
-                        </p>
+                      </Link>
+                    ) : (
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-[11px] font-medium text-[#111111]">
+                          {authorInitials}
+                        </span>
+                        <div className="min-w-0 leading-tight">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="break-words text-xs font-semibold text-[#111111]">
+                              {authorName}
+                            </span>
+                            {thread.author?.cohortYear ? (
+                              <span className="font-mono text-[11px] text-[#6B6A66]">
+                                SI &apos;{String(thread.author.cohortYear).slice(-2)}
+                              </span>
+                            ) : null}
+                            {verificationBadge ? (
+                              <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-1.5 py-0.5 text-[10px] font-medium text-[#2F3437]">
+                                <span
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationBadge.dotClass}`}
+                                />
+                                <span>Terverifikasi</span>
+                              </span>
+                            ) : null}
+                          </div>
+                          <p className="mt-0.5 break-words text-[11px] text-[#6B6A66]">
+                            {authorHeadline}
+                          </p>
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     <div className="flex items-center gap-2">
                       <button

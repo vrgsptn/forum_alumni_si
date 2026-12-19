@@ -389,7 +389,19 @@ export default function LowonganPage() {
                       <div className="min-w-0 break-words font-mono text-[11px] text-[#6B6A66]">
                         {job.referrer ? (
                           <span>
-                            Dirujuk oleh {job.referrer.fullName} (SI &apos;
+                            Dirujuk oleh{" "}
+                            {(job.referrer.id || job.referrerId)?.trim() ? (
+                              <Link
+                                href={`/alumni/${(job.referrer.id || job.referrerId).trim()}`}
+                                title={`Lihat profil ${job.referrer.fullName}`}
+                                className="text-[#2F3437] underline-offset-2 transition-colors hover:text-[#111111] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
+                              >
+                                {job.referrer.fullName}
+                              </Link>
+                            ) : (
+                              job.referrer.fullName
+                            )}{" "}
+                            (SI &apos;
                             {String(job.referrer.cohortYear).slice(-2)})
                           </span>
                         ) : (

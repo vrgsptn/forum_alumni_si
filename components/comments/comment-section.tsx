@@ -8,6 +8,7 @@ import {
   type FormEvent,
   type SVGProps,
 } from "react";
+import Link from "next/link";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -623,6 +624,8 @@ export function CommentSection({
     const childReplies = depth === 0 ? (comment.replies ?? []) : [];
     const childCount = childReplies.length;
     const isExpanded = Boolean(expandedParents[comment.id]);
+    const authorId = (comment.author?.id || comment.authorId || "").trim();
+    const authorName = comment.author?.fullName || "Anggota SI";
 
     return (
       <div key={comment.id} className="min-w-0">
@@ -634,21 +637,46 @@ export function CommentSection({
         ) : null}
 
         <div className="flex items-start gap-3">
-          <span
-            className={`flex shrink-0 items-center justify-center rounded-full border border-[#E6E5E0] bg-[#F5F5F3] font-mono font-semibold text-[#111111] ${
-              depth === 0 ? "h-9 w-9 text-xs" : "h-7 w-7 text-[10px]"
-            }`}
-          >
-            {getInitials(comment.author?.fullName)}
-          </span>
+          {authorId ? (
+            <Link
+              href={`/alumni/${authorId}`}
+              title={`Lihat profil ${authorName}`}
+              aria-label={`Lihat profil ${authorName}`}
+              onClick={(e) => e.stopPropagation()}
+              className={`flex shrink-0 items-center justify-center rounded-full border border-[#E6E5E0] bg-[#F5F5F3] font-mono font-semibold text-[#111111] transition-colors hover:border-[#D4D3CE] hover:bg-[#EAE9E4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30 ${
+                depth === 0 ? "h-9 w-9 text-xs" : "h-7 w-7 text-[10px]"
+              }`}
+            >
+              {getInitials(comment.author?.fullName)}
+            </Link>
+          ) : (
+            <span
+              className={`flex shrink-0 items-center justify-center rounded-full border border-[#E6E5E0] bg-[#F5F5F3] font-mono font-semibold text-[#111111] ${
+                depth === 0 ? "h-9 w-9 text-xs" : "h-7 w-7 text-[10px]"
+              }`}
+            >
+              {getInitials(comment.author?.fullName)}
+            </span>
+          )}
 
           <div className="min-w-0 flex-1">
             {/* Author Meta Line */}
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="min-w-0 break-words text-[13px] font-semibold text-[#111111]">
-                  {comment.author?.fullName || "Anggota SI"}
-                </span>
+                {authorId ? (
+                  <Link
+                    href={`/alumni/${authorId}`}
+                    title={`Lihat profil ${authorName}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="min-w-0 break-words text-[13px] font-semibold text-[#111111] underline-offset-2 transition-colors hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
+                  >
+                    {authorName}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 break-words text-[13px] font-semibold text-[#111111]">
+                    {authorName}
+                  </span>
+                )}
 
                 {isPostAuthor ? (
                   <span className="whitespace-nowrap rounded-full bg-[#1B2A59] px-2 py-0.5 text-[10px] font-medium text-[#FFFFFF]">

@@ -309,26 +309,55 @@ function KegiatanDetailContent() {
               </div>
 
               <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E5E0] pt-5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111]">
-                    {getInitials(event.creator?.fullName)}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="break-words text-xs font-semibold text-[#111111]">
-                        {event.creator?.fullName || "Penyelenggara Acara"}
+                {(() => {
+                  const creatorId = (event.creator?.id || event.creatorId || "").trim();
+                  const creatorName = event.creator?.fullName || "Penyelenggara Acara";
+                  const inner = (
+                    <>
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
+                          creatorId
+                            ? "group-hover:border-[#D4D3CE] group-hover:bg-[#EAE9E4]"
+                            : ""
+                        }`}
+                      >
+                        {getInitials(event.creator?.fullName)}
                       </span>
-                      {event.creator?.cohortYear ? (
-                        <span className="font-mono text-[11px] text-[#6B6A66]">
-                          SI &apos;{String(event.creator.cohortYear).slice(-2)}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 break-words text-xs text-[#6B6A66]">
-                      {getAuthorHeadline(event.creator)}
-                    </p>
-                  </div>
-                </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`break-words text-xs font-semibold text-[#111111] ${
+                              creatorId
+                                ? "underline-offset-2 group-hover:underline"
+                                : ""
+                            }`}
+                          >
+                            {creatorName}
+                          </span>
+                          {event.creator?.cohortYear ? (
+                            <span className="font-mono text-[11px] text-[#6B6A66]">
+                              SI &apos;{String(event.creator.cohortYear).slice(-2)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 break-words text-xs text-[#6B6A66]">
+                          {getAuthorHeadline(event.creator)}
+                        </p>
+                      </div>
+                    </>
+                  );
+                  return creatorId ? (
+                    <Link
+                      href={`/alumni/${creatorId}`}
+                      title={`Lihat profil ${creatorName}`}
+                      className="group flex min-w-0 items-center gap-3 rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div className="flex min-w-0 items-center gap-3">{inner}</div>
+                  );
+                })()}
 
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="mr-1 font-mono text-xs tabular-nums text-[#6B6A66]">

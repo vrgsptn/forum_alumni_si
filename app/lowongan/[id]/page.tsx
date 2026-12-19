@@ -248,26 +248,55 @@ function LowonganDetailContent() {
               ) : null}
 
               <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E5E0] pt-5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111]">
-                    {getInitials(job.referrer?.fullName)}
-                  </span>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="break-words text-xs font-semibold text-[#111111]">
-                        {job.referrer?.fullName || "Rujukan Alumni SI"}
+                {(() => {
+                  const referrerId = (job.referrer?.id || job.referrerId || "").trim();
+                  const referrerName = job.referrer?.fullName || "Rujukan Alumni SI";
+                  const inner = (
+                    <>
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
+                          referrerId
+                            ? "group-hover:border-[#D4D3CE] group-hover:bg-[#EAE9E4]"
+                            : ""
+                        }`}
+                      >
+                        {getInitials(job.referrer?.fullName)}
                       </span>
-                      {job.referrer?.cohortYear ? (
-                        <span className="font-mono text-[11px] text-[#6B6A66]">
-                          SI &apos;{String(job.referrer.cohortYear).slice(-2)}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 break-words text-xs text-[#6B6A66]">
-                      {getAuthorHeadline(job.referrer)}
-                    </p>
-                  </div>
-                </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`break-words text-xs font-semibold text-[#111111] ${
+                              referrerId
+                                ? "underline-offset-2 group-hover:underline"
+                                : ""
+                            }`}
+                          >
+                            {referrerName}
+                          </span>
+                          {job.referrer?.cohortYear ? (
+                            <span className="font-mono text-[11px] text-[#6B6A66]">
+                              SI &apos;{String(job.referrer.cohortYear).slice(-2)}
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 break-words text-xs text-[#6B6A66]">
+                          {getAuthorHeadline(job.referrer)}
+                        </p>
+                      </div>
+                    </>
+                  );
+                  return referrerId ? (
+                    <Link
+                      href={`/alumni/${referrerId}`}
+                      title={`Lihat profil ${referrerName}`}
+                      className="group flex min-w-0 items-center gap-3 rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div className="flex min-w-0 items-center gap-3">{inner}</div>
+                  );
+                })()}
 
                 <div className="flex flex-wrap items-center gap-2">
                   {safeApplyUrl ? (

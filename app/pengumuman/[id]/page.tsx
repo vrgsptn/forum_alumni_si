@@ -180,19 +180,53 @@ function PengumumanDetailContent() {
               </div>
 
               <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E5E0] pt-5">
-                <div className="flex min-w-0 items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111]">
-                    {getInitials(announcement.author?.fullName)}
-                  </span>
-                  <div className="min-w-0">
-                    <span className="block break-words text-xs font-semibold text-[#111111]">
-                      {announcement.author?.fullName || "Redaksi Prodi SI"}
-                    </span>
-                    <p className="mt-0.5 break-words text-xs text-[#6B6A66]">
-                      {getAuthorHeadline(announcement.author)}
-                    </p>
-                  </div>
-                </div>
+                {(() => {
+                  const authorId = (
+                    announcement.author?.id ||
+                    announcement.authorId ||
+                    ""
+                  ).trim();
+                  const authorName =
+                    announcement.author?.fullName || "Redaksi Prodi SI";
+                  const inner = (
+                    <>
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
+                          authorId
+                            ? "group-hover:border-[#D4D3CE] group-hover:bg-[#EAE9E4]"
+                            : ""
+                        }`}
+                      >
+                        {getInitials(announcement.author?.fullName)}
+                      </span>
+                      <div className="min-w-0">
+                        <span
+                          className={`block break-words text-xs font-semibold text-[#111111] ${
+                            authorId
+                              ? "underline-offset-2 group-hover:underline"
+                              : ""
+                          }`}
+                        >
+                          {authorName}
+                        </span>
+                        <p className="mt-0.5 break-words text-xs text-[#6B6A66]">
+                          {getAuthorHeadline(announcement.author)}
+                        </p>
+                      </div>
+                    </>
+                  );
+                  return authorId ? (
+                    <Link
+                      href={`/alumni/${authorId}`}
+                      title={`Lihat profil ${authorName}`}
+                      className="group flex min-w-0 items-center gap-3 rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div className="flex min-w-0 items-center gap-3">{inner}</div>
+                  );
+                })()}
 
                 {canManageContent ? (
                   confirmDelete ? (

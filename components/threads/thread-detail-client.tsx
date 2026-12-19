@@ -517,33 +517,62 @@ export function ThreadDetailClient() {
 
               {/* Author + Engagement Bar */}
               <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E5E0] pt-5">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111]">
-                    {getInitials(thread.author?.fullName)}
-                  </span>
-                  <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-xs font-semibold text-[#111111]">
-                        {thread.author?.fullName || "Anggota SI"}
+                {(() => {
+                  const authorId = (thread.author?.id || thread.authorId || "").trim();
+                  const authorName = thread.author?.fullName || "Anggota SI";
+                  const inner = (
+                    <>
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
+                          authorId
+                            ? "group-hover:border-[#D4D3CE] group-hover:bg-[#EAE9E4]"
+                            : ""
+                        }`}
+                      >
+                        {getInitials(thread.author?.fullName)}
                       </span>
-                      {thread.author?.cohortYear ? (
-                        <span className="font-mono text-[11px] text-[#6B6A66]">
-                          SI &apos;{String(thread.author.cohortYear).slice(-2)}
-                        </span>
-                      ) : null}
-                      {thread.author?.verificationStatus === "APPROVED" ||
-                      thread.author?.isVerified ? (
-                        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-1.5 py-0.5 text-[10px] font-medium text-[#2F3437]">
-                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#16A34A]" />
-                          <span>Terverifikasi</span>
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 text-xs text-[#6B6A66]">
-                      {getAuthorHeadline(thread.author)}
-                    </p>
-                  </div>
-                </div>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className={`break-words text-xs font-semibold text-[#111111] ${
+                              authorId
+                                ? "underline-offset-2 group-hover:underline"
+                                : ""
+                            }`}
+                          >
+                            {authorName}
+                          </span>
+                          {thread.author?.cohortYear ? (
+                            <span className="font-mono text-[11px] text-[#6B6A66]">
+                              SI &apos;{String(thread.author.cohortYear).slice(-2)}
+                            </span>
+                          ) : null}
+                          {thread.author?.verificationStatus === "APPROVED" ||
+                          thread.author?.isVerified ? (
+                            <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-1.5 py-0.5 text-[10px] font-medium text-[#2F3437]">
+                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#16A34A]" />
+                              <span>Terverifikasi</span>
+                            </span>
+                          ) : null}
+                        </div>
+                        <p className="mt-0.5 break-words text-xs text-[#6B6A66]">
+                          {getAuthorHeadline(thread.author)}
+                        </p>
+                      </div>
+                    </>
+                  );
+                  return authorId ? (
+                    <Link
+                      href={`/alumni/${authorId}`}
+                      title={`Lihat profil ${authorName}`}
+                      className="group flex min-w-0 items-center gap-3 rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <div className="flex min-w-0 items-center gap-3">{inner}</div>
+                  );
+                })()}
 
                 <div className="flex flex-wrap items-center gap-2">
                   <button

@@ -230,7 +230,19 @@ export function HomeSidebar({
                   </div>
                   {job.referrer ? (
                     <p className="mt-2 break-words font-mono text-[11px] text-[#6B6A66]">
-                      Dirujuk oleh {job.referrer.fullName} (SI &apos;
+                      Dirujuk oleh{" "}
+                      {(job.referrer.id || job.referrerId)?.trim() ? (
+                        <Link
+                          href={`/alumni/${(job.referrer.id || job.referrerId).trim()}`}
+                          title={`Lihat profil ${job.referrer.fullName}`}
+                          className="text-[#2F3437] underline-offset-2 transition-colors hover:text-[#111111] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
+                        >
+                          {job.referrer.fullName}
+                        </Link>
+                      ) : (
+                        job.referrer.fullName
+                      )}{" "}
+                      (SI &apos;
                       {String(job.referrer.cohortYear).slice(-2)})
                     </p>
                   ) : null}
@@ -268,31 +280,61 @@ export function HomeSidebar({
               {directoryHighlights.slice(0, 3).map((person, index) => {
                 const badge =
                   HIGHLIGHT_BADGE_COLORS[index % HIGHLIGHT_BADGE_COLORS.length];
+                const personId = (person.id || "").trim();
                 return (
                   <li
                     key={person.id}
-                    className="rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-3.5"
+                    className={`rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-3.5 transition-colors ${
+                      personId ? "hover:border-[#D4D3CE]" : ""
+                    }`}
                   >
-                    <div className="flex items-center gap-3">
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] font-mono text-xs font-semibold ${badge.bg} ${badge.text}`}
+                    {personId ? (
+                      <Link
+                        href={`/alumni/${personId}`}
+                        title={`Lihat profil ${person.fullName}`}
+                        className="group flex items-center gap-3 rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
                       >
-                        {getInitials(person.fullName)}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <p className="truncate text-xs font-semibold text-[#111111]">
-                            {person.fullName}
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] font-mono text-xs font-semibold transition-opacity group-hover:opacity-85 ${badge.bg} ${badge.text}`}
+                        >
+                          {getInitials(person.fullName)}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-xs font-semibold text-[#111111] underline-offset-2 group-hover:underline">
+                              {person.fullName}
+                            </p>
+                            <span className="font-mono text-[10px] text-[#6B6A66]">
+                              &apos;{String(person.cohortYear).slice(-2)}
+                            </span>
+                          </div>
+                          <p className="truncate text-[11px] text-[#6B6A66]">
+                            {getAuthorHeadline(person)}
                           </p>
-                          <span className="font-mono text-[10px] text-[#6B6A66]">
-                            &apos;{String(person.cohortYear).slice(-2)}
-                          </span>
                         </div>
-                        <p className="truncate text-[11px] text-[#6B6A66]">
-                          {getAuthorHeadline(person)}
-                        </p>
+                      </Link>
+                    ) : (
+                      <div className="flex items-center gap-3">
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] font-mono text-xs font-semibold ${badge.bg} ${badge.text}`}
+                        >
+                          {getInitials(person.fullName)}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5">
+                            <p className="truncate text-xs font-semibold text-[#111111]">
+                              {person.fullName}
+                            </p>
+                            <span className="font-mono text-[10px] text-[#6B6A66]">
+                              &apos;{String(person.cohortYear).slice(-2)}
+                            </span>
+                          </div>
+                          <p className="truncate text-[11px] text-[#6B6A66]">
+                            {getAuthorHeadline(person)}
+                          </p>
+                        </div>
                       </div>
-                    </div>
+                    )}
                     <p className="mt-2.5 line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-[#2F3437]">
                       {person.bio ||
                         `${getAcademicStatusLabel(person.academicStatus)} ${person.studyProgram}${person.concentration ? ` — ${person.concentration}` : ""}`}

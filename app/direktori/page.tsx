@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import {
   ADMIN_CONTROL_CLASS,
   AdminSelect,
   AdminStatusDot,
 } from "@/components/admin/admin-ui";
 import {
-  ExternalLinkIcon,
+  ArrowRightIcon,
   MapPinIcon,
   RefreshIcon,
   SearchIcon,
@@ -15,6 +16,7 @@ import {
 } from "@/components/home/forum-icons";
 import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
+import { SocialPlatformIcon } from "@/components/profile/social-links-section";
 import { apiFetchEnvelope } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { getInitials } from "@/lib/auth-session";
@@ -24,6 +26,7 @@ import {
   getErrorMessage,
   getVerificationMeta,
 } from "@/lib/formatters";
+import { getSocialPlatformMeta } from "@/lib/profile";
 import type { AcademicStatus, AlumniUser, PaginationMeta } from "@/types/forum";
 
 interface DirectoryFacets {
@@ -380,28 +383,67 @@ export default function DirektoriPage() {
                     person.verificationStatus,
                     person.isVerified,
                   );
+                  const headline =
+                    person.headline?.trim() || getAuthorHeadline(person);
+                  const rawSocialLinks = person.socialLinks ?? [];
+                  const hasLinkedinInSocial = rawSocialLinks.some(
+                    (l) => l.platform === "LINKEDIN",
+                  );
+                  const displaySocialChips = (
+                    person.linkedinUrl && !hasLinkedinInSocial
+                      ? [
+                          {
+                            id: "__linkedin__",
+                            platform: "LINKEDIN" as const,
+                            label: "LinkedIn",
+                            url: person.linkedinUrl,
+                            displayOrder: -1,
+                          },
+                          ...rawSocialLinks,
+                        ]
+                      : rawSocialLinks
+                  ).slice(0, 3);
+
+                  const portfolioParts: string[] = [];
+                  if (person._count?.experiences && person._count.experiences > 0) {
+                    portfolioParts.push(`${person._count.experiences} pengalaman`);
+                  }
+                  if (
+                    person._count?.certificates &&
+                    person._count.certificates > 0
+                  ) {
+                    portfolioParts.push(
+                      `${person._count.certificates} sertifikat`,
+                    );
+                  }
+                  if (person._count?.skills && person._count.skills > 0) {
+                    portfolioParts.push(`${person._count.skills} keahlian`);
+                  }
 
                   return (
                     <article
                       key={person.id}
-                      className="bento-card flex flex-col justify-between rounded-[10px] p-6"
+                      className="bento-card flex flex-col justify-between rounded-[10px] p-6 transition-colors hover:border-[#CFCFCF]"
                     >
-                      <div>
+                      <div className="min-w-0">
                         <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-3">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-semibold text-[#111111]">
+                          <Link
+                            href={`/alumni/${person.id}`}
+                            className="group flex min-w-0 flex-1 items-center gap-3"
+                          >
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-semibold text-[#111111] transition-colors group-hover:border-[#111111]">
                               {getInitials(person.fullName)}
                             </span>
                             <div className="min-w-0">
-                              <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#111111]">
+                              <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#111111] group-hover:underline group-hover:underline-offset-4">
                                 {person.fullName}
                               </h2>
                               <p className="mt-0.5 break-words font-mono text-[11px] text-[#6B6A66]">
-                                SI &apos;{String(person.cohortYear).slice(-2)} &middot;{" "}
-                                {person.nim}
+                                SI &apos;{String(person.cohortYear).slice(-2)}{" "}
+                                &middot; {person.nim}
                               </p>
                             </div>
-                          </div>
+                          </Link>
                         </div>
 
                         <div className="mt-3.5 flex flex-wrap items-center gap-2.5">
@@ -415,7 +457,7 @@ export default function DirektoriPage() {
                         </div>
 
                         <p className="mt-3.5 min-w-0 break-words [overflow-wrap:anywhere] text-xs font-medium text-[#111111]">
-                          {getAuthorHeadline(person)}
+                          {headline}
                         </p>
                         <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-xs text-[#6B6A66]">
                           {person.studyProgram}
@@ -425,13 +467,19 @@ export default function DirektoriPage() {
                           {person.concentration ? ` · ${person.concentration}` : ""}
                         </p>
 
+                        {portfolioParts.length > 0 ? (
+                          <p className="mt-2 font-mono text-[10px] text-[#6B6A66]">
+                            {portfolioParts.join(" · ")}
+                          </p>
+                        ) : null}
+
                         {person.bio ? (
                           <p className="mt-3 line-clamp-3 min-w-0 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-[#2F3437]">
                             {person.bio}
                           </p>
                         ) : null}
 
-                        {(person.email || person.phone) ? (
+                        {person.email || person.phone ? (
                           <div className="mt-3 space-y-1 rounded-[6px] border border-[#E6E5E0] bg-[#FBFBFA] px-3 py-2 font-mono text-[11px] text-[#2F3437]">
                             {person.email ? (
                               <p className="break-all">{person.email}</p>
@@ -441,26 +489,51 @@ export default function DirektoriPage() {
                             ) : null}
                           </div>
                         ) : null}
+
+                        {displaySocialChips.length > 0 ? (
+                          <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+                            {displaySocialChips.map((link) => {
+                              const linkMeta = getSocialPlatformMeta(
+                                link.platform,
+                              );
+                              return (
+                                <a
+                                  key={link.id}
+                                  href={link.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title={link.label || linkMeta.label}
+                                  aria-label={`${person.fullName} - ${link.label || linkMeta.label}`}
+                                  className="inline-flex h-7 items-center gap-1 rounded-[5px] border border-[#E6E5E0] bg-[#FBFBFA] px-2 text-[10px] font-medium text-[#2F3437] transition-colors hover:border-[#111111] hover:text-[#111111]"
+                                >
+                                  <SocialPlatformIcon
+                                    platform={link.platform}
+                                    className="h-3.5 w-3.5 shrink-0"
+                                  />
+                                  <span className="max-w-[78px] truncate">
+                                    {linkMeta.shortLabel}
+                                  </span>
+                                </a>
+                              );
+                            })}
+                          </div>
+                        ) : null}
                       </div>
 
-                      <div className="mt-5 flex items-center justify-between border-t border-[#E6E5E0] pt-3.5 text-[11px] text-[#6B6A66]">
-                        <span className="inline-flex items-center gap-1 truncate">
+                      <div className="mt-5 flex items-center justify-between gap-2 border-t border-[#E6E5E0] pt-3.5 text-[11px] text-[#6B6A66]">
+                        <span className="inline-flex min-w-0 items-center gap-1 truncate">
                           <MapPinIcon className="h-3.5 w-3.5 shrink-0" />
                           <span className="truncate">
                             {person.city || "Indonesia"}
                           </span>
                         </span>
-                        {person.linkedinUrl ? (
-                          <a
-                            href={person.linkedinUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-[#111111] underline decoration-[#E6E5E0] underline-offset-4 hover:decoration-[#111111]"
-                          >
-                            <span>LinkedIn</span>
-                            <ExternalLinkIcon className="h-3 w-3" />
-                          </a>
-                        ) : null}
+                        <Link
+                          href={`/alumni/${person.id}`}
+                          className="inline-flex shrink-0 items-center gap-1 font-medium text-[#111111] transition-colors hover:underline hover:underline-offset-4"
+                        >
+                          <span>Lihat Profil</span>
+                          <ArrowRightIcon className="h-3 w-3" />
+                        </Link>
                       </div>
                     </article>
                   );
