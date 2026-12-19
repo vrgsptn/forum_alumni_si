@@ -31,6 +31,7 @@ import {
   SlidersIcon,
   UsersIcon,
 } from "@/components/home/forum-icons";
+import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { getInitials } from "@/lib/auth-session";
@@ -133,6 +134,7 @@ function isNavItemActive(pathname: string, href: string): boolean {
 
 function AdminShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/admin";
+  const toast = useToast();
   const {
     user,
     isLoading: authLoading,
@@ -224,19 +226,9 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-screen bg-[#FBFBFA]">
         <div className="hidden w-64 shrink-0 border-r border-[#2A2A28] bg-[#141413] lg:block" />
-        <div className="flex-1">
+        <div className="flex min-w-0 flex-1 flex-col">
           <div className="h-16 border-b border-[#EAEAEA] bg-[#FFFFFF]" />
-          <div className="mx-auto max-w-6xl p-8 space-y-4">
-            <div className="h-8 w-56 rounded-[6px] bg-[#EAEAEA]" />
-            <div className="grid gap-4 sm:grid-cols-4">
-              {Array.from({ length: 4 }).map((_, idx) => (
-                <div
-                  key={idx}
-                  className="h-24 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]"
-                />
-              ))}
-            </div>
-          </div>
+          <main className="flex-1 px-5 py-8 sm:px-8">{children}</main>
         </div>
       </div>
     );
@@ -541,6 +533,10 @@ function AdminShellInner({ children }: { children: ReactNode }) {
                       type="button"
                       onClick={() => {
                         setProfileOpen(false);
+                        toast.info(
+                          "Keluar dari Console Admin",
+                          "Sesi administrator berhasil diakhiri.",
+                        );
                         void logout("/admin/login");
                       }}
                       className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC]"
@@ -564,7 +560,9 @@ function AdminShellInner({ children }: { children: ReactNode }) {
 
 export function AdminShell({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense
+      fallback={<div className="min-h-screen bg-[#FBFBFA]">{children}</div>}
+    >
       <AdminShellInner>{children}</AdminShellInner>
     </Suspense>
   );
