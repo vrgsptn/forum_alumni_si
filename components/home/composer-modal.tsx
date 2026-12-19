@@ -83,10 +83,17 @@ export function ComposerModal({
           : (response as Thread);
 
       onCreated(createdThread);
-      toast.success(
-        "Utas diterbitkan",
-        "Diskusi Anda berhasil dipublikasikan ke forum.",
-      );
+      if (createdThread.moderationStatus === "PENDING") {
+        toast.info(
+          "Utas dikirim untuk moderasi",
+          "Utas Anda menunggu persetujuan admin sebelum tayang di beranda.",
+        );
+      } else {
+        toast.success(
+          "Utas diterbitkan",
+          "Diskusi Anda berhasil dipublikasikan ke forum.",
+        );
+      }
       setTitle("");
       setBody("");
       setSelectedCategoryId("");
@@ -113,25 +120,25 @@ export function ComposerModal({
         if (e.target === e.currentTarget && !isSubmitting) onClose();
       }}
     >
-      <div className="w-full max-w-xl rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] p-6 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-8">
-        <div className="flex items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
+      <div className="w-full max-w-xl rounded-[12px] border border-[#E6E5E0] bg-[#FFFFFF] p-6 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-8">
+        <div className="flex items-start justify-between gap-4 border-b border-[#E6E5E0] pb-4">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#787774]">
-              Utas Baru
-            </p>
             <h2
               id="composer-modal-title"
-              className="mt-1 font-serif text-2xl font-normal tracking-[-0.02em] text-[#111111]"
+              className="font-sans text-[18px] font-semibold tracking-[-0.015em] text-[#111111]"
             >
               Buat Utas Diskusi
             </h2>
+            <p className="mt-1 text-xs text-[#6B6A66]">
+              Bagikan pertanyaan teknis, studi kasus, atau diskusi lintas angkatan.
+            </p>
           </div>
           <button
             type="button"
             disabled={isSubmitting}
             onClick={onClose}
             aria-label="Tutup jendela buat utas"
-            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#EAEAEA] text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111] disabled:opacity-50"
+            className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E6E5E0] text-[#6B6A66] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111] disabled:opacity-50"
           >
             <CloseIcon className="h-4 w-4" />
           </button>
@@ -152,7 +159,7 @@ export function ComposerModal({
               Kategori Diskusi
             </label>
             {categories.length === 0 ? (
-              <p className="text-xs text-[#787774]">Memuat daftar kategori...</p>
+              <p className="text-xs text-[#6B6A66]">Memuat daftar kategori...</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {categories.map((item) => {
@@ -162,22 +169,21 @@ export function ComposerModal({
                       key={item.id}
                       type="button"
                       onClick={() => setSelectedCategoryId(item.id)}
-                      style={
+                      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border px-2.5 py-1.5 text-xs font-medium transition-colors ${
                         selected
-                          ? {
-                              backgroundColor: item.pastelBg || "#F7F6F3",
-                              color: item.pastelText || "#111111",
-                              borderColor: item.pastelText || "#111111",
-                            }
-                          : undefined
-                      }
-                      className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.05em] transition-all ${
-                        selected
-                          ? ""
-                          : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:border-[#CFCFCF] hover:text-[#111111]"
+                          ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
+                          : "border-[#E6E5E0] bg-[#FFFFFF] text-[#5C5C58] hover:border-[#D4D3CE] hover:text-[#111111]"
                       }`}
                     >
-                      {item.name}
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor: selected
+                            ? "#FFFFFF"
+                            : item.pastelText || "#6B6A66",
+                        }}
+                      />
+                      <span>{item.name}</span>
                     </button>
                   );
                 })}

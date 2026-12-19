@@ -3,8 +3,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import {
+  ADMIN_CONTROL_CLASS,
+  AdminSelect,
+  AdminStatusDot,
+} from "@/components/admin/admin-ui";
+import {
   BriefcaseIcon,
   CloseIcon,
+  CommentIcon,
   ExternalLinkIcon,
   MapPinIcon,
   PlusIcon,
@@ -137,9 +143,10 @@ export default function LowonganPage() {
 
       setJobs((prev) => [created, ...prev]);
       if (created?.moderationStatus === "PENDING") {
-        toast.success(
-          "Lowongan dikirim",
-          "Kiriman Anda sedang menunggu peninjauan moderator.",
+        setOnlyMine(true);
+        toast.info(
+          "Lowongan dikirim untuk moderasi",
+          "Kiriman Anda menunggu persetujuan admin sebelum tayang ke publik.",
         );
       } else {
         toast.success(
@@ -185,16 +192,13 @@ export default function LowonganPage() {
     <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
       <TopNavbar activeNav="lowongan" />
 
-      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-        <section className="flex flex-col justify-between gap-6 border-b border-[#EAEAEA] pb-8 md:flex-row md:items-end">
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-12">
+        <section className="flex flex-col justify-between gap-6 border-b border-[#E6E5E0] pb-7 md:flex-row md:items-end">
           <div>
-            <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#1F6C9F]">
-              Karir &amp; Rujukan Alumni
-            </span>
-            <h1 className="mt-3 font-serif text-[32px] font-normal leading-[1.12] tracking-[-0.03em] text-[#111111] sm:text-[40px]">
+            <h1 className="font-sans text-[26px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#111111] sm:text-[32px]">
               Lowongan &amp; Peluang Magang
             </h1>
-            <p className="mt-2.5 max-w-2xl text-sm leading-[1.65] text-[#787774]">
+            <p className="mt-2 max-w-2xl text-sm leading-[1.65] text-[#6B6A66]">
               Rujukan posisi terbuka, kesempatan magang, dan kontak perekrutan
               langsung dari alumni Sistem Informasi Universitas Widyatama.
             </p>
@@ -203,13 +207,13 @@ export default function LowonganPage() {
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] active:scale-[0.98] md:self-auto"
+              className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437] md:self-auto"
             >
               <PlusIcon className="h-4 w-4" />
               <span>Bagikan Lowongan</span>
             </button>
           ) : (
-            <span className="inline-flex shrink-0 items-center rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] px-3.5 py-2 text-xs text-[#787774]">
+            <span className="inline-flex shrink-0 items-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-3.5 py-2 text-xs text-[#6B6A66]">
               Berbagi lowongan dibatasi pada akun Anda
             </span>
           )}
@@ -232,10 +236,10 @@ export default function LowonganPage() {
                     role="tab"
                     aria-selected={selected}
                     onClick={() => setWorkMode(mode)}
-                    className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.04em] transition-colors ${
+                    className={`whitespace-nowrap rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors ${
                       selected
                         ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
-                        : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:border-[#CFCFCF] hover:text-[#111111]"
+                        : "border-[#E6E5E0] bg-[#FFFFFF] text-[#5C5C58] hover:border-[#D4D3CE] hover:text-[#111111]"
                     }`}
                   >
                     {mode}
@@ -251,10 +255,10 @@ export default function LowonganPage() {
                   setIsLoading(true);
                   setOnlyMine((prev) => !prev);
                 }}
-                className={`rounded-full border px-3 py-1 text-[11px] font-medium uppercase tracking-[0.04em] transition-colors ${
+                className={`whitespace-nowrap rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors ${
                   onlyMine
-                    ? "border-[#1F6C9F] bg-[#E1F3FE] text-[#1F6C9F]"
-                    : "border-[#EAEAEA] bg-[#FFFFFF] text-[#787774] hover:text-[#111111]"
+                    ? "border-[#1B2A59]/30 bg-[#1B2A59]/[0.06] text-[#1B2A59]"
+                    : "border-[#E6E5E0] bg-[#FFFFFF] text-[#5C5C58] hover:text-[#111111]"
                 }`}
               >
                 Kiriman Saya
@@ -266,14 +270,14 @@ export default function LowonganPage() {
             <label htmlFor="jobs-search" className="sr-only">
               Cari lowongan berdasarkan posisi atau perusahaan
             </label>
-            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B6A66]" />
             <input
               id="jobs-search"
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Cari posisi, perusahaan, lokasi..."
-              className="w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] py-2 pl-9 pr-3 text-xs text-[#111111] placeholder:text-[#787774]/80 focus:border-[#111111] focus:outline-none"
+              className={`${ADMIN_CONTROL_CLASS} w-full pl-9 placeholder:text-[#6B6A66]/80`}
             />
           </div>
         </section>
@@ -285,20 +289,20 @@ export default function LowonganPage() {
               {[0, 1, 2, 3].map((idx) => (
                 <div
                   key={idx}
-                  className="h-52 animate-pulse rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-6"
+                  className="h-52 animate-pulse rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-6"
                 />
               ))}
             </div>
           ) : error ? (
             <div className="bento-card rounded-[10px] p-10 text-center">
-              <p className="font-serif text-xl text-[#111111]">
+              <p className="font-sans text-[18px] font-semibold tracking-[-0.015em] text-[#111111]">
                 Gagal memuat lowongan
               </p>
-              <p className="mt-2 text-sm text-[#787774]">{error}</p>
+              <p className="mt-2 text-sm text-[#6B6A66]">{error}</p>
               <button
                 type="button"
                 onClick={reloadJobs}
-                className="mt-5 inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#111111] hover:bg-[#F7F6F3]"
+                className="mt-5 inline-flex items-center gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#111111] hover:bg-[#F5F5F3]"
               >
                 <RefreshIcon className="h-3.5 w-3.5" />
                 <span>Muat Ulang</span>
@@ -306,11 +310,11 @@ export default function LowonganPage() {
             </div>
           ) : jobs.length === 0 ? (
             <div className="bento-card rounded-[10px] p-12 text-center">
-              <BriefcaseIcon className="mx-auto h-7 w-7 text-[#787774]" />
-              <p className="mt-3 font-serif text-xl text-[#111111]">
+              <BriefcaseIcon className="mx-auto h-7 w-7 text-[#6B6A66]" />
+              <p className="mt-3 font-sans text-[18px] font-semibold tracking-[-0.015em] text-[#111111]">
                 Belum ada lowongan yang sesuai
               </p>
-              <p className="mt-1.5 text-sm text-[#787774]">
+              <p className="mt-1.5 text-sm text-[#6B6A66]">
                 Coba ubah filter mode kerja atau bagikan informasi peluang karir
                 dari tim Anda.
               </p>
@@ -333,51 +337,56 @@ export default function LowonganPage() {
                   >
                     <div>
                       <div className="flex items-start justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#1F6C9F]">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="whitespace-nowrap rounded-[4px] bg-[#F5F5F3] px-2 py-0.5 text-[11px] font-medium text-[#5C5C58]">
                             {job.workMode}
                           </span>
                           {moderationMeta ? (
-                            <span
-                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${moderationMeta.badgeClass}`}
-                            >
-                              {moderationMeta.label}
-                            </span>
+                            <AdminStatusDot
+                              label={moderationMeta.label}
+                              dotClass={moderationMeta.dotClass}
+                            />
                           ) : null}
                         </div>
                         <time
                           dateTime={job.createdAt}
-                          className="font-mono text-[11px] text-[#787774]"
+                          className="font-mono text-[11px] text-[#6B6A66]"
                         >
                           {formatRelativeTime(job.createdAt)}
                         </time>
                       </div>
 
-                      <h2 className="mt-3.5 font-serif text-[22px] font-normal leading-[1.2] tracking-[-0.02em] text-[#111111]">
-                        {job.roleTitle}
-                      </h2>
-                      <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#2F3437]">
-                        <span className="font-semibold">{job.company}</span>
-                        <span className="text-[#787774]">&middot;</span>
-                        <span className="inline-flex items-center gap-1 text-[#787774]">
-                          <MapPinIcon className="h-3.5 w-3.5" />
-                          {job.location}
-                        </span>
-                      </div>
+                      <Link href={`/lowongan/${job.id}`} className="group block">
+                        <h2 className="mt-3 min-w-0 break-words [overflow-wrap:anywhere] font-sans text-[18px] font-semibold leading-[1.3] tracking-[-0.02em] text-[#111111] transition-colors group-hover:text-[#1B2A59]">
+                          {job.roleTitle}
+                        </h2>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-[#2F3437]">
+                          <span className="min-w-0 break-words [overflow-wrap:anywhere] font-semibold">
+                            {job.company}
+                          </span>
+                          <span className="text-[#6B6A66]">&middot;</span>
+                          <span className="inline-flex min-w-0 items-center gap-1 text-[#6B6A66]">
+                            <MapPinIcon className="h-3.5 w-3.5 shrink-0" />
+                            <span className="break-words [overflow-wrap:anywhere]">
+                              {job.location}
+                            </span>
+                          </span>
+                        </div>
 
-                      <p className="mt-3.5 whitespace-pre-line text-sm leading-[1.65] text-[#2F3437]">
-                        {job.description}
-                      </p>
+                        <p className="mt-3.5 line-clamp-3 min-w-0 break-words [overflow-wrap:anywhere] whitespace-pre-line text-sm leading-[1.65] text-[#2F3437]">
+                          {job.description}
+                        </p>
+                      </Link>
 
                       {job.moderationNote ? (
-                        <p className="mt-3 rounded-[6px] border border-[#EAEAEA] bg-[#F9F9F8] px-3 py-2 text-xs text-[#787774]">
+                        <p className="mt-3 break-words [overflow-wrap:anywhere] rounded-[6px] border border-[#E6E5E0] bg-[#FBFBFA] px-3 py-2 text-xs text-[#6B6A66]">
                           Catatan moderator: {job.moderationNote}
                         </p>
                       ) : null}
                     </div>
 
-                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#EAEAEA] pt-4">
-                      <div className="font-mono text-[11px] text-[#787774]">
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#E6E5E0] pt-4">
+                      <div className="min-w-0 break-words font-mono text-[11px] text-[#6B6A66]">
                         {job.referrer ? (
                           <span>
                             Dirujuk oleh {job.referrer.fullName} (SI &apos;
@@ -388,10 +397,18 @@ export default function LowonganPage() {
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Link
+                          href={`/lowongan/${job.id}`}
+                          className="inline-flex items-center gap-1 rounded-[6px] border border-[#E6E5E0] bg-[#FBFBFA] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[#5C5C58] transition-colors hover:border-[#D4D3CE] hover:text-[#111111]"
+                        >
+                          <CommentIcon className="h-3.5 w-3.5" />
+                          <span>{job.commentCount ?? 0}</span>
+                        </Link>
+
                         <Link
                           href={`/masukan?targetType=JOB&targetId=${encodeURIComponent(job.id)}&subject=${encodeURIComponent(`Laporan lowongan: ${job.roleTitle} - ${job.company}`)}`}
-                          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#787774] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                          className="rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#6B6A66] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                         >
                           Laporkan
                         </Link>
@@ -401,7 +418,7 @@ export default function LowonganPage() {
                             href={job.applicationUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
+                            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
                           >
                             <span>Lamar</span>
                             <ExternalLinkIcon className="h-3 w-3" />
@@ -414,7 +431,7 @@ export default function LowonganPage() {
                             disabled={deletingId === job.id}
                             onClick={() => void handleDeleteJob(job.id)}
                             aria-label={`Hapus lowongan ${job.roleTitle}`}
-                            className="inline-flex items-center gap-1 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC] disabled:opacity-50"
+                            className="inline-flex items-center gap-1 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC] disabled:opacity-50"
                           >
                             <TrashIcon className="h-3.5 w-3.5" />
                             <span>Hapus</span>
@@ -443,25 +460,26 @@ export default function LowonganPage() {
             if (e.target === e.currentTarget && !isSubmitting) setModalOpen(false);
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] p-6 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-8">
-            <div className="flex items-start justify-between gap-4 border-b border-[#EAEAEA] pb-4">
+          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-[12px] border border-[#E6E5E0] bg-[#FFFFFF] p-6 shadow-[0_2px_8px_rgba(0,0,0,0.04)] sm:p-8">
+            <div className="flex items-start justify-between gap-4 border-b border-[#E6E5E0] pb-4">
               <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-[#787774]">
-                  Rujukan Karir
-                </p>
                 <h2
                   id="share-job-title"
-                  className="mt-1 font-serif text-2xl font-normal text-[#111111]"
+                  className="font-sans text-[18px] font-semibold tracking-[-0.015em] text-[#111111]"
                 >
                   Bagikan Lowongan
                 </h2>
+                <p className="mt-1 text-xs text-[#6B6A66]">
+                  Bagikan informasi posisi terbuka atau peluang magang untuk
+                  rekan alumni dan mahasiswa SI.
+                </p>
               </div>
               <button
                 type="button"
                 disabled={isSubmitting}
                 onClick={() => setModalOpen(false)}
                 aria-label="Tutup form bagikan lowongan"
-                className="flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#EAEAEA] text-[#787774] hover:bg-[#F7F6F3] hover:text-[#111111]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] text-[#6B6A66] hover:bg-[#F5F5F3] hover:text-[#111111]"
               >
                 <CloseIcon className="h-4 w-4" />
               </button>
@@ -525,17 +543,17 @@ export default function LowonganPage() {
                   >
                     Mode Kerja
                   </label>
-                  <select
+                  <AdminSelect
                     id="job-mode"
                     value={formWorkMode}
                     onChange={(e) => setFormWorkMode(e.target.value)}
-                    className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                    className="mt-1.5"
                   >
                     <option value="Hibrida">Hibrida</option>
                     <option value="Penuh Waktu">Penuh Waktu</option>
                     <option value="Remote">Remote</option>
                     <option value="Magang">Magang</option>
-                  </select>
+                  </AdminSelect>
                 </div>
 
                 <div>

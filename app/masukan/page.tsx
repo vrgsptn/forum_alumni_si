@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { AdminSelect, AdminStatusDot } from "@/components/admin/admin-ui";
 import {
   ArrowLeftIcon,
   InboxIcon,
@@ -151,14 +152,11 @@ function MasukanContent() {
           </Link>
         </div>
 
-        <section className="border-b border-[#EAEAEA] pb-8">
-          <span className="rounded-full bg-[#FDEBEC] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#9F2F2D]">
-            Tata Kelola &amp; Moderasi
-          </span>
-          <h1 className="mt-3 font-serif text-[32px] font-normal leading-[1.12] tracking-[-0.03em] text-[#111111] sm:text-[40px]">
+        <section className="border-b border-[#E6E5E0] pb-7">
+          <h1 className="font-sans text-[26px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#111111] sm:text-[32px]">
             Masukan &amp; Laporan Penyalahgunaan
           </h1>
-          <p className="mt-2.5 max-w-2xl text-sm leading-[1.65] text-[#787774]">
+          <p className="mt-2 max-w-2xl text-sm leading-[1.65] text-[#6B6A66]">
             Laporkan konten diskusi, balasan, atau lowongan yang melanggar etika
             komunitas, atau kirimkan saran pengembangan Forum Alumni SI.
           </p>
@@ -167,7 +165,7 @@ function MasukanContent() {
         <div className="mt-8 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
           {/* Submit Report Form */}
           <section className="bento-card rounded-[12px] p-6 sm:p-8 lg:col-span-6">
-            <h2 className="border-b border-[#EAEAEA] pb-4 font-serif text-xl font-normal text-[#111111]">
+            <h2 className="border-b border-[#E6E5E0] pb-4 font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
               Kirim Masukan atau Laporan
             </h2>
 
@@ -201,20 +199,20 @@ function MasukanContent() {
                   >
                     Kategori Target
                   </label>
-                  <select
+                  <AdminSelect
                     id="report-target-type"
                     value={targetType}
                     onChange={(e) =>
                       setTargetType(e.target.value as ReportTargetType)
                     }
-                    className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                    className="mt-1.5"
                   >
                     <option value="GENERAL_FEEDBACK">Masukan Umum</option>
                     <option value="THREAD">Utas Diskusi</option>
                     <option value="REPLY">Komentar / Balasan</option>
                     <option value="JOB">Lowongan Kerja</option>
                     <option value="USER">Akun Pengguna</option>
-                  </select>
+                  </AdminSelect>
                 </div>
 
                 <div>
@@ -289,17 +287,17 @@ function MasukanContent() {
 
           {/* Submitted Reports History */}
           <section className="bento-card rounded-[12px] p-6 sm:p-8 lg:col-span-6">
-            <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-4">
+            <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-4">
               <div className="flex items-center gap-2">
-                <InboxIcon className="h-4 w-4 text-[#787774]" />
-                <h2 className="font-serif text-xl font-normal text-[#111111]">
+                <InboxIcon className="h-4 w-4 text-[#6B6A66]" />
+                <h2 className="font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
                   Riwayat Laporan Saya
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={reloadReports}
-                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#787774] hover:text-[#111111]"
+                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#6B6A66] hover:text-[#111111]"
               >
                 <RefreshIcon className="h-3 w-3" />
                 <span>Segarkan</span>
@@ -311,7 +309,7 @@ function MasukanContent() {
                 {[0, 1].map((idx) => (
                   <div
                     key={idx}
-                    className="h-28 animate-pulse rounded-[8px] bg-[#F7F6F3]"
+                    className="h-28 animate-pulse rounded-[8px] bg-[#F5F5F3]"
                   />
                 ))}
               </div>
@@ -320,7 +318,7 @@ function MasukanContent() {
                 {error}
               </div>
             ) : reports.length === 0 ? (
-              <div className="mt-5 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-8 text-center text-xs text-[#787774]">
+              <div className="mt-5 rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-8 text-center text-xs text-[#6B6A66]">
                 Anda belum pernah mengirimkan laporan atau masukan.
               </div>
             ) : (
@@ -330,28 +328,27 @@ function MasukanContent() {
                   return (
                     <li
                       key={report.id}
-                      className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-4 text-xs"
+                      className="rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-4 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="rounded-full bg-[#FFFFFF] px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.04em] text-[#787774] border border-[#EAEAEA]">
+                        <span className="whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#5C5C58]">
                           {getReportTargetLabel(report.targetType)}
                         </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${statusMeta.badgeClass}`}
-                        >
-                          {statusMeta.label}
-                        </span>
+                        <AdminStatusDot
+                          label={statusMeta.label}
+                          dotClass={statusMeta.dotClass}
+                        />
                       </div>
 
-                      <h3 className="mt-2.5 text-sm font-semibold text-[#111111]">
+                      <h3 className="mt-2.5 min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#111111]">
                         {report.subject}
                       </h3>
-                      <p className="mt-1 whitespace-pre-line leading-relaxed text-[#2F3437]">
+                      <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] whitespace-pre-line leading-relaxed text-[#2F3437]">
                         {report.description}
                       </p>
 
                       {report.resolutionNote ? (
-                        <div className="mt-3 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-[11px] text-[#2F3437]">
+                        <div className="mt-3 min-w-0 break-words [overflow-wrap:anywhere] rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 py-2 text-[11px] text-[#2F3437]">
                           <span className="font-semibold text-[#111111]">
                             Tindak Lanjut Admin:{" "}
                           </span>
@@ -359,7 +356,7 @@ function MasukanContent() {
                         </div>
                       ) : null}
 
-                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#787774]">
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#6B6A66]">
                         <span>Dikirim {formatDateTimeId(report.createdAt)}</span>
                         {report.resolvedAt ? (
                           <span>

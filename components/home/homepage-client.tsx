@@ -9,7 +9,6 @@ import { apiFetch, apiFetchEnvelope } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
   formatDateId,
-  getAnnouncementCategoryStyle,
   getErrorMessage,
   getEventAttendeeCount,
   getThreadSupportCount,
@@ -43,6 +42,7 @@ export function HomepageClient() {
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [debouncedSearch, setDebouncedSearch] = useState(initialQuery);
   const [activeCategorySlug, setActiveCategorySlug] = useState("all");
+  const [onlyMine, setOnlyMine] = useState(false);
   const [sortBy, setSortBy] = useState<"latest" | "popular">("latest");
   const [page, setPage] = useState(1);
 
@@ -122,6 +122,9 @@ export function HomepageClient() {
     if (activeCategorySlug !== "all") {
       params.set("category", activeCategorySlug);
     }
+    if (onlyMine) {
+      params.set("mine", "true");
+    }
     if (debouncedSearch) {
       params.set("search", debouncedSearch);
     }
@@ -165,6 +168,7 @@ export function HomepageClient() {
   }, [
     canAccessCommunity,
     activeCategorySlug,
+    onlyMine,
     debouncedSearch,
     sortBy,
     page,
@@ -380,6 +384,9 @@ export function HomepageClient() {
       prev ? { ...prev, total: prev.total + 1 } : prev,
     );
     setActiveCategorySlug("all");
+    if (created.moderationStatus === "PENDING") {
+      setOnlyMine(true);
+    }
     setSortBy("latest");
     setPage(1);
   }
@@ -393,129 +400,104 @@ export function HomepageClient() {
     hasPermission("threads.create") || hasPermission("content.manage");
 
   return (
-    <div className="relative min-h-screen bg-[#FBFBFA] text-[#111111]">
-      {/* Fixed ambient warm radial light spot (low opacity) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 overflow-hidden"
-      >
-        <div
-          className="absolute right-0 top-12 h-[480px] w-[480px] rounded-full opacity-[0.03]"
-          style={{
-            background:
-              "radial-gradient(circle, #956400 0%, rgba(149, 100, 0, 0) 70%)",
-          }}
-        />
-      </div>
-
+    <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
       <TopNavbar
         activeNav="beranda"
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
       />
 
-      <main className="relative mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-14">
-        {/* Zone A: Editorial Welcome Header + Campus Banner */}
-        <section className="editorial-dot-bg overflow-hidden rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] p-6 sm:p-8 lg:p-9">
-          <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
-            <div className="space-y-4 lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-2.5">
-                {user?.cohortYear ? (
-                  <span className="rounded-full bg-[#EDF3EC] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#346538]">
-                    SI Angkatan {user.cohortYear}
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-[#F7F6F3] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-                    Forum Alumni SI
-                  </span>
-                )}
-                <span className="font-mono text-[11px] text-[#787774]">
-                  Universitas Widyatama &middot; {totalThreadCount} utas aktif
+      <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-12">
+        {/* Zone A: Cinematic Full-Bleed Background Hero (Zero Card Background) */}
+        <section
+          className="relative flex min-h-[460px] lg:min-h-[520px] flex-col justify-end overflow-hidden rounded-[14px] border border-[#E6E5E0] bg-cover bg-center p-6 sm:p-10 lg:p-12 shadow-lg"
+          style={{ backgroundImage: "url('/images/banner-widyatama.webp')" }}
+        >
+          {/* Cinematic Gradient Scrim: dark at bottom for text, bright and vivid at the top */}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
+
+          {/* Content directly over the background image with zero card box */}
+          <div className="relative z-10 max-w-3xl space-y-5 text-white">
+            <div className="flex flex-wrap items-center gap-2.5">
+              {user?.cohortYear ? (
+                <span className="whitespace-nowrap rounded-[5px] border border-white/30 bg-black/40 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-md">
+                  SI Angkatan {user.cohortYear}
                 </span>
-              </div>
-
-              <h1 className="font-serif text-[34px] font-normal leading-[1.1] tracking-[-0.03em] text-[#111111] sm:text-[42px]">
-                {authLoading
-                  ? "Selamat datang di Forum Alumni."
-                  : `Selamat datang kembali, ${firstName}.`}
-              </h1>
-
-              <p className="max-w-xl text-sm leading-[1.65] text-[#787774] sm:text-[15px]">
-                Ikuti perkembangan diskusi lintas angkatan, catatan arsitektur
-                sistem, serta peluang rujukan karir yang dibagikan langsung oleh
-                rekan alumni dan mahasiswa Sistem Informasi Universitas Widyatama.
-              </p>
-
-              {user && verificationMeta && user.verificationStatus !== "APPROVED" ? (
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] px-4 py-3 text-xs">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${verificationMeta.badgeClass}`}
-                    >
-                      {verificationMeta.label}
-                    </span>
-                    <span className="text-[#2F3437]">
-                      {user.verificationStatus === "UNDER_REVIEW"
-                        ? "Dokumen verifikasi Anda sedang ditinjau oleh tim verifikator."
-                        : user.verificationStatus === "NEEDS_REVISION"
-                          ? "Admin meminta perbaikan data atau dokumen verifikasi Anda."
-                          : user.verificationStatus === "REJECTED"
-                            ? "Pengajuan verifikasi ditolak. Periksa catatan peninjau di halaman profil."
-                            : "Lengkapi dokumen KTM atau bukti alumni untuk verifikasi akun."}
-                    </span>
-                  </div>
-                  <Link
-                    href="/profil"
-                    className="font-mono text-[11px] font-medium text-[#111111] underline decoration-[#CFCFCF] underline-offset-4 hover:decoration-[#111111]"
-                  >
-                    Kelola Verifikasi
-                  </Link>
-                </div>
-              ) : null}
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {canCreateThread ? (
-                  <button
-                    type="button"
-                    onClick={() => setComposerOpen(true)}
-                    className="inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all duration-150 hover:bg-[#333333] active:scale-[0.98]"
-                  >
-                    <PlusIcon className="h-4 w-4" />
-                    <span>Buat Utas Diskusi</span>
-                  </button>
-                ) : (
-                  <span
-                    aria-disabled="true"
-                    className="inline-flex items-center gap-2 rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] px-4 py-2.5 text-xs font-medium text-[#787774]"
-                  >
-                    Pembuatan utas baru dibatasi pada akun Anda
-                  </span>
-                )}
-                <Link
-                  href="/direktori"
-                  className="inline-flex items-center rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-2.5 text-sm font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
-                >
-                  Jelajahi Direktori
-                </Link>
-              </div>
+              ) : (
+                <span className="whitespace-nowrap rounded-[5px] border border-white/30 bg-black/40 px-2.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-md">
+                  Forum Alumni SI
+                </span>
+              )}
+              <span className="font-mono text-[11px] tabular-nums text-white/80 drop-shadow">
+                Universitas Widyatama &middot; {totalThreadCount} utas aktif &middot; l&apos;Arc d&apos;Academia
+              </span>
             </div>
 
-            <figure className="lg:col-span-5">
-              <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#F7F6F3]">
-                <Image
-                  src="/images/banner-widyatama.webp"
-                  alt="Ilustrasi Gedung Universitas Widyatama — l'Arc d'Academia"
-                  width={1024}
-                  height={768}
-                  priority
-                  className="aspect-[4/3] w-full object-cover"
-                />
+            <h1 className="font-sans text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] text-white sm:text-[40px] drop-shadow-md">
+              {authLoading
+                ? "Selamat datang di Forum Alumni."
+                : `Selamat datang kembali, ${firstName}.`}
+            </h1>
+
+            <p className="max-w-2xl text-sm leading-[1.65] text-white/90 sm:text-[16px] drop-shadow">
+              Ruang diskusi lintas angkatan, catatan arsitektur sistem, dan
+              rujukan karier dari rekan alumni dan mahasiswa Sistem Informasi
+              Universitas Widyatama, Bandung.
+            </p>
+
+            {user && verificationMeta && user.verificationStatus !== "APPROVED" ? (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-white/30 bg-black/60 px-4 py-3 text-xs backdrop-blur-md shadow-lg">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[5px] border border-white/30 bg-white/20 px-2 py-0.5 text-[11px] font-medium text-white">
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationMeta.dotClass}`}
+                    />
+                    <span>{verificationMeta.label}</span>
+                  </span>
+                  <span className="text-white/90">
+                    {user.verificationStatus === "UNDER_REVIEW"
+                      ? "Dokumen verifikasi Anda sedang ditinjau oleh tim verifikator."
+                      : user.verificationStatus === "NEEDS_REVISION"
+                        ? "Admin meminta perbaikan data atau dokumen verifikasi Anda."
+                        : user.verificationStatus === "REJECTED"
+                          ? "Pengajuan verifikasi ditolak. Periksa catatan peninjau di halaman profil."
+                          : "Lengkapi dokumen KTM atau bukti alumni untuk verifikasi akun."}
+                  </span>
+                </div>
+                <Link
+                  href="/profil"
+                  className="whitespace-nowrap font-medium text-white underline decoration-white/60 underline-offset-4 hover:decoration-white"
+                >
+                  Kelola Verifikasi
+                </Link>
               </div>
-              <figcaption className="mt-2 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                <span>l&apos;Arc d&apos;Academia</span>
-                <span>Universitas Widyatama, Bandung</span>
-              </figcaption>
-            </figure>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              {canCreateThread ? (
+                <button
+                  type="button"
+                  onClick={() => setComposerOpen(true)}
+                  className="inline-flex h-11 items-center gap-2 rounded-[6px] bg-white px-5 text-sm font-semibold text-black transition-transform hover:scale-[1.02] active:scale-[0.98] shadow-xl"
+                >
+                  <PlusIcon className="h-4 w-4" />
+                  <span>Buat Utas Diskusi</span>
+                </button>
+              ) : (
+                <span
+                  aria-disabled="true"
+                  className="inline-flex h-11 items-center gap-2 rounded-[6px] border border-white/30 bg-black/50 px-4 text-xs font-medium text-white/90 backdrop-blur-md"
+                >
+                  Pembuatan utas baru dibatasi pada akun Anda
+                </span>
+              )}
+              <Link
+                href="/direktori"
+                className="inline-flex h-11 items-center rounded-[6px] border border-white/30 bg-black/40 px-5 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-black/60 shadow"
+              >
+                Jelajahi Direktori
+              </Link>
+            </div>
           </div>
         </section>
 
@@ -523,53 +505,48 @@ export function HomepageClient() {
         {announcements.length > 0 ? (
           <section
             aria-label="Pengumuman terbaru"
-            className="mt-6 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] px-5 py-4 sm:px-6"
+            className="mt-6 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] px-5 py-4 sm:px-6"
           >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
-                <MegaphoneIcon className="h-4 w-4 text-[#787774]" />
-                <span>Pengumuman Terbaru</span>
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2 text-[13px] font-semibold text-[#111111]">
+                <MegaphoneIcon className="h-4 w-4 text-[#6B6A66]" />
+                <span>Pengumuman terbaru</span>
               </div>
               <Link
                 href="/pengumuman"
-                className="font-mono text-[11px] text-[#787774] underline decoration-[#EAEAEA] underline-offset-4 hover:text-[#111111] hover:decoration-[#111111]"
+                className="text-xs font-medium text-[#6B6A66] underline decoration-[#E6E5E0] underline-offset-4 hover:text-[#111111] hover:decoration-[#111111]"
               >
                 Lihat semua pengumuman
               </Link>
             </div>
             <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
-              {announcements.slice(0, 2).map((item) => {
-                const catStyle = getAnnouncementCategoryStyle(item.category);
-                return (
-                  <Link
-                    key={item.id}
-                    href="/pengumuman"
-                    className="flex items-start justify-between gap-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-3.5 transition-colors hover:bg-[#F7F6F3]"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${catStyle.bg} ${catStyle.text}`}
-                        >
-                          {item.category}
-                        </span>
-                        {item.isPinned ? (
-                          <PinIcon className="h-3 w-3 text-[#787774]" />
-                        ) : null}
-                      </div>
-                      <p className="mt-1.5 truncate text-xs font-semibold text-[#111111]">
-                        {item.title}
-                      </p>
-                      <p className="mt-0.5 line-clamp-1 text-xs text-[#787774]">
-                        {item.body}
-                      </p>
+              {announcements.slice(0, 2).map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/pengumuman/${item.id}`}
+                  className="flex min-w-0 items-start justify-between gap-3 rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-3.5 transition-colors hover:bg-[#F5F5F3]"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <span className="whitespace-nowrap rounded-[4px] bg-[#F5F5F3] px-2 py-0.5 text-[11px] font-medium text-[#5C5C58]">
+                        {item.category}
+                      </span>
+                      {item.isPinned ? (
+                        <PinIcon className="h-3 w-3 shrink-0 text-[#6B6A66]" />
+                      ) : null}
                     </div>
-                    <span className="shrink-0 font-mono text-[10px] text-[#787774]">
-                      {formatDateId(item.publishedAt || item.createdAt)}
-                    </span>
-                  </Link>
-                );
-              })}
+                    <p className="mt-1.5 min-w-0 break-words [overflow-wrap:anywhere] text-xs font-semibold text-[#111111] line-clamp-1">
+                      {item.title}
+                    </p>
+                    <p className="mt-0.5 line-clamp-1 break-words [overflow-wrap:anywhere] text-xs text-[#6B6A66]">
+                      {item.body}
+                    </p>
+                  </div>
+                  <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#6B6A66]">
+                    {formatDateId(item.publishedAt || item.createdAt)}
+                  </span>
+                </Link>
+              ))}
             </div>
           </section>
         ) : null}
@@ -607,7 +584,15 @@ export function HomepageClient() {
               onResetFilters={() => {
                 setThreadsLoading(true);
                 setActiveCategorySlug("all");
+                setOnlyMine(false);
                 setSearchQuery("");
+                setPage(1);
+              }}
+              onlyMine={onlyMine}
+              showMineToggle={Boolean(user)}
+              onToggleMine={() => {
+                setThreadsLoading(true);
+                setOnlyMine((prev) => !prev);
                 setPage(1);
               }}
             />

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { AdminSelect, AdminStatusDot } from "@/components/admin/admin-ui";
 import {
   ActivityIcon,
   ArrowRightIcon,
@@ -530,15 +531,15 @@ function ProfilContent({
       ref={resubmitSectionRef}
       className="bento-card rounded-[12px] p-6 sm:p-8"
     >
-      <div className="flex items-start gap-3 border-b border-[#EAEAEA] pb-4">
-        <ShieldCheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#787774]" />
+      <div className="flex items-start gap-3 border-b border-[#E6E5E0] pb-4">
+        <ShieldCheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#6B6A66]" />
         <div>
-          <h2 className="font-serif text-xl font-normal text-[#111111]">
+          <h2 className="font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
             {isUnderReview
               ? "Verifikasi Sedang Ditinjau"
               : "Perbaiki & Ajukan Ulang Verifikasi"}
           </h2>
-          <p className="mt-1 text-xs text-[#787774]">
+          <p className="mt-1 text-xs text-[#6B6A66]">
             {isUnderReview
               ? "Data dan dokumen Anda saat ini sedang diperiksa oleh tim verifikator."
               : "Perbarui data akademik atau unggah ulang pindaian KTM/ijazah (JPG/PNG/PDF, maks. 5 MB) agar dapat ditinjau ulang oleh admin verifikator."}
@@ -547,9 +548,11 @@ function ProfilContent({
       </div>
 
       {isUnderReview ? (
-        <div className="mt-5 rounded-[8px] border border-[#1F6C9F]/20 bg-[#E1F3FE] px-4 py-3.5 text-xs leading-relaxed text-[#1F6C9F]">
-          <p className="font-semibold">Pengajuan Ulang Dikunci Sementara</p>
-          <p className="mt-1">
+        <div className="mt-5 rounded-[8px] border border-[#E6E5E0] border-l-[3px] border-l-[#2563EB] bg-[#FBFBFA] px-4 py-3.5 text-xs leading-relaxed text-[#2F3437]">
+          <p className="font-semibold text-[#111111]">
+            Pengajuan Ulang Dikunci Sementara
+          </p>
+          <p className="mt-1 text-[#6B6A66]">
             Tim verifikator sedang meninjau berkas Anda. Formulir perbaikan akan
             kembali terbuka apabila verifikator meminta revisi data atau
             dokumen.
@@ -748,21 +751,28 @@ function ProfilContent({
     </section>
   );
 
+  const verificationBannerAccent =
+    user.verificationStatus === "REJECTED"
+      ? "border-l-[#DC2626]"
+      : user.verificationStatus === "UNDER_REVIEW"
+        ? "border-l-[#2563EB]"
+        : "border-l-[#D97706]";
+
   return (
     <div className="mt-8 space-y-8">
       {/* Status & Access Banners */}
       {justApproved && canAccessCommunity ? (
         <div
           role="status"
-          className="flex flex-col justify-between gap-4 rounded-[12px] border border-[#346538]/25 bg-[#EDF3EC] px-6 py-5 sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-4 rounded-[10px] border border-[#E6E5E0] border-l-[3px] border-l-[#16A34A] bg-[#FFFFFF] px-5 py-5 sm:flex-row sm:items-center sm:px-6"
         >
           <div className="flex items-start gap-3">
-            <CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#346538]" />
+            <CheckIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#16A34A]" />
             <div>
-              <p className="text-sm font-semibold text-[#346538]">
+              <p className="text-sm font-semibold text-[#111111]">
                 Akun Anda telah disetujui dan terverifikasi
               </p>
-              <p className="mt-1 text-xs leading-relaxed text-[#346538]/90">
+              <p className="mt-1 text-xs leading-relaxed text-[#6B6A66]">
                 Seluruh fitur forum diskusi, direktori alumni, lowongan, dan
                 pengumuman kini sudah dapat diakses penuh.
               </p>
@@ -770,7 +780,7 @@ function ProfilContent({
           </div>
           <Link
             href="/"
-            className="inline-flex shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] sm:self-auto"
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437] sm:self-auto"
           >
             <span>Masuk ke Beranda</span>
             <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -781,28 +791,22 @@ function ProfilContent({
       {showVerificationBanner ? (
         <section
           aria-label="Status verifikasi akun"
-          className={`rounded-[12px] border p-6 ${verificationMeta.borderClass} ${
-            user.verificationStatus === "REJECTED"
-              ? "bg-[#FDEBEC]/60"
-              : user.verificationStatus === "UNDER_REVIEW"
-                ? "bg-[#E1F3FE]/60"
-                : "bg-[#FBF3DB]/60"
-          }`}
+          className={`rounded-[10px] border border-[#E6E5E0] border-l-[3px] ${verificationBannerAccent} bg-[#FFFFFF] p-5 sm:p-6`}
         >
           <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${verificationMeta.badgeClass}`}
-                >
-                  {verificationMeta.label}
-                </span>
-                <span className="font-mono text-[11px] uppercase tracking-[0.05em] text-[#787774]">
-                  Akses Terbatas ke Halaman Profil
+            <div className="space-y-2.5">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <AdminStatusDot
+                  label={verificationMeta.label}
+                  dotClass={verificationMeta.dotClass}
+                />
+                <span className="text-[#D4D3CE]">&middot;</span>
+                <span className="text-xs text-[#6B6A66]">
+                  Akses terbatas ke halaman profil
                 </span>
               </div>
 
-              <h2 className="font-serif text-xl font-normal text-[#111111]">
+              <h2 className="font-sans text-[18px] font-semibold tracking-[-0.015em] text-[#111111]">
                 {user.verificationStatus === "NEEDS_REVISION"
                   ? "Verifikasi Akun Memerlukan Perbaikan"
                   : user.verificationStatus === "REJECTED"
@@ -823,7 +827,7 @@ function ProfilContent({
               </p>
 
               {user.verificationNote ? (
-                <div className="rounded-[8px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-3 text-xs text-[#111111]">
+                <div className="min-w-0 break-words [overflow-wrap:anywhere] rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] px-4 py-3 text-xs text-[#111111]">
                   <span className="font-semibold">
                     Catatan dari Administrator:{" "}
                   </span>
@@ -832,7 +836,7 @@ function ProfilContent({
               ) : null}
 
               {statusFeedback ? (
-                <p className="font-mono text-[11px] text-[#2F3437]">
+                <p className="font-mono text-[11px] text-[#6B6A66]">
                   {statusFeedback}
                 </p>
               ) : null}
@@ -843,7 +847,7 @@ function ProfilContent({
                 <button
                   type="button"
                   onClick={scrollToResubmit}
-                  className="rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
+                  className="h-9 whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
                 >
                   Perbaiki Data &amp; Dokumen
                 </button>
@@ -852,7 +856,7 @@ function ProfilContent({
                 type="button"
                 disabled={checkingStatus}
                 onClick={() => void onCheckStatus()}
-                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3.5 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3] disabled:opacity-60"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F5F5F3] disabled:opacity-60"
               >
                 <RefreshIcon className="h-3.5 w-3.5" />
                 <span>{checkingStatus ? "Memeriksa..." : "Periksa Status"}</span>
@@ -865,7 +869,7 @@ function ProfilContent({
       {showCommunityRevokedBanner ? (
         <div
           role="status"
-          className="rounded-[12px] border border-[#956400]/25 bg-[#FBF3DB]/70 px-6 py-4 text-xs leading-relaxed text-[#956400]"
+          className="rounded-[10px] border border-[#E6E5E0] border-l-[3px] border-l-[#D97706] bg-[#FFFFFF] px-5 py-4 text-xs leading-relaxed text-[#2F3437]"
         >
           Akses portal komunitas Anda sedang dibatasi oleh administrator. Anda
           tetap dapat mengelola profil dan notifikasi di halaman ini.
@@ -876,29 +880,28 @@ function ProfilContent({
       <section className="bento-card rounded-[12px] p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
           <div className="flex items-start gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[8px] border border-[#EAEAEA] bg-[#111111] font-mono text-base font-semibold text-[#FFFFFF]">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[8px] border border-[#1B2A59]/20 bg-[#1B2A59] font-mono text-base font-semibold text-[#FFFFFF]">
               {getInitials(user.fullName)}
             </span>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-serif text-2xl font-normal text-[#111111]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="min-w-0 break-words [overflow-wrap:anywhere] font-sans text-[20px] font-semibold tracking-[-0.015em] text-[#111111]">
                   {user.fullName}
                 </h2>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${verificationMeta.badgeClass}`}
-                >
-                  {verificationMeta.label}
-                </span>
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${accountMeta.badgeClass}`}
-                >
-                  Akun {accountMeta.label}
-                </span>
+                <AdminStatusDot
+                  label={verificationMeta.label}
+                  dotClass={verificationMeta.dotClass}
+                />
+                <AdminStatusDot
+                  label={`Akun ${accountMeta.label}`}
+                  dotClass={accountMeta.dotClass}
+                  muted
+                />
               </div>
-              <p className="mt-1 font-mono text-xs text-[#787774]">
+              <p className="mt-1 break-all font-mono text-xs text-[#6B6A66]">
                 NIM {user.nim} &middot; {user.email}
               </p>
-              <p className="mt-1 text-xs text-[#2F3437]">
+              <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-xs text-[#2F3437]">
                 {getAcademicStatusLabel(user.academicStatus)} &middot;{" "}
                 {user.studyProgram} (Angkatan {user.cohortYear}
                 {user.graduationYear ? `, Lulus ${user.graduationYear}` : ""})
@@ -907,7 +910,7 @@ function ProfilContent({
             </div>
           </div>
 
-          <div className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] px-4 py-3 font-mono text-[11px] text-[#787774]">
+          <div className="rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] px-4 py-3 font-mono text-[11px] text-[#6B6A66]">
             <div>
               Email Terkonfirmasi:{" "}
               <span className="text-[#111111]">
@@ -924,18 +927,18 @@ function ProfilContent({
         </div>
 
         {/* Registration Timeline */}
-        <div className="mt-6 border-t border-[#EAEAEA] pt-5">
+        <div className="mt-6 border-t border-[#E6E5E0] pt-5">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ActivityIcon className="h-4 w-4 text-[#787774]" />
-              <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
-                Riwayat Proses Pendaftaran &amp; Verifikasi
+              <ActivityIcon className="h-4 w-4 text-[#6B6A66]" />
+              <h3 className="text-[13px] font-semibold text-[#111111]">
+                Riwayat proses pendaftaran &amp; verifikasi
               </h3>
             </div>
             <button
               type="button"
               onClick={reloadHistory}
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#787774] hover:text-[#111111]"
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#6B6A66] hover:text-[#111111]"
             >
               <RefreshIcon className="h-3 w-3" />
               <span>Segarkan</span>
@@ -943,37 +946,38 @@ function ProfilContent({
           </div>
 
           {historyLoading ? (
-            <div className="mt-3 h-16 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+            <div className="mt-3 h-16 animate-pulse rounded-[8px] bg-[#F5F5F3]" />
           ) : historyError ? (
             <p className="mt-3 text-xs text-[#9F2F2D]">{historyError}</p>
           ) : history.length === 0 ? (
-            <p className="mt-3 text-xs text-[#787774]">
+            <p className="mt-3 text-xs text-[#6B6A66]">
               Belum ada catatan perubahan status verifikasi.
             </p>
           ) : (
-            <ol className="mt-4 space-y-3 border-l border-[#EAEAEA] pl-4">
+            <ol className="mt-4 space-y-3 border-l border-[#E6E5E0] pl-4">
               {history.map((item) => {
                 const toMeta = getVerificationMeta(item.toStatus);
                 return (
                   <li key={item.id} className="relative text-xs">
-                    <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full border border-[#EAEAEA] bg-[#111111]" />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${toMeta.badgeClass}`}
-                      >
-                        {toMeta.label}
-                      </span>
-                      <time className="font-mono text-[11px] text-[#787774]">
+                    <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full border border-[#E6E5E0] bg-[#111111]" />
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <AdminStatusDot
+                        label={toMeta.label}
+                        dotClass={toMeta.dotClass}
+                      />
+                      <time className="font-mono text-[11px] text-[#6B6A66]">
                         {formatDateTimeId(item.createdAt)}
                       </time>
                       {item.changedBy ? (
-                        <span className="font-mono text-[11px] text-[#787774]">
+                        <span className="font-mono text-[11px] text-[#6B6A66]">
                           oleh {item.changedBy.fullName}
                         </span>
                       ) : null}
                     </div>
                     {item.reason ? (
-                      <p className="mt-1 text-xs text-[#2F3437]">{item.reason}</p>
+                      <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-xs text-[#2F3437]">
+                        {item.reason}
+                      </p>
                     ) : null}
                   </li>
                 );
@@ -990,7 +994,7 @@ function ProfilContent({
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
         {/* Form Edit Biodata */}
         <section className="bento-card rounded-[12px] p-6 sm:p-8 lg:col-span-7">
-          <h2 className="border-b border-[#EAEAEA] pb-4 font-serif text-xl font-normal text-[#111111]">
+          <h2 className="border-b border-[#E6E5E0] pb-4 font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
             Ubah Biodata &amp; Informasi Karir
           </h2>
 
@@ -1187,9 +1191,9 @@ function ProfilContent({
         <div className="space-y-8 lg:col-span-5">
           {/* Pengaturan Privasi Direktori */}
           <section className="bento-card rounded-[12px] p-6 sm:p-8">
-            <div className="flex items-center gap-2 border-b border-[#EAEAEA] pb-4">
-              <SlidersIcon className="h-4 w-4 text-[#787774]" />
-              <h2 className="font-serif text-xl font-normal text-[#111111]">
+            <div className="flex items-center gap-2 border-b border-[#E6E5E0] pb-4">
+              <SlidersIcon className="h-4 w-4 text-[#6B6A66]" />
+              <h2 className="font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
                 Pengaturan Privasi Direktori
               </h2>
             </div>
@@ -1288,9 +1292,9 @@ function ProfilContent({
 
           {/* Form Ganti Kata Sandi */}
           <section className="bento-card rounded-[12px] p-6 sm:p-8">
-            <div className="flex items-center gap-2 border-b border-[#EAEAEA] pb-4">
-              <LockIcon className="h-4 w-4 text-[#787774]" />
-              <h2 className="font-serif text-xl font-normal text-[#111111]">
+            <div className="flex items-center gap-2 border-b border-[#E6E5E0] pb-4">
+              <LockIcon className="h-4 w-4 text-[#6B6A66]" />
+              <h2 className="font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
                 Ganti Kata Sandi
               </h2>
             </div>
@@ -1383,16 +1387,16 @@ function ProfilContent({
 
       {/* 4. Pengajuan Perubahan Data / Koreksi Akademik / Hapus Akun */}
       <section className="bento-card rounded-[12px] p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-4 border-b border-[#EAEAEA] pb-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col justify-between gap-4 border-b border-[#E6E5E0] pb-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <FileTextIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#787774]" />
+            <FileTextIcon className="mt-0.5 h-5 w-5 shrink-0 text-[#6B6A66]" />
             <div>
-              <h2 className="font-serif text-xl font-normal text-[#111111]">
+              <h2 className="font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
                 {isVerifiedMember
                   ? "Pengajuan Perubahan Data & Koreksi Akademik"
                   : "Permintaan Penghapusan Akun"}
               </h2>
-              <p className="mt-1 text-xs text-[#787774]">
+              <p className="mt-1 text-xs text-[#6B6A66]">
                 {isVerifiedMember
                   ? "Ajukan koreksi NIM, angkatan, tahun lulus, program studi, atau permohonan penonaktifan/penghapusan akun melalui peninjauan admin."
                   : "Untuk perbaikan nama, NIM, atau data akademik sebelum disetujui, gunakan formulir Pengajuan Ulang Verifikasi di atas."}
@@ -1402,7 +1406,7 @@ function ProfilContent({
           {canAccessCommunity ? (
             <Link
               href="/masukan"
-              className="shrink-0 font-mono text-[11px] text-[#111111] underline decoration-[#CFCFCF] underline-offset-4 hover:decoration-[#111111]"
+              className="shrink-0 text-xs font-medium text-[#111111] underline decoration-[#D4D3CE] underline-offset-4 hover:decoration-[#111111]"
             >
               Masukan &amp; Laporan Penyalahgunaan
             </Link>
@@ -1439,14 +1443,14 @@ function ProfilContent({
                 >
                   Jenis Pengajuan
                 </label>
-                <select
+                <AdminSelect
                   id="req-type"
                   value={reqType}
                   onChange={(e) => {
                     setReqType(e.target.value as ChangeRequestType);
                     setReqFormError(null);
                   }}
-                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className="mt-1.5"
                 >
                   <option value="ACADEMIC_CORRECTION">
                     Koreksi Data Akademik (NIM / Angkatan / Tahun Lulus / Prodi)
@@ -1457,7 +1461,7 @@ function ProfilContent({
                   <option value="ACCOUNT_DELETION">
                     Permintaan Penghapusan / Penonaktifan Akun
                   </option>
-                </select>
+                </AdminSelect>
               </div>
             ) : (
               <div className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] px-3.5 py-2.5 text-xs text-[#787774]">
@@ -1638,13 +1642,13 @@ function ProfilContent({
           {/* Submitted Change Requests List */}
           <div className="space-y-3 lg:col-span-6">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
-                Riwayat Pengajuan Saya
+              <h3 className="text-[13px] font-semibold text-[#111111]">
+                Riwayat pengajuan saya
               </h3>
               <button
                 type="button"
                 onClick={reloadRequests}
-                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#787774] hover:text-[#111111]"
+                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#6B6A66] hover:text-[#111111]"
               >
                 <RefreshIcon className="h-3 w-3" />
                 <span>Segarkan</span>
@@ -1652,11 +1656,11 @@ function ProfilContent({
             </div>
 
             {requestsLoading ? (
-              <div className="h-40 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+              <div className="h-40 animate-pulse rounded-[8px] bg-[#F5F5F3]" />
             ) : requestsError ? (
               <p className="text-xs text-[#9F2F2D]">{requestsError}</p>
             ) : requests.length === 0 ? (
-              <div className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-6 text-center text-xs text-[#787774]">
+              <div className="rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-6 text-center text-xs text-[#6B6A66]">
                 Belum ada pengajuan perubahan data yang dikirim.
               </div>
             ) : (
@@ -1666,23 +1670,22 @@ function ProfilContent({
                   return (
                     <li
                       key={reqItem.id}
-                      className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-4 text-xs"
+                      className="rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-4 text-xs"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-[#111111]">
                           {getChangeRequestTypeLabel(reqItem.type)}
                         </span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${statusMeta.badgeClass}`}
-                        >
-                          {statusMeta.label}
-                        </span>
+                        <AdminStatusDot
+                          label={statusMeta.label}
+                          dotClass={statusMeta.dotClass}
+                        />
                       </div>
-                      <p className="mt-2 leading-relaxed text-[#2F3437]">
+                      <p className="mt-2 min-w-0 break-words [overflow-wrap:anywhere] leading-relaxed text-[#2F3437]">
                         {reqItem.reason}
                       </p>
                       {reqItem.reviewNote ? (
-                        <p className="mt-2 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-[11px] text-[#787774]">
+                        <p className="mt-2 min-w-0 break-words [overflow-wrap:anywhere] rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-[11px] text-[#787774]">
                           Catatan Admin: {reqItem.reviewNote}
                         </p>
                       ) : null}
@@ -1757,15 +1760,12 @@ export default function ProfilPage() {
     <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
       <TopNavbar />
 
-      <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-14">
-        <section className="border-b border-[#EAEAEA] pb-8">
-          <span className="rounded-full bg-[#F7F6F3] px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#787774]">
-            Akun &amp; Identitas Akademik
-          </span>
-          <h1 className="mt-3 font-serif text-[32px] font-normal leading-[1.12] tracking-[-0.03em] text-[#111111] sm:text-[40px]">
+      <main className="mx-auto max-w-5xl px-5 py-10 sm:px-8 sm:py-12">
+        <section className="border-b border-[#E6E5E0] pb-7">
+          <h1 className="font-sans text-[26px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#111111] sm:text-[32px]">
             Profil &amp; Verifikasi Saya
           </h1>
-          <p className="mt-2.5 max-w-2xl text-sm leading-[1.65] text-[#787774]">
+          <p className="mt-2 max-w-2xl text-sm leading-[1.65] text-[#6B6A66]">
             Kelola informasi profesional Anda di direktori alumni, pantau
             riwayat verifikasi keanggotaan, atur privasi, dan ajukan koreksi
             data akademik.
@@ -1774,8 +1774,8 @@ export default function ProfilPage() {
 
         {isLoading || !user ? (
           <div className="mt-8 space-y-6">
-            <div className="h-44 animate-pulse rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF]" />
-            <div className="h-80 animate-pulse rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF]" />
+            <div className="h-44 animate-pulse rounded-[12px] border border-[#E6E5E0] bg-[#FFFFFF]" />
+            <div className="h-80 animate-pulse rounded-[12px] border border-[#E6E5E0] bg-[#FFFFFF]" />
           </div>
         ) : (
           <ProfilContent

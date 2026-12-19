@@ -31,9 +31,9 @@ interface HomeSidebarProps {
 }
 
 const HIGHLIGHT_BADGE_COLORS = [
-  { bg: "bg-[#E1F3FE]", text: "text-[#1F6C9F]" },
-  { bg: "bg-[#EDF3EC]", text: "text-[#346538]" },
-  { bg: "bg-[#FBF3DB]", text: "text-[#956400]" },
+  { bg: "bg-[#1B2A59]/[0.07] border border-[#1B2A59]/15", text: "text-[#1B2A59]" },
+  { bg: "bg-[#F5F5F3] border border-[#E6E5E0]", text: "text-[#111111]" },
+  { bg: "bg-[#F5F5F3] border border-[#E6E5E0]", text: "text-[#5C5C58]" },
 ];
 
 function SidebarSkeleton() {
@@ -42,15 +42,15 @@ function SidebarSkeleton() {
       {[0, 1, 2].map((idx) => (
         <div
           key={idx}
-          className="animate-pulse rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-6"
+          className="animate-pulse rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-6"
         >
-          <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-3.5">
-            <div className="h-3.5 w-32 rounded bg-[#F7F6F3]" />
-            <div className="h-3.5 w-14 rounded bg-[#F7F6F3]" />
+          <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-3.5">
+            <div className="h-3.5 w-32 rounded bg-[#F5F5F3]" />
+            <div className="h-3.5 w-14 rounded bg-[#F5F5F3]" />
           </div>
           <div className="mt-4 space-y-4">
-            <div className="h-14 rounded-[6px] bg-[#F7F6F3]" />
-            <div className="h-14 rounded-[6px] bg-[#F7F6F3]" />
+            <div className="h-14 rounded-[6px] bg-[#F5F5F3]" />
+            <div className="h-14 rounded-[6px] bg-[#F5F5F3]" />
           </div>
         </div>
       ))}
@@ -78,11 +78,11 @@ export function HomeSidebar({
           <p className="text-xs font-medium text-[#111111]">
             Ringkasan samping gagal dimuat
           </p>
-          <p className="mt-1.5 text-xs text-[#787774]">{error}</p>
+          <p className="mt-1.5 text-xs text-[#6B6A66]">{error}</p>
           <button
             type="button"
             onClick={onRetry}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F5F5F3]"
           >
             <RefreshIcon className="h-3.5 w-3.5" />
             <span>Coba Lagi</span>
@@ -97,27 +97,27 @@ export function HomeSidebar({
       {/* 1. Agenda Terdekat */}
       <ScrollReveal index={1}>
         <section className="bento-card rounded-[10px] p-6">
-          <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-3.5">
+          <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-3.5">
             <div className="flex items-center gap-2">
-              <CalendarIcon className="h-4 w-4 text-[#787774]" />
-              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
-                Agenda Terdekat
+              <CalendarIcon className="h-4 w-4 text-[#6B6A66]" />
+              <h2 className="text-[13px] font-semibold text-[#111111]">
+                Agenda terdekat
               </h2>
             </div>
             <Link
               href="/pengumuman?tab=kegiatan"
-              className="font-mono text-[11px] text-[#787774] underline decoration-[#EAEAEA] underline-offset-4 hover:text-[#111111] hover:decoration-[#111111]"
+              className="text-xs font-medium text-[#6B6A66] underline decoration-[#E6E5E0] underline-offset-4 hover:text-[#111111] hover:decoration-[#111111]"
             >
               Semua jadwal
             </Link>
           </div>
 
           {events.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#787774]">
+            <p className="py-6 text-center text-xs text-[#6B6A66]">
               Belum ada agenda terdekat yang terjadwal.
             </p>
           ) : (
-            <ul className="mt-4 divide-y divide-[#EAEAEA]">
+            <ul className="mt-4 divide-y divide-[#E6E5E0]">
               {events.slice(0, 3).map((event) => {
                 const attending = isEventAttending(event);
                 const dateParts = formatShortDateParts(event.eventDate);
@@ -125,28 +125,33 @@ export function HomeSidebar({
                 return (
                   <li key={event.id} className="py-4 first:pt-1 last:pb-0">
                     <div className="flex gap-3.5">
-                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] font-mono">
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono tabular-nums">
                         <span className="text-sm font-semibold leading-none text-[#111111]">
                           {dateParts.day}
                         </span>
-                        <span className="mt-1 text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                        <span className="mt-1 text-[10px] uppercase tracking-[0.06em] text-[#6B6A66]">
                           {dateParts.month}
                         </span>
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <span className="inline-block rounded-full bg-[#FBF3DB] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#956400]">
+                        <span className="inline-block whitespace-nowrap rounded-[4px] bg-[#F5F5F3] px-2 py-0.5 text-[11px] font-medium text-[#5C5C58]">
                           {event.format}
                         </span>
-                        <h3 className="mt-1.5 text-sm font-medium leading-snug text-[#111111]">
-                          {event.title}
+                        <h3 className="mt-1.5 min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium leading-snug text-[#111111]">
+                          <Link
+                            href={`/kegiatan/${event.id}`}
+                            className="transition-colors hover:text-[#1B2A59]"
+                          >
+                            {event.title}
+                          </Link>
                         </h3>
-                        <p className="mt-1 text-xs text-[#787774]">
+                        <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-xs text-[#6B6A66]">
                           {event.location}
                         </p>
 
                         <div className="mt-3 flex items-center justify-between gap-2">
-                          <span className="font-mono text-[11px] text-[#787774]">
+                          <span className="font-mono text-[11px] tabular-nums text-[#6B6A66]">
                             {attendeeCount} berminat
                           </span>
                           <button
@@ -156,7 +161,7 @@ export function HomeSidebar({
                             className={`inline-flex items-center gap-1 rounded-[5px] border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                               attending
                                 ? "border-[#346538]/25 bg-[#EDF3EC] text-[#346538]"
-                                : "border-[#EAEAEA] bg-[#FFFFFF] text-[#111111] hover:bg-[#F7F6F3]"
+                                : "border-[#E6E5E0] bg-[#FFFFFF] text-[#111111] hover:bg-[#F5F5F3]"
                             }`}
                           >
                             {attending ? (
@@ -179,47 +184,52 @@ export function HomeSidebar({
         </section>
       </ScrollReveal>
 
-      {/* 2. Lowongan Pilihan Alumni */}
+      {/* 2. Lowongan Pilihan */}
       <ScrollReveal index={2}>
         <section className="bento-card rounded-[10px] p-6">
-          <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-3.5">
+          <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-3.5">
             <div className="flex items-center gap-2">
-              <BriefcaseIcon className="h-4 w-4 text-[#787774]" />
-              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
-                Lowongan Pilihan Alumni
+              <BriefcaseIcon className="h-4 w-4 text-[#6B6A66]" />
+              <h2 className="text-[13px] font-semibold text-[#111111]">
+                Lowongan pilihan
               </h2>
             </div>
             <Link
               href="/lowongan"
-              className="font-mono text-[11px] text-[#787774] underline decoration-[#EAEAEA] underline-offset-4 hover:text-[#111111] hover:decoration-[#111111]"
+              className="text-xs font-medium text-[#6B6A66] underline decoration-[#E6E5E0] underline-offset-4 hover:text-[#111111] hover:decoration-[#111111]"
             >
               Semua lowongan
             </Link>
           </div>
 
           {jobs.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#787774]">
+            <p className="py-6 text-center text-xs text-[#6B6A66]">
               Belum ada rujukan lowongan yang dibagikan.
             </p>
           ) : (
-            <ul className="mt-4 divide-y divide-[#EAEAEA]">
+            <ul className="mt-4 divide-y divide-[#E6E5E0]">
               {jobs.slice(0, 3).map((job) => (
                 <li key={job.id} className="py-3.5 first:pt-1 last:pb-0">
                   <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h3 className="text-sm font-medium text-[#111111]">
-                        {job.roleTitle}
+                    <div className="min-w-0 flex-1">
+                      <h3 className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-medium text-[#111111]">
+                        <Link
+                          href={`/lowongan/${job.id}`}
+                          className="transition-colors hover:text-[#1B2A59]"
+                        >
+                          {job.roleTitle}
+                        </Link>
                       </h3>
-                      <p className="mt-0.5 text-xs text-[#2F3437]">
+                      <p className="mt-0.5 min-w-0 break-words [overflow-wrap:anywhere] text-xs text-[#2F3437]">
                         {job.company} &middot; {job.location}
                       </p>
                     </div>
-                    <span className="shrink-0 rounded-full bg-[#E1F3FE] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#1F6C9F]">
+                    <span className="shrink-0 whitespace-nowrap rounded-[4px] bg-[#F5F5F3] px-2 py-0.5 text-[11px] font-medium text-[#5C5C58]">
                       {job.workMode}
                     </span>
                   </div>
                   {job.referrer ? (
-                    <p className="mt-2 font-mono text-[11px] text-[#787774]">
+                    <p className="mt-2 break-words font-mono text-[11px] text-[#6B6A66]">
                       Dirujuk oleh {job.referrer.fullName} (SI &apos;
                       {String(job.referrer.cohortYear).slice(-2)})
                     </p>
@@ -231,26 +241,26 @@ export function HomeSidebar({
         </section>
       </ScrollReveal>
 
-      {/* 3. Sorotan Alumni & Mahasiswa */}
+      {/* 3. Sorotan Alumni */}
       <ScrollReveal index={3}>
         <section className="bento-card rounded-[10px] p-6">
-          <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-3.5">
+          <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-3.5">
             <div className="flex items-center gap-2">
-              <UsersIcon className="h-4 w-4 text-[#787774]" />
-              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
-                Sorotan Alumni &amp; Mahasiswa
+              <UsersIcon className="h-4 w-4 text-[#6B6A66]" />
+              <h2 className="text-[13px] font-semibold text-[#111111]">
+                Sorotan alumni
               </h2>
             </div>
             <Link
               href="/direktori"
-              className="font-mono text-[11px] text-[#787774] underline decoration-[#EAEAEA] underline-offset-4 hover:text-[#111111] hover:decoration-[#111111]"
+              className="text-xs font-medium text-[#6B6A66] underline decoration-[#E6E5E0] underline-offset-4 hover:text-[#111111] hover:decoration-[#111111]"
             >
               Direktori
             </Link>
           </div>
 
           {directoryHighlights.length === 0 ? (
-            <p className="py-6 text-center text-xs text-[#787774]">
+            <p className="py-6 text-center text-xs text-[#6B6A66]">
               Belum ada data anggota yang ditampilkan.
             </p>
           ) : (
@@ -261,7 +271,7 @@ export function HomeSidebar({
                 return (
                   <li
                     key={person.id}
-                    className="rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-3.5"
+                    className="rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-3.5"
                   >
                     <div className="flex items-center gap-3">
                       <span
@@ -274,16 +284,16 @@ export function HomeSidebar({
                           <p className="truncate text-xs font-semibold text-[#111111]">
                             {person.fullName}
                           </p>
-                          <span className="font-mono text-[10px] text-[#787774]">
+                          <span className="font-mono text-[10px] text-[#6B6A66]">
                             &apos;{String(person.cohortYear).slice(-2)}
                           </span>
                         </div>
-                        <p className="truncate text-[11px] text-[#787774]">
+                        <p className="truncate text-[11px] text-[#6B6A66]">
                           {getAuthorHeadline(person)}
                         </p>
                       </div>
                     </div>
-                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-[#2F3437]">
+                    <p className="mt-2.5 line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere] text-xs leading-relaxed text-[#2F3437]">
                       {person.bio ||
                         `${getAcademicStatusLabel(person.academicStatus)} ${person.studyProgram}${person.concentration ? ` — ${person.concentration}` : ""}`}
                     </p>
