@@ -97,6 +97,110 @@ export type AnnouncementCategory =
   | "Kemahasiswaan"
   | "Umum";
 
+export type SocialLinkPlatform =
+  | "LINKEDIN"
+  | "INSTAGRAM"
+  | "WEBSITE"
+  | "GITHUB"
+  | "PORTFOLIO"
+  | "X"
+  | "YOUTUBE"
+  | "CERTIFICATE"
+  | "OTHER";
+
+export interface SocialLink {
+  id: string;
+  platform: SocialLinkPlatform;
+  label: string;
+  url: string;
+  displayOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UserCertificate {
+  id: string;
+  name: string;
+  issuer: string;
+  issueDate?: string | null;
+  expiryDate?: string | null;
+  credentialId?: string | null;
+  credentialUrl?: string | null;
+  description?: string | null;
+  displayOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UserExperience {
+  id: string;
+  title: string;
+  company: string;
+  employmentType?: string | null;
+  location?: string | null;
+  startDate: string;
+  endDate?: string | null;
+  isCurrent: boolean;
+  description?: string | null;
+  displayOrder: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface UserSkill {
+  id: string;
+  name: string;
+  createdAt?: string;
+}
+
+export interface DirectoryCount {
+  socialLinks?: number;
+  certificates?: number;
+  experiences?: number;
+  skills?: number;
+}
+
+export interface PublicUserStats {
+  threadCount: number;
+  jobCount: number;
+  eventCount: number;
+}
+
+export interface PublicUserProfile {
+  id: string;
+  nim: string;
+  fullName: string;
+  cohortYear: number;
+  graduationYear?: number | null;
+  university: string;
+  faculty: string;
+  studyProgram: string;
+  concentration?: string | null;
+  academicStatus: AcademicStatus;
+  role: UserRole;
+  roleTitle?: string | null;
+  company?: string | null;
+  headline?: string | null;
+  bio?: string | null;
+  linkedinUrl?: string | null;
+  city?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  isVerified: boolean;
+  verificationStatus: VerificationStatus;
+  isVisibleInDirectory?: boolean;
+  createdAt?: string;
+  isSelf?: boolean;
+  socialLinks: SocialLink[];
+  certificates: UserCertificate[];
+  experiences: UserExperience[];
+  skills: UserSkill[];
+  stats: PublicUserStats;
+  recentThreads: Thread[];
+  recentJobs: JobPosting[];
+  recentEvents: Event[];
+}
+
 export interface AlumniUser {
   id: string;
   nim: string;
@@ -119,6 +223,7 @@ export interface AlumniUser {
   suspendedAt?: string | null;
   roleTitle?: string | null;
   company?: string | null;
+  headline?: string | null;
   bio?: string | null;
   phone?: string | null;
   linkedinUrl?: string | null;
@@ -136,6 +241,8 @@ export interface AlumniUser {
   failedLoginAttempts?: number;
   lockedUntil?: string | null;
   isActive: boolean;
+  socialLinks?: SocialLink[];
+  _count?: DirectoryCount;
   createdAt?: string;
   updatedAt?: string;
 }
