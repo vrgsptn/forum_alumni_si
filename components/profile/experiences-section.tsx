@@ -580,7 +580,7 @@ export function ExperiencesSection({
               <li key={exp.id} className="relative">
                 {/* Timeline dot */}
                 <span
-                  className={`absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-[#FFFFFF] ${
+                  className={`absolute -left-[25px] top-1.5 h-2.5 w-2.5 rounded-full border-2 border-[var(--surface)] ${
                     exp.isCurrent ? "bg-[#111111]" : "bg-[#9CA3AF]"
                   }`}
                 />

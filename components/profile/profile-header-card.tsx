@@ -94,8 +94,8 @@ export function ProfileHeaderCard({ profile }: ProfileHeaderCardProps) {
       <div className="px-6 pb-6 sm:px-8 sm:pb-7">
         {/* Avatar overlapping header band + Actions */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="-mt-12 flex items-end gap-4 sm:-mt-14">
-            <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[14px] border-[4px] border-[#FFFFFF] bg-[#1B2A59] font-mono text-2xl font-semibold text-[#FFFFFF] sm:h-28 sm:w-28 sm:text-[28px]">
+          <div className="relative z-10 -mt-12 flex items-end gap-4 sm:-mt-14">
+            <span className="flex h-24 w-24 shrink-0 items-center justify-center rounded-[14px] border-[4px] border-[var(--surface)] bg-[#1B2A59] font-mono text-2xl font-semibold text-[#FFFFFF] sm:h-28 sm:w-28 sm:text-[28px]">
               {getInitials(profile.fullName)}
             </span>
           </div>
