@@ -39,6 +39,8 @@ export type ReportTargetType =
 
 export type ReportStatus = "OPEN" | "INVESTIGATING" | "RESOLVED" | "DISMISSED";
 
+export type CommentTargetType = "JOB" | "EVENT" | "ANNOUNCEMENT";
+
 export type PermissionEffect = "GRANT" | "REVOKE";
 
 export interface UserPermissionOverride {
@@ -162,14 +164,40 @@ export interface Category {
   sortOrder: number;
 }
 
+export interface CommentItem {
+  id: string;
+  targetType?: CommentTargetType | "THREAD";
+  targetId?: string;
+  threadId?: string;
+  authorId: string;
+  parentId: string | null;
+  content: string;
+  isPinned: boolean;
+  likeCount: number;
+  isLiked: boolean;
+  replyCount: number;
+  isEdited?: boolean;
+  createdAt: string;
+  updatedAt: string;
+  author: AuthorSummary;
+  replies?: CommentItem[];
+}
+
 export interface ThreadReply {
   id: string;
   threadId: string;
   authorId: string;
+  parentId?: string | null;
   content: string;
+  isPinned?: boolean;
+  likeCount?: number;
+  isLiked?: boolean;
+  replyCount?: number;
+  isEdited?: boolean;
   createdAt: string;
   updatedAt: string;
   author: AuthorSummary;
+  replies?: CommentItem[];
 }
 
 export interface Thread {
@@ -179,6 +207,9 @@ export interface Thread {
   title: string;
   body: string;
   isPinned: boolean;
+  moderationStatus?: ModerationStatus;
+  moderationNote?: string | null;
+  moderatedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   author: AuthorSummary;
@@ -203,6 +234,10 @@ export interface Event {
   format: EventFormat | string;
   location: string;
   eventDate: string;
+  moderationStatus?: ModerationStatus;
+  moderationNote?: string | null;
+  moderatedAt?: string | null;
+  commentCount?: number;
   createdAt: string;
   updatedAt: string;
   creator?: AuthorSummary;
@@ -227,6 +262,7 @@ export interface JobPosting {
   moderationNote?: string | null;
   moderatedById?: string | null;
   moderatedAt?: string | null;
+  commentCount?: number;
   createdAt: string;
   updatedAt: string;
   referrer?: AuthorSummary;
@@ -240,6 +276,7 @@ export interface Announcement {
   body: string;
   isPinned: boolean;
   publishedAt: string;
+  commentCount?: number;
   createdAt: string;
   updatedAt: string;
   author?: AuthorSummary;
@@ -360,6 +397,8 @@ export interface AdminOverviewPendingCounts {
   changeRequests: number;
   openReports: number;
   pendingJobs: number;
+  pendingThreads?: number;
+  pendingEvents?: number;
 }
 
 export interface AdminOverviewData {

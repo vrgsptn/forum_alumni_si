@@ -39,31 +39,32 @@ export function getRoleMeta(role?: UserRole | string | null): {
       return {
         label: "Super Admin",
         shortLabel: "Super Admin",
-        badgeClass: "bg-[#E1F3FE] text-[#1F6C9F]",
+        badgeClass:
+          "border border-[#1B2A59]/20 bg-[#1B2A59]/[0.06] text-[#1B2A59]",
       };
     case "ADMIN_VERIFIKATOR":
       return {
         label: "Admin Verifikator",
         shortLabel: "Verifikator",
-        badgeClass: "bg-[#EDF3EC] text-[#346538]",
+        badgeClass: "border border-[#E6E5E0] bg-[#F5F5F3] text-[#111111]",
       };
     case "ADMIN_OPERATOR":
       return {
         label: "Admin Operator",
         shortLabel: "Operator",
-        badgeClass: "bg-[#FBF3DB] text-[#956400]",
+        badgeClass: "border border-[#E6E5E0] bg-[#F5F5F3] text-[#111111]",
       };
     case "ADMIN_VIEWER":
       return {
         label: "Admin Viewer",
         shortLabel: "Viewer",
-        badgeClass: "bg-[#F7F6F3] text-[#2F3437]",
+        badgeClass: "border border-[#E6E5E0] bg-[#FBFBFA] text-[#5C5C58]",
       };
     default:
       return {
         label: "Anggota Alumni",
         shortLabel: "Alumni",
-        badgeClass: "bg-[#F7F6F3] text-[#787774]",
+        badgeClass: "border border-[#E6E5E0] bg-[#FBFBFA] text-[#5C5C58]",
       };
   }
 }
@@ -149,12 +150,14 @@ export function getVerificationMeta(
   label: string;
   badgeClass: string;
   borderClass: string;
+  dotClass: string;
 } {
   if (status === "APPROVED" || (isVerified && !status)) {
     return {
       label: "Disetujui",
       badgeClass: "bg-[#EDF3EC] text-[#346538]",
       borderClass: "border-[#346538]/25",
+      dotClass: "bg-[#16A34A]",
     };
   }
   if (status === "UNDER_REVIEW") {
@@ -162,6 +165,7 @@ export function getVerificationMeta(
       label: "Sedang Ditinjau",
       badgeClass: "bg-[#E1F3FE] text-[#1F6C9F]",
       borderClass: "border-[#1F6C9F]/25",
+      dotClass: "bg-[#2563EB]",
     };
   }
   if (status === "NEEDS_REVISION") {
@@ -169,6 +173,7 @@ export function getVerificationMeta(
       label: "Perlu Perbaikan",
       badgeClass: "bg-[#FBF3DB] text-[#956400]",
       borderClass: "border-[#956400]/25",
+      dotClass: "bg-[#D97706]",
     };
   }
   if (status === "REJECTED") {
@@ -176,6 +181,7 @@ export function getVerificationMeta(
       label: "Ditolak",
       badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]",
       borderClass: "border-[#9F2F2D]/25",
+      dotClass: "bg-[#DC2626]",
     };
   }
   if (status === "PENDING") {
@@ -183,6 +189,7 @@ export function getVerificationMeta(
       label: "Menunggu Verifikasi",
       badgeClass: "bg-[#FBF3DB] text-[#956400]",
       borderClass: "border-[#956400]/25",
+      dotClass: "bg-[#D97706]",
     };
   }
   return {
@@ -190,7 +197,8 @@ export function getVerificationMeta(
     badgeClass: isVerified
       ? "bg-[#EDF3EC] text-[#346538]"
       : "bg-[#F7F6F3] text-[#787774]",
-    borderClass: isVerified ? "border-[#346538]/25" : "border-[#EAEAEA]",
+    borderClass: isVerified ? "border-[#346538]/25" : "border-[#E6E5E0]",
+    dotClass: isVerified ? "bg-[#16A34A]" : "bg-[#9CA3AF]",
   };
 }
 
@@ -200,23 +208,27 @@ export function getAccountStatusMeta(
 ): {
   label: string;
   badgeClass: string;
+  dotClass: string;
 } {
   const resolved = status ?? (isActive === false ? "INACTIVE" : "ACTIVE");
   if (resolved === "SUSPENDED") {
     return {
       label: "Ditangguhkan",
       badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]",
+      dotClass: "bg-[#DC2626]",
     };
   }
   if (resolved === "INACTIVE") {
     return {
       label: "Nonaktif",
       badgeClass: "bg-[#F7F6F3] text-[#787774]",
+      dotClass: "bg-[#9CA3AF]",
     };
   }
   return {
     label: "Aktif",
     badgeClass: "bg-[#EDF3EC] text-[#346538]",
+    dotClass: "bg-[#16A34A]",
   };
 }
 
@@ -240,19 +252,33 @@ export function getChangeRequestStatusMeta(
 ): {
   label: string;
   badgeClass: string;
+  dotClass: string;
 } {
   switch (status) {
     case "APPROVED":
-      return { label: "Disetujui", badgeClass: "bg-[#EDF3EC] text-[#346538]" };
+      return {
+        label: "Disetujui",
+        badgeClass: "bg-[#EDF3EC] text-[#346538]",
+        dotClass: "bg-[#16A34A]",
+      };
     case "UNDER_REVIEW":
       return {
         label: "Sedang Ditinjau",
         badgeClass: "bg-[#E1F3FE] text-[#1F6C9F]",
+        dotClass: "bg-[#2563EB]",
       };
     case "REJECTED":
-      return { label: "Ditolak", badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]" };
+      return {
+        label: "Ditolak",
+        badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]",
+        dotClass: "bg-[#DC2626]",
+      };
     default:
-      return { label: "Menunggu", badgeClass: "bg-[#FBF3DB] text-[#956400]" };
+      return {
+        label: "Menunggu",
+        badgeClass: "bg-[#FBF3DB] text-[#956400]",
+        dotClass: "bg-[#D97706]",
+      };
   }
 }
 
@@ -278,22 +304,33 @@ export function getReportTargetLabel(
 export function getReportStatusMeta(status?: ReportStatus | string | null): {
   label: string;
   badgeClass: string;
+  dotClass: string;
 } {
   switch (status) {
     case "INVESTIGATING":
       return {
         label: "Investigasi",
         badgeClass: "bg-[#E1F3FE] text-[#1F6C9F]",
+        dotClass: "bg-[#2563EB]",
       };
     case "RESOLVED":
       return {
         label: "Diselesaikan",
         badgeClass: "bg-[#EDF3EC] text-[#346538]",
+        dotClass: "bg-[#16A34A]",
       };
     case "DISMISSED":
-      return { label: "Ditutup", badgeClass: "bg-[#F7F6F3] text-[#787774]" };
+      return {
+        label: "Ditutup",
+        badgeClass: "bg-[#F7F6F3] text-[#787774]",
+        dotClass: "bg-[#9CA3AF]",
+      };
     default:
-      return { label: "Terbuka", badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]" };
+      return {
+        label: "Terbuka",
+        badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]",
+        dotClass: "bg-[#DC2626]",
+      };
   }
 }
 
@@ -302,21 +339,32 @@ export function getModerationStatusMeta(
 ): {
   label: string;
   badgeClass: string;
+  dotClass: string;
 } {
   switch (status) {
     case "APPROVED":
-      return { label: "Disetujui", badgeClass: "bg-[#EDF3EC] text-[#346538]" };
+      return {
+        label: "Disetujui",
+        badgeClass: "bg-[#EDF3EC] text-[#346538]",
+        dotClass: "bg-[#16A34A]",
+      };
     case "REJECTED":
-      return { label: "Ditolak", badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]" };
+      return {
+        label: "Ditolak",
+        badgeClass: "bg-[#FDEBEC] text-[#9F2F2D]",
+        dotClass: "bg-[#DC2626]",
+      };
     case "ARCHIVED":
       return {
         label: "Diarsipkan",
         badgeClass: "bg-[#F7F6F3] text-[#787774]",
+        dotClass: "bg-[#9CA3AF]",
       };
     default:
       return {
         label: "Menunggu Moderasi",
         badgeClass: "bg-[#FBF3DB] text-[#956400]",
+        dotClass: "bg-[#D97706]",
       };
   }
 }
