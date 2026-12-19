@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/toast-provider";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { AlumniUser } from "@/types/forum";
@@ -32,6 +33,7 @@ const NIM_PATTERN = /^\d{8,14}$/;
 export function LoginForm() {
   const router = useRouter();
   const { setUser } = useAuth();
+  const toast = useToast();
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
@@ -101,6 +103,12 @@ export function LoginForm() {
             ? loggedInUser.permissions.includes("community.access")
             : true));
 
+      toast.success(
+        "Berhasil masuk",
+        canEnterCommunity
+          ? `Selamat datang kembali, ${loggedInUser.fullName}.`
+          : "Mengarahkan ke halaman profil & status verifikasi Anda.",
+      );
       router.replace(canEnterCommunity ? "/" : "/profil");
     } catch (error) {
       if (error instanceof ApiError) {
@@ -115,14 +123,16 @@ export function LoginForm() {
                 ? identifier.trim()
                 : "";
 
+          const msg =
+            error.message ||
+            "Akun Anda belum mengonfirmasi alamat email kampus. Verifikasikan email Anda melalui kode OTP atau tautan verifikasi untuk melanjutkan.";
           setStatusMessage({
             variant: "info",
             title: "Email belum diverifikasi",
-            message:
-              error.message ||
-              "Akun Anda belum mengonfirmasi alamat email kampus. Verifikasikan email Anda melalui kode OTP atau tautan verifikasi untuk melanjutkan.",
+            message: msg,
             verifyEmail: detailsEmail,
           });
+          toast.info("Email belum diverifikasi", msg);
           return;
         }
 
@@ -137,6 +147,7 @@ export function LoginForm() {
             title: "Akses ditangguhkan sementara",
             message: error.message,
           });
+          toast.error("Akses ditangguhkan sementara", error.message);
           return;
         }
 
@@ -145,15 +156,18 @@ export function LoginForm() {
           title: "Gagal masuk ke akun",
           message: error.message,
         });
+        toast.error("Gagal masuk ke akun", error.message);
         return;
       }
 
+      const fallbackMsg =
+        "Tidak dapat terhubung ke server autentikasi. Periksa koneksi Anda lalu coba kembali.";
       setStatusMessage({
         variant: "error",
         title: "Koneksi terganggu",
-        message:
-          "Tidak dapat terhubung ke server autentikasi. Periksa koneksi Anda lalu coba kembali.",
+        message: fallbackMsg,
       });
+      toast.error("Koneksi terganggu", fallbackMsg);
     } finally {
       setIsLoading(false);
     }
@@ -182,20 +196,23 @@ export function LoginForm() {
           body: JSON.stringify({ email: trimmedEmail }),
         },
       );
-      setResetSent(true);
-      setResetMessage(
+      const msg =
         response?.message ||
-          `Jika email ${trimmedEmail} terdaftar, tautan pengaturan ulang kata sandi telah dikirimkan ke kotak masuk Anda.`,
-      );
+        `Jika email ${trimmedEmail} terdaftar, tautan pengaturan ulang kata sandi telah dikirimkan ke kotak masuk Anda.`;
+      setResetSent(true);
+      setResetMessage(msg);
+      toast.success("Permintaan pemulihan dikirim", msg);
     } catch (error) {
+      const errMsg =
+        error instanceof ApiError
+          ? error.message
+          : "Terjadi kesalahan saat memproses permintaan pemulihan kata sandi.";
       setStatusMessage({
         variant: "error",
         title: "Gagal mengirim tautan pemulihan",
-        message:
-          error instanceof ApiError
-            ? error.message
-            : "Terjadi kesalahan saat memproses permintaan pemulihan kata sandi.",
+        message: errMsg,
       });
+      toast.error("Gagal mengirim tautan pemulihan", errMsg);
     } finally {
       setResetLoading(false);
     }

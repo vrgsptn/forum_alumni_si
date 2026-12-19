@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useToast } from "@/components/ui/toast-provider";
 import { ApiError, apiFetch } from "@/lib/api";
 import type { AlumniUser, VerificationStatus } from "@/types/forum";
 import {
@@ -22,6 +23,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function VerifyEmailForm() {
   const searchParams = useSearchParams();
+  const toast = useToast();
   const tokenParam = searchParams.get("token")?.trim() ?? "";
   const emailParam = searchParams.get("email")?.trim() ?? "";
 
@@ -52,18 +54,27 @@ export function VerifyEmailForm() {
       .then((res) => {
         setVerifiedResult(res);
         setErrorMessage(null);
+        const approved =
+          res.verificationStatus === "APPROVED" || res.user?.isVerified;
+        toast.success(
+          "Email berhasil diverifikasi",
+          approved
+            ? "Akun Anda langsung disetujui melalui pangkalan data akademik."
+            : "Silakan masuk untuk memantau status verifikasi di halaman Profil.",
+        );
       })
       .catch((error) => {
-        setErrorMessage(
+        const errMsg =
           error instanceof ApiError
             ? error.message
-            : "Tautan verifikasi tidak valid atau sudah kedaluwarsa. Gunakan kode OTP 6 digit di bawah ini.",
-        );
+            : "Tautan verifikasi tidak valid atau sudah kedaluwarsa. Gunakan kode OTP 6 digit di bawah ini.";
+        setErrorMessage(errMsg);
+        toast.error("Verifikasi tautan gagal", errMsg);
       })
       .finally(() => {
         setIsAutoVerifying(false);
       });
-  }, [tokenParam]);
+  }, [tokenParam, toast]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -101,12 +112,21 @@ export function VerifyEmailForm() {
         }),
       });
       setVerifiedResult(res);
+      const approved =
+        res.verificationStatus === "APPROVED" || res.user?.isVerified;
+      toast.success(
+        "Email berhasil diverifikasi",
+        approved
+          ? "Identitas akademik terverifikasi penuh."
+          : "Akun aktif. Menunggu persetujuan administrator.",
+      );
     } catch (error) {
-      setErrorMessage(
+      const errMsg =
         error instanceof ApiError
           ? error.message
-          : "Gagal memverifikasi kode OTP. Periksa kembali kode Anda.",
-      );
+          : "Gagal memverifikasi kode OTP. Periksa kembali kode Anda.";
+      setErrorMessage(errMsg);
+      toast.error("Verifikasi OTP gagal", errMsg);
     } finally {
       setIsLoading(false);
     }
@@ -131,15 +151,16 @@ export function VerifyEmailForm() {
         body: JSON.stringify({ email: trimmedEmail }),
       });
       setCooldown(60);
-      setInfoMessage(
-        `Kode OTP baru telah dikirim ke ${trimmedEmail}. Periksa kotak masuk atau log dev-outbox Anda.`,
-      );
+      const msg = `Kode OTP baru telah dikirim ke ${trimmedEmail}. Periksa kotak masuk atau log dev-outbox Anda.`;
+      setInfoMessage(msg);
+      toast.info("Kode OTP dikirim ulang", `Periksa kotak masuk ${trimmedEmail}.`);
     } catch (error) {
-      setErrorMessage(
+      const errMsg =
         error instanceof ApiError
           ? error.message
-          : "Gagal mengirim ulang kode verifikasi.",
-      );
+          : "Gagal mengirim ulang kode verifikasi.";
+      setErrorMessage(errMsg);
+      toast.error("Gagal mengirim ulang OTP", errMsg);
     } finally {
       setResendLoading(false);
     }

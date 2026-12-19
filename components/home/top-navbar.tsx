@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { getInitials } from "@/lib/auth-session";
@@ -99,6 +100,7 @@ export function TopNavbar({
 }: TopNavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
+  const toast = useToast();
   const {
     user: authUser,
     isAdmin: authIsAdmin,
@@ -252,16 +254,23 @@ export function TopNavbar({
   async function handleMarkAllRead() {
     if (onMarkAllRead) {
       onMarkAllRead();
+      toast.success("Notifikasi ditandai terbaca");
       return;
     }
 
+    const previous = apiNotifications;
     setApiNotifications((prev) =>
       prev.map((item) => ({ ...item, isRead: true })),
     );
     try {
       await apiFetch("/api/notifications/read-all", { method: "PATCH" });
+      toast.success("Notifikasi ditandai terbaca");
     } catch {
-      // Keep UI responsive; next reload will sync server state
+      setApiNotifications(previous);
+      toast.error(
+        "Gagal memperbarui notifikasi",
+        "Silakan coba beberapa saat lagi.",
+      );
     }
   }
 
@@ -269,6 +278,7 @@ export function TopNavbar({
     setIsLoggingOut(true);
     setProfileOpen(false);
     await logout();
+    toast.info("Anda telah keluar", "Sesi akun berhasil diakhiri.");
     router.replace("/login");
     router.refresh();
   }

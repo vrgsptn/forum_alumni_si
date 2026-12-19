@@ -3,6 +3,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useToast } from "@/components/ui/toast-provider";
 import { ApiError, apiFetch } from "@/lib/api";
 import type { AcademicStatus, AlumniUser } from "@/types/forum";
 import {
@@ -137,6 +138,7 @@ function formatFileSize(bytes: number): string {
 
 export function RegisterForm() {
   const router = useRouter();
+  const toast = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [form, setForm] = useState<RegisterFormState>({
@@ -314,15 +316,18 @@ export function RegisterForm() {
       });
 
       const encodedEmail = encodeURIComponent(form.email.trim().toLowerCase());
+      toast.success(
+        "Pendaftaran berhasil",
+        "Kode verifikasi 6 digit telah dikirimkan ke email Anda.",
+      );
       router.push(`/verify-email?email=${encodedEmail}`);
     } catch (error) {
-      if (error instanceof ApiError) {
-        setSubmitError(error.message);
-      } else {
-        setSubmitError(
-          "Tidak dapat memproses pendaftaran. Periksa koneksi Anda lalu coba kembali.",
-        );
-      }
+      const errMsg =
+        error instanceof ApiError
+          ? error.message
+          : "Tidak dapat memproses pendaftaran. Periksa koneksi Anda lalu coba kembali.";
+      setSubmitError(errMsg);
+      toast.error("Pendaftaran gagal", errMsg);
     } finally {
       setIsLoading(false);
     }

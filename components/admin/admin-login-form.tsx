@@ -13,6 +13,7 @@ import {
   SubmitButton,
   TextField,
 } from "@/components/auth/form-controls";
+import { useToast } from "@/components/ui/toast-provider";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import type { AlumniUser } from "@/types/forum";
@@ -23,6 +24,7 @@ const NIM_PATTERN = /^\d{8,14}$/;
 export function AdminLoginForm() {
   const router = useRouter();
   const { refreshUser, setUser } = useAuth();
+  const toast = useToast();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -81,15 +83,21 @@ export function AdminLoginForm() {
 
       setUser(response.user);
       await refreshUser();
+      toast.success(
+        "Masuk ke Console Admin",
+        `Selamat datang, ${response.user.fullName}.`,
+      );
       router.replace("/admin");
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 403 && error.code === "ADMIN_REQUIRED") {
+          const msg =
+            "Akun ini bukan akun administrator. Silakan masuk melalui portal anggota alumni.";
           setStatusError({
             title: "Akses administrator ditolak",
-            message:
-              "Akun ini bukan akun administrator. Silakan masuk melalui portal anggota alumni.",
+            message: msg,
           });
+          toast.error("Akses administrator ditolak", msg);
           return;
         }
 
@@ -101,6 +109,7 @@ export function AdminLoginForm() {
             title: "Akun tidak aktif",
             message: error.message,
           });
+          toast.error("Akun tidak aktif", error.message);
           return;
         }
 
@@ -108,14 +117,17 @@ export function AdminLoginForm() {
           title: "Gagal masuk ke Console Admin",
           message: error.message,
         });
+        toast.error("Gagal masuk ke Console Admin", error.message);
         return;
       }
 
+      const fallbackMsg =
+        "Tidak dapat terhubung ke server autentikasi. Periksa koneksi Anda lalu coba kembali.";
       setStatusError({
         title: "Koneksi terganggu",
-        message:
-          "Tidak dapat terhubung ke server autentikasi. Periksa koneksi Anda lalu coba kembali.",
+        message: fallbackMsg,
       });
+      toast.error("Koneksi terganggu", fallbackMsg);
     } finally {
       setIsLoading(false);
     }

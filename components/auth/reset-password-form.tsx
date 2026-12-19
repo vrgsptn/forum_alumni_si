@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useToast } from "@/components/ui/toast-provider";
 import { ApiError, apiFetch } from "@/lib/api";
 import { ArrowRightIcon } from "./auth-icons";
 import { FormAlert, PasswordField, SubmitButton } from "./form-controls";
@@ -38,6 +39,7 @@ function getPasswordStrength(password: string): {
 
 export function ResetPasswordForm() {
   const searchParams = useSearchParams();
+  const toast = useToast();
   const token = searchParams.get("token")?.trim() ?? "";
 
   const [password, setPassword] = useState("");
@@ -103,12 +105,17 @@ export function ResetPasswordForm() {
         }),
       });
       setIsSuccess(true);
+      toast.success(
+        "Kata sandi diperbarui",
+        "Silakan masuk kembali menggunakan kata sandi baru Anda.",
+      );
     } catch (error) {
-      setSubmitError(
+      const errMsg =
         error instanceof ApiError
           ? error.message
-          : "Gagal mengatur ulang kata sandi. Tautan mungkin sudah kedaluwarsa.",
-      );
+          : "Gagal mengatur ulang kata sandi. Tautan mungkin sudah kedaluwarsa.";
+      setSubmitError(errMsg);
+      toast.error("Pengaturan ulang gagal", errMsg);
     } finally {
       setIsLoading(false);
     }
