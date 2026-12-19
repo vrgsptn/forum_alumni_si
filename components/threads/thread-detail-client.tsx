@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { AdminStatusDot } from "@/components/admin/admin-ui";
+import { CommentSection } from "@/components/comments/comment-section";
 import {
   ArrowLeftIcon,
   ArrowUpIcon,
   BookmarkIcon,
-  CommentIcon,
   EditIcon,
   PinIcon,
   RefreshIcon,
@@ -21,14 +22,13 @@ import { useAuth } from "@/lib/auth-context";
 import { getInitials } from "@/lib/auth-session";
 import {
   formatDateTimeId,
-  formatRelativeTime,
   getAuthorHeadline,
   getErrorMessage,
+  getModerationStatusMeta,
   getThreadReplyCount,
   getThreadSupportCount,
-  getVerificationMeta,
 } from "@/lib/formatters";
-import type { Thread, ThreadReply } from "@/types/forum";
+import type { Thread } from "@/types/forum";
 
 export function ThreadDetailClient() {
   const params = useParams<{ id: string }>();
@@ -38,7 +38,6 @@ export function ThreadDetailClient() {
   const toast = useToast();
 
   const [thread, setThread] = useState<Thread | null>(null);
-  const [replies, setReplies] = useState<ThreadReply[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -50,11 +49,6 @@ export function ThreadDetailClient() {
   const [isDeletingThread, setIsDeletingThread] = useState(false);
   const [confirmDeleteThread, setConfirmDeleteThread] = useState(false);
 
-  const [replyContent, setReplyContent] = useState("");
-  const [replyError, setReplyError] = useState<string | null>(null);
-  const [isSubmittingReply, setIsSubmittingReply] = useState(false);
-  const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null);
-
   const [isPinningThread, setIsPinningThread] = useState(false);
 
   const [reloadTick, setReloadTick] = useState(0);
@@ -63,9 +57,7 @@ export function ThreadDetailClient() {
     if (!threadId || !canAccessCommunity) return;
     let cancelled = false;
 
-    apiFetch<Thread | { thread: Thread; replies?: ThreadReply[] }>(
-      `/api/threads/${threadId}`,
-    )
+    apiFetch<Thread | { thread: Thread }>(`/api/threads/${threadId}`)
       .then((response) => {
         if (cancelled) return;
         const resolvedThread =
@@ -73,18 +65,7 @@ export function ThreadDetailClient() {
             ? response.thread
             : (response as Thread);
 
-        const resolvedReplies =
-          response &&
-          typeof response === "object" &&
-          "replies" in response &&
-          Array.isArray(response.replies)
-            ? response.replies
-            : Array.isArray(resolvedThread.replies)
-              ? resolvedThread.replies
-              : [];
-
         setThread(resolvedThread);
-        setReplies(resolvedReplies);
         setEditTitle(resolvedThread.title);
         setEditBody(resolvedThread.body);
         setError(null);
@@ -113,8 +94,6 @@ export function ThreadDetailClient() {
   }, []);
 
   const canManageContent = hasPermission("content.manage");
-  const canCreateReply =
-    hasPermission("threads.create") || canManageContent;
   const canModifyThread = Boolean(
     user && thread && (user.id === thread.authorId || canManageContent),
   );
@@ -324,68 +303,16 @@ export function ThreadDetailClient() {
     }
   }
 
-  async function handleSubmitReply(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!thread) return;
-    if (replyContent.trim().length < 2) {
-      setReplyError("Balasan tidak boleh kosong.");
-      return;
-    }
-
-    setIsSubmittingReply(true);
-    setReplyError(null);
-    try {
-      const res = await apiFetch<ThreadReply | { reply: ThreadReply }>(
-        `/api/threads/${thread.id}/replies`,
-        {
-          method: "POST",
-          body: JSON.stringify({ content: replyContent.trim() }),
-        },
-      );
-      const createdReply =
-        res && typeof res === "object" && "reply" in res
-          ? res.reply
-          : (res as ThreadReply);
-
-      setReplies((prev) => [...prev, createdReply]);
-      setThread((prev) =>
-        prev
-          ? { ...prev, replyCount: getThreadReplyCount(prev) + 1 }
-          : null,
-      );
-      setReplyContent("");
-      toast.success("Balasan terkirim", "Tanggapan Anda telah ditambahkan.");
-    } catch (err) {
-      const message = getErrorMessage(err, "Gagal mengirim balasan.");
-      setReplyError(message);
-      toast.error("Gagal mengirim balasan", message);
-    } finally {
-      setIsSubmittingReply(false);
-    }
-  }
-
-  async function handleDeleteReply(replyId: string) {
-    if (!thread) return;
-    setDeletingReplyId(replyId);
-    try {
-      await apiFetch(`/api/threads/${thread.id}/replies/${replyId}`, {
-        method: "DELETE",
-      });
-      setReplies((prev) => prev.filter((item) => item.id !== replyId));
-      setThread((prev) =>
-        prev
-          ? { ...prev, replyCount: Math.max(0, getThreadReplyCount(prev) - 1) }
-          : null,
-      );
-      toast.success("Balasan dihapus", "Tanggapan telah dihapus dari utas.");
-    } catch (err) {
-      const message = getErrorMessage(err, "Gagal menghapus balasan.");
-      setReplyError(message);
-      toast.error("Gagal menghapus balasan", message);
-    } finally {
-      setDeletingReplyId(null);
-    }
-  }
+  const moderationMeta =
+    thread?.moderationStatus && thread.moderationStatus !== "APPROVED"
+      ? getModerationStatusMeta(thread.moderationStatus)
+      : null;
+  const moderationAccent =
+    thread?.moderationStatus === "REJECTED"
+      ? "border-l-[#DC2626]"
+      : thread?.moderationStatus === "ARCHIVED"
+        ? "border-l-[#9CA3AF]"
+        : "border-l-[#D97706]";
 
   return (
     <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
@@ -404,37 +331,37 @@ export function ThreadDetailClient() {
 
         {isLoading ? (
           <div className="space-y-6">
-            <div className="animate-pulse rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] p-8">
-              <div className="h-5 w-28 rounded-full bg-[#F7F6F3]" />
-              <div className="mt-4 h-9 w-3/4 rounded bg-[#F7F6F3]" />
+            <div className="animate-pulse rounded-[12px] border border-[#E6E5E0] bg-[#FFFFFF] p-8">
+              <div className="h-5 w-28 rounded-[5px] bg-[#F5F5F3]" />
+              <div className="mt-4 h-9 w-3/4 rounded bg-[#F5F5F3]" />
               <div className="mt-6 space-y-2.5">
-                <div className="h-4 w-full rounded bg-[#F7F6F3]" />
-                <div className="h-4 w-full rounded bg-[#F7F6F3]" />
-                <div className="h-4 w-2/3 rounded bg-[#F7F6F3]" />
+                <div className="h-4 w-full rounded bg-[#F5F5F3]" />
+                <div className="h-4 w-full rounded bg-[#F5F5F3]" />
+                <div className="h-4 w-2/3 rounded bg-[#F5F5F3]" />
               </div>
             </div>
-            <div className="h-40 animate-pulse rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]" />
+            <div className="h-40 animate-pulse rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]" />
           </div>
         ) : error || !thread ? (
           <div className="bento-card rounded-[12px] p-10 text-center">
-            <h1 className="font-serif text-2xl font-normal text-[#111111]">
+            <h1 className="font-sans text-[20px] font-semibold tracking-[-0.015em] text-[#111111]">
               Utas tidak tersedia
             </h1>
-            <p className="mt-2 text-sm text-[#787774]">
+            <p className="mt-2 text-sm text-[#6B6A66]">
               {error || "Utas yang Anda cari mungkin telah dihapus."}
             </p>
             <div className="mt-6 flex items-center justify-center gap-3">
               <button
                 type="button"
                 onClick={reloadThread}
-                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
+                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F5F5F3]"
               >
                 <RefreshIcon className="h-3.5 w-3.5" />
                 <span>Muat Ulang</span>
               </button>
               <Link
                 href="/"
-                className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
+                className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
               >
                 Ke Beranda
               </Link>
@@ -442,23 +369,53 @@ export function ThreadDetailClient() {
           </div>
         ) : (
           <div className="space-y-8">
+            {moderationMeta ? (
+              <section
+                aria-label="Status moderasi utas"
+                className={`rounded-[10px] border border-[#E6E5E0] border-l-[3px] ${moderationAccent} bg-[#FFFFFF] p-5`}
+              >
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <AdminStatusDot
+                    label={moderationMeta.label}
+                    dotClass={moderationMeta.dotClass}
+                  />
+                  <span className="text-xs text-[#6B6A66]">
+                    {thread.moderationStatus === "PENDING"
+                      ? "Utas diskusi ini sedang menunggu persetujuan administrator sebelum tayang di beranda."
+                      : thread.moderationStatus === "REJECTED"
+                        ? "Utas diskusi ini ditolak oleh administrator dan tidak ditayangkan ke publik."
+                        : "Utas diskusi ini diarsipkan."}
+                  </span>
+                </div>
+                {thread.moderationNote ? (
+                  <p className="mt-2.5 break-words [overflow-wrap:anywhere] rounded-[6px] border border-[#E6E5E0] bg-[#FBFBFA] px-3 py-2 text-xs text-[#2F3437]">
+                    <span className="font-semibold text-[#111111]">
+                      Catatan Moderator:{" "}
+                    </span>
+                    {thread.moderationNote}
+                  </p>
+                ) : null}
+              </section>
+            ) : null}
+
             {/* Thread Article */}
             <article className="bento-card rounded-[12px] p-6 sm:p-9">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   {thread.category ? (
-                    <span
-                      style={{
-                        backgroundColor: thread.category.pastelBg || "#F7F6F3",
-                        color: thread.category.pastelText || "#2F3437",
-                      }}
-                      className="rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em]"
-                    >
-                      {thread.category.name}
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-medium text-[#5C5C58]">
+                      <span
+                        className="h-1.5 w-1.5 shrink-0 rounded-full"
+                        style={{
+                          backgroundColor:
+                            thread.category.pastelText || "#6B6A66",
+                        }}
+                      />
+                      <span>{thread.category.name}</span>
                     </span>
                   ) : null}
                   {thread.isPinned ? (
-                    <span className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.05em] text-[#787774]">
+                    <span className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[11px] text-[#6B6A66]">
                       <PinIcon className="h-3 w-3" />
                       <span>Disematkan</span>
                     </span>
@@ -466,7 +423,7 @@ export function ThreadDetailClient() {
                 </div>
                 <time
                   dateTime={thread.createdAt}
-                  className="font-mono text-[11px] text-[#787774]"
+                  className="font-mono text-[11px] text-[#6B6A66]"
                 >
                   {formatDateTimeId(thread.createdAt)}
                 </time>
@@ -540,10 +497,10 @@ export function ThreadDetailClient() {
                 </form>
               ) : (
                 <>
-                  <h1 className="mt-4 font-serif text-[28px] font-normal leading-[1.15] tracking-[-0.025em] text-[#111111] sm:text-[34px]">
+                  <h1 className="mt-4 min-w-0 break-words [overflow-wrap:anywhere] font-sans text-[24px] font-semibold leading-[1.22] tracking-[-0.025em] text-[#111111] sm:text-[30px]">
                     {thread.title}
                   </h1>
-                  <div className="mt-5 whitespace-pre-line text-[15px] leading-[1.7] text-[#2F3437]">
+                  <div className="mt-5 whitespace-pre-line break-words [overflow-wrap:anywhere] text-[15px] leading-[1.7] text-[#2F3437]">
                     {thread.body}
                   </div>
                 </>
@@ -559,9 +516,9 @@ export function ThreadDetailClient() {
               ) : null}
 
               {/* Author + Engagement Bar */}
-              <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#EAEAEA] pt-5">
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-[#E6E5E0] pt-5">
                 <div className="flex items-center gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] font-mono text-xs font-medium text-[#111111]">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111]">
                     {getInitials(thread.author?.fullName)}
                   </span>
                   <div>
@@ -570,18 +527,19 @@ export function ThreadDetailClient() {
                         {thread.author?.fullName || "Anggota SI"}
                       </span>
                       {thread.author?.cohortYear ? (
-                        <span className="font-mono text-[11px] text-[#787774]">
+                        <span className="font-mono text-[11px] text-[#6B6A66]">
                           SI &apos;{String(thread.author.cohortYear).slice(-2)}
                         </span>
                       ) : null}
                       {thread.author?.verificationStatus === "APPROVED" ||
                       thread.author?.isVerified ? (
-                        <span className="rounded-full bg-[#EDF3EC] px-2 py-0.5 text-[9px] font-medium uppercase tracking-[0.04em] text-[#346538]">
-                          Terverifikasi
+                        <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-1.5 py-0.5 text-[10px] font-medium text-[#2F3437]">
+                          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#16A34A]" />
+                          <span>Terverifikasi</span>
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 text-xs text-[#787774]">
+                    <p className="mt-0.5 text-xs text-[#6B6A66]">
                       {getAuthorHeadline(thread.author)}
                     </p>
                   </div>
@@ -688,161 +646,20 @@ export function ThreadDetailClient() {
               </div>
             </article>
 
-            {/* Reply Composer */}
-            <section
-              aria-label="Tulis balasan"
-              className="bento-card rounded-[10px] p-6"
-            >
-              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
-                Tambahkan Tanggapan
-              </h2>
-              {!canCreateReply ? (
-                <p className="mt-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] px-4 py-3 text-xs text-[#787774]">
-                  Akses menulis balasan diskusi sedang dibatasi pada akun Anda.
-                </p>
-              ) : (
-                <form
-                  onSubmit={(e) => void handleSubmitReply(e)}
-                  className="mt-3.5 space-y-3"
-                >
-                  {replyError ? (
-                    <div
-                      role="alert"
-                      className="rounded-[8px] border border-[#9F2F2D]/15 bg-[#FDEBEC] px-3.5 py-2.5 text-xs text-[#9F2F2D]"
-                    >
-                      {replyError}
-                    </div>
-                  ) : null}
-                  <label htmlFor="reply-content" className="sr-only">
-                    Tulis balasan Anda
-                  </label>
-                  <textarea
-                    id="reply-content"
-                    rows={3}
-                    value={replyContent}
-                    onChange={(e) => {
-                      setReplyContent(e.target.value);
-                      if (replyError) setReplyError(null);
-                    }}
-                    placeholder="Bagikan pengalaman, saran arsitektur, atau pertanyaan lanjutan..."
-                    className="w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3.5 py-2.5 text-sm leading-relaxed text-[#111111] placeholder:text-[#787774]/70 focus:border-[#111111] focus:outline-none"
-                  />
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[11px] text-[#787774]">
-                      {user
-                        ? `Membalas sebagai ${user.fullName}`
-                        : "Masuk untuk mengirim balasan"}
-                    </span>
-                    <button
-                      type="submit"
-                      disabled={isSubmittingReply}
-                      className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] active:scale-[0.98] disabled:opacity-60"
-                    >
-                      {isSubmittingReply ? "Mengirim..." : "Kirim Balasan"}
-                    </button>
-                  </div>
-                </form>
-              )}
-            </section>
-
-            {/* Replies List */}
-            <section aria-label="Daftar balasan" className="space-y-4">
-              <div className="flex items-center gap-2 border-b border-[#EAEAEA] pb-3">
-                <CommentIcon className="h-4 w-4 text-[#787774]" />
-                <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
-                  Balasan ({replies.length})
-                </h2>
-              </div>
-
-              {replies.length === 0 ? (
-                <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-8 text-center text-xs text-[#787774]">
-                  Belum ada balasan pada utas ini. Jadilah yang pertama memberi
-                  tanggapan.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {replies.map((reply) => {
-                    const canDeleteReply = Boolean(
-                      user &&
-                        (user.id === reply.authorId || canManageContent),
-                    );
-                    const verifiedBadge =
-                      reply.author?.verificationStatus === "APPROVED" ||
-                      reply.author?.isVerified
-                        ? getVerificationMeta("APPROVED", true)
-                        : null;
-
-                    return (
-                      <article
-                        key={reply.id}
-                        className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6"
-                      >
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="flex items-center gap-2.5">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] font-medium text-[#111111]">
-                              {getInitials(reply.author?.fullName)}
-                            </span>
-                            <div>
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-xs font-semibold text-[#111111]">
-                                  {reply.author?.fullName || "Anggota SI"}
-                                </span>
-                                {reply.author?.cohortYear ? (
-                                  <span className="font-mono text-[10px] text-[#787774]">
-                                    SI &apos;
-                                    {String(reply.author.cohortYear).slice(-2)}
-                                  </span>
-                                ) : null}
-                                {verifiedBadge ? (
-                                  <span
-                                    className={`rounded-full px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.04em] ${verifiedBadge.badgeClass}`}
-                                  >
-                                    Terverifikasi
-                                  </span>
-                                ) : null}
-                              </div>
-                              <p className="text-[11px] text-[#787774]">
-                                {getAuthorHeadline(reply.author)}
-                              </p>
-                            </div>
-                          </div>
-
-                          <div className="flex items-center gap-2">
-                            <time
-                              dateTime={reply.createdAt}
-                              className="font-mono text-[10px] text-[#787774]"
-                            >
-                              {formatRelativeTime(reply.createdAt)}
-                            </time>
-                            <Link
-                              href={`/masukan?targetType=REPLY&targetId=${encodeURIComponent(reply.id)}&subject=${encodeURIComponent(`Laporan komentar pada: ${thread.title.slice(0, 60)}`)}`}
-                              className="font-mono text-[10px] text-[#787774] underline decoration-[#EAEAEA] underline-offset-4 hover:text-[#111111]"
-                            >
-                              Laporkan
-                            </Link>
-                            {canDeleteReply ? (
-                              <button
-                                type="button"
-                                disabled={deletingReplyId === reply.id}
-                                onClick={() => void handleDeleteReply(reply.id)}
-                                aria-label="Hapus balasan"
-                                className="rounded-[5px] border border-transparent p-1 text-[#787774] transition-colors hover:border-[#EAEAEA] hover:bg-[#FDEBEC] hover:text-[#9F2F2D] disabled:opacity-50"
-                              >
-                                <TrashIcon className="h-3.5 w-3.5" />
-                              </button>
-                            ) : null}
-                          </div>
-                        </div>
-
-                        <p className="mt-3.5 whitespace-pre-line text-sm leading-[1.65] text-[#2F3437]">
-                          {reply.content}
-                        </p>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
+            {/* YouTube-style Comments & Nested Replies */}
+            <CommentSection
+              mode="thread"
+              targetId={thread.id}
+              postAuthorId={thread.authorId}
+              totalCountHint={getThreadReplyCount(thread)}
+              onCountChange={(count) =>
+                setThread((prev) =>
+                  prev && prev.replyCount !== count
+                    ? { ...prev, replyCount: count }
+                    : prev,
+                )
+              }
+            />
           </div>
         )}
       </main>
