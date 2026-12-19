@@ -245,10 +245,11 @@ export function RegisterForm() {
     const trimmedEmail = form.email.trim();
     if (!EMAIL_PATTERN.test(trimmedEmail)) {
       next.email = "Masukkan alamat email yang valid.";
-    } else if (!isCampusEmail(trimmedEmail)) {
-      next.email =
-        "Gunakan email kampus atau institusi (.ac.id, @widyatama.ac.id, atau .edu).";
     }
+    // else if (!isCampusEmail(trimmedEmail)) {
+    //   next.email =
+    //     "Gunakan email kampus atau institusi (.ac.id, @widyatama.ac.id, atau .edu).";
+    // }
 
     if (form.password.length < 8) {
       next.password = "Kata sandi minimal 8 karakter.";
@@ -375,11 +376,10 @@ export function RegisterForm() {
                   aria-checked={selected}
                   disabled={isLoading}
                   onClick={() => updateField("academicStatus", option.value)}
-                  className={`rounded-[6px] border px-3 py-2 text-xs font-medium transition-colors ${
-                    selected
+                  className={`rounded-[6px] border px-3 py-2 text-xs font-medium transition-colors ${selected
                       ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
                       : "border-[#EAEAEA] bg-[#FFFFFF] text-[#2F3437] hover:bg-[#F7F6F3]"
-                  }`}
+                    }`}
                 >
                   {option.label}
                 </button>
