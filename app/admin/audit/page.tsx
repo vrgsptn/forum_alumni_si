@@ -9,6 +9,7 @@ import {
   AdminPageHeader,
   AdminPagination,
   AdminPermissionDenied,
+  AdminSelect,
   AdminTableSkeleton,
   EyeIcon,
 } from "@/components/admin/admin-ui";
@@ -141,7 +142,6 @@ export default function AdminAuditPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <AdminPageHeader
-        eyebrow="Immutable Governance Trail"
         title="Audit Log Aktivitas Admin"
         description="Telusuri setiap perubahan status pendaftaran, pembaruan data user, moderasi konten, dan aksi administratif lengkap dengan aktor dan metadata."
         actions={
@@ -155,9 +155,9 @@ export default function AdminAuditPage() {
       />
 
       {/* Filter Bar */}
-      <section className="grid grid-cols-1 gap-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:grid-cols-2 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-2.5 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4 sm:grid-cols-2 lg:grid-cols-12">
         <div className="relative sm:col-span-2 lg:col-span-4">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B6A66]" />
           <input
             type="text"
             value={searchInput}
@@ -175,7 +175,7 @@ export default function AdminAuditPage() {
           className={`${ADMIN_CONTROL_CLASS} w-full font-mono text-[11px] lg:col-span-3`}
         />
 
-        <select
+        <AdminSelect
           aria-label="Filter tipe target"
           value={targetTypeFilter}
           onChange={(e) => {
@@ -183,20 +183,20 @@ export default function AdminAuditPage() {
             setTargetTypeFilter(e.target.value);
             setPage(1);
           }}
-          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-3`}
+          className="lg:col-span-3"
         >
           {TARGET_TYPE_OPTIONS.map((opt) => (
             <option key={opt.label} value={opt.value}>
               {opt.label}
             </option>
           ))}
-        </select>
+        </AdminSelect>
 
         <button
           type="button"
           disabled={!hasActiveFilters}
           onClick={handleResetFilters}
-          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:cursor-not-allowed disabled:opacity-40 lg:col-span-2"
+          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#ECEBE7] disabled:cursor-not-allowed disabled:opacity-40 lg:col-span-2"
         >
           Reset Filter
         </button>
@@ -212,19 +212,19 @@ export default function AdminAuditPage() {
           description="Sesuaikan kata kunci pencarian atau filter kode aksi."
         />
       ) : (
-        <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+        <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                  <th className="px-4 py-3 font-medium">Waktu</th>
-                  <th className="px-4 py-3 font-medium">Aktor</th>
-                  <th className="px-4 py-3 font-medium">Aksi &amp; Target</th>
-                  <th className="px-4 py-3 font-medium">Ringkasan</th>
-                  <th className="px-4 py-3 text-right font-medium">Detail</th>
+                <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                  <th className="px-4 py-3 font-semibold">Waktu</th>
+                  <th className="px-4 py-3 font-semibold">Aktor</th>
+                  <th className="px-4 py-3 font-semibold">Aksi &amp; Target</th>
+                  <th className="px-4 py-3 font-semibold">Ringkasan</th>
+                  <th className="px-4 py-3 text-right font-semibold">Detail</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAEAEA]">
+              <tbody className="divide-y divide-[#EFEFED]">
                 {logs.map((log) => {
                   const roleMeta = getRoleMeta(log.actorRole);
                   const isExpanded = Boolean(expandedIds[log.id]);
@@ -237,20 +237,20 @@ export default function AdminAuditPage() {
                         <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#787774]">
                           {formatDateTimeId(log.createdAt)}
                         </td>
-                        <td className="px-4 py-3">
-                          <p className="font-mono text-[11px] text-[#111111]">
+                        <td className="max-w-[220px] px-4 py-3">
+                          <p className="min-w-0 break-all font-mono text-[11px] text-[#111111]">
                             {log.actorEmail || log.actor?.email || "Sistem"}
                           </p>
                           {log.actorRole ? (
                             <span
-                              className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${roleMeta.badgeClass}`}
+                              className={`mt-1 inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[10px] font-medium ${roleMeta.badgeClass}`}
                             >
                               {roleMeta.shortLabel}
                             </span>
                           ) : null}
                         </td>
                         <td className="px-4 py-3">
-                          <span className="inline-block rounded-full bg-[#F7F6F3] px-2.5 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.04em] text-[#111111]">
+                          <span className="inline-flex items-center whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-2 py-0.5 font-mono text-[10px] font-medium text-[#111111]">
                             {log.action}
                           </span>
                           <p className="mt-1 font-mono text-[10px] text-[#787774]">
@@ -259,7 +259,9 @@ export default function AdminAuditPage() {
                           </p>
                         </td>
                         <td className="max-w-md px-4 py-3 text-[#2F3437]">
-                          {log.summary}
+                          <span className="block min-w-0 break-words [overflow-wrap:anywhere]">
+                            {log.summary}
+                          </span>
                         </td>
                         <td className="px-4 py-3 text-right">
                           {hasMetadata || log.ipAddress ? (
@@ -294,7 +296,7 @@ export default function AdminAuditPage() {
                                 </p>
                               ) : null}
                               {hasMetadata ? (
-                                <pre className="overflow-x-auto whitespace-pre-wrap text-[11px] text-[#111111]">
+                                <pre className="overflow-x-auto whitespace-pre-wrap break-all [overflow-wrap:anywhere] text-[11px] text-[#111111]">
                                   {JSON.stringify(log.metadata, null, 2)}
                                 </pre>
                               ) : null}

@@ -10,6 +10,8 @@ import {
   AdminPageHeader,
   AdminPagination,
   AdminPermissionDenied,
+  AdminSelect,
+  AdminStatusDot,
   AdminTableSkeleton,
   AdminTooltip,
 } from "@/components/admin/admin-ui";
@@ -569,8 +571,7 @@ export default function AdminContentPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <AdminPageHeader
-        eyebrow="Editorial & Registry"
-        title="Konten, Kegiatan &amp; Data Induk"
+        title="Konten, Kegiatan & Data Induk"
         description="Terbitkan pengumuman resmi program studi, kelola agenda kegiatan beserta daftar peserta RSVP, serta pelihara data induk NIM untuk verifikasi otomatis."
         actions={
           <AdminIconButton
@@ -586,7 +587,7 @@ export default function AdminContentPage() {
       <div
         role="tablist"
         aria-label="Submenu konten dan data induk"
-        className="inline-flex flex-wrap gap-1 rounded-[8px] border border-[#EAEAEA] bg-[#F7F6F3] p-1"
+        className="inline-flex h-9 flex-wrap items-center gap-0.5 rounded-[7px] border border-[#E6E5E0] bg-[#F5F5F3] p-0.5"
       >
         {canManageContent ? (
           <>
@@ -595,10 +596,10 @@ export default function AdminContentPage() {
               role="tab"
               aria-selected={activeTab === "announcements"}
               onClick={() => setActiveTabState("announcements")}
-              className={`rounded-[6px] px-4 py-2 text-xs font-medium transition-colors ${
+              className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
                 activeTab === "announcements"
-                  ? "bg-[#FFFFFF] text-[#111111]"
-                  : "text-[#787774] hover:text-[#111111]"
+                  ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                  : "text-[#6B6A66] hover:text-[#111111]"
               }`}
             >
               Pengumuman
@@ -608,10 +609,10 @@ export default function AdminContentPage() {
               role="tab"
               aria-selected={activeTab === "events"}
               onClick={() => setActiveTabState("events")}
-              className={`rounded-[6px] px-4 py-2 text-xs font-medium transition-colors ${
+              className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
                 activeTab === "events"
-                  ? "bg-[#FFFFFF] text-[#111111]"
-                  : "text-[#787774] hover:text-[#111111]"
+                  ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                  : "text-[#6B6A66] hover:text-[#111111]"
               }`}
             >
               Kegiatan &amp; Acara
@@ -625,10 +626,10 @@ export default function AdminContentPage() {
             role="tab"
             aria-selected={activeTab === "registry"}
             onClick={() => setActiveTabState("registry")}
-            className={`rounded-[6px] px-4 py-2 text-xs font-medium transition-colors ${
+            className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
               activeTab === "registry"
-                ? "bg-[#FFFFFF] text-[#111111]"
-                : "text-[#787774] hover:text-[#111111]"
+                ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                : "text-[#6B6A66] hover:text-[#111111]"
             }`}
           >
             Data Induk Akademik
@@ -663,18 +664,18 @@ export default function AdminContentPage() {
               description="Buat pengumuman resmi untuk disampaikan kepada seluruh mahasiswa dan alumni."
             />
           ) : (
-            <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+            <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                      <th className="px-4 py-3 font-medium">Judul</th>
-                      <th className="px-4 py-3 font-medium">Kategori</th>
-                      <th className="px-4 py-3 font-medium">Terbit</th>
-                      <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                    <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                      <th className="px-4 py-3 font-semibold">Judul</th>
+                      <th className="px-4 py-3 font-semibold">Kategori</th>
+                      <th className="px-4 py-3 font-semibold">Terbit</th>
+                      <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAEAEA]">
+                  <tbody className="divide-y divide-[#EFEFED]">
                     {announcements.map((item) => {
                       const catStyle = getAnnouncementCategoryStyle(
                         item.category,
@@ -684,22 +685,22 @@ export default function AdminContentPage() {
                           key={item.id}
                           className="transition-colors hover:bg-[#F9F9F8]"
                         >
-                          <td className="px-4 py-3">
-                            <div className="flex items-center gap-2">
+                          <td className="max-w-md px-4 py-3">
+                            <div className="flex min-w-0 items-center gap-2">
                               {item.isPinned ? (
                                 <PinIcon className="h-3.5 w-3.5 shrink-0 text-[#956400]" />
                               ) : null}
-                              <p className="font-medium text-[#111111]">
+                              <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                                 {item.title}
                               </p>
                             </div>
-                            <p className="mt-0.5 line-clamp-1 text-[#787774]">
+                            <p className="mt-0.5 line-clamp-1 min-w-0 break-words [overflow-wrap:anywhere] text-[#787774]">
                               {item.body}
                             </p>
                           </td>
                           <td className="px-4 py-3">
                             <span
-                              className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${catStyle.bg} ${catStyle.text}`}
+                              className={`inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium ${catStyle.bg} ${catStyle.text}`}
                             >
                               {item.category}
                             </span>
@@ -763,19 +764,19 @@ export default function AdminContentPage() {
               description="Publikasikan acara reuni, seminar, atau webinar program studi."
             />
           ) : (
-            <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+            <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                      <th className="px-4 py-3 font-medium">Kegiatan</th>
-                      <th className="px-4 py-3 font-medium">Format &amp; Lokasi</th>
-                      <th className="px-4 py-3 font-medium">Jadwal</th>
-                      <th className="px-4 py-3 font-medium">Peserta RSVP</th>
-                      <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                    <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                      <th className="px-4 py-3 font-semibold">Kegiatan</th>
+                      <th className="px-4 py-3 font-semibold">Format &amp; Lokasi</th>
+                      <th className="px-4 py-3 font-semibold">Jadwal</th>
+                      <th className="px-4 py-3 font-semibold">Peserta RSVP</th>
+                      <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAEAEA]">
+                  <tbody className="divide-y divide-[#EFEFED]">
                     {events.map((ev) => {
                       const count = getEventAttendeeCount(ev);
                       return (
@@ -783,19 +784,21 @@ export default function AdminContentPage() {
                           key={ev.id}
                           className="transition-colors hover:bg-[#F9F9F8]"
                         >
-                          <td className="px-4 py-3">
-                            <p className="font-medium text-[#111111]">
+                          <td className="max-w-md px-4 py-3">
+                            <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                               {ev.title}
                             </p>
-                            <p className="mt-0.5 line-clamp-1 text-[#787774]">
+                            <p className="mt-0.5 line-clamp-1 min-w-0 break-words [overflow-wrap:anywhere] text-[#787774]">
                               {ev.description}
                             </p>
                           </td>
-                          <td className="px-4 py-3">
-                            <span className="rounded-full bg-[#E1F3FE] px-2 py-0.5 text-[10px] font-medium uppercase text-[#1F6C9F]">
+                          <td className="max-w-[220px] px-4 py-3">
+                            <span className="inline-flex items-center whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-2 py-0.5 text-[11px] font-medium text-[#2F3437]">
                               {ev.format}
                             </span>
-                            <p className="mt-1 text-[#2F3437]">{ev.location}</p>
+                            <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-[#2F3437]">
+                              {ev.location}
+                            </p>
                           </td>
                           <td className="px-4 py-3 font-mono text-[11px] text-[#787774]">
                             {formatDateTimeId(ev.eventDate)}
@@ -911,11 +914,15 @@ export default function AdminContentPage() {
                         <td className="px-4 py-3 font-mono text-[11px] font-semibold text-[#111111]">
                           {entry.nim}
                         </td>
-                        <td className="px-4 py-3 text-[#111111]">
-                          {entry.fullName}
+                        <td className="max-w-[200px] px-4 py-3 text-[#111111]">
+                          <span className="block min-w-0 break-words [overflow-wrap:anywhere]">
+                            {entry.fullName}
+                          </span>
                         </td>
-                        <td className="px-4 py-3 text-[#787774]">
-                          {entry.studyProgram} &middot; {entry.university}
+                        <td className="max-w-[240px] px-4 py-3 text-[#787774]">
+                          <span className="block min-w-0 break-words [overflow-wrap:anywhere]">
+                            {entry.studyProgram} &middot; {entry.university}
+                          </span>
                         </td>
                         <td className="px-4 py-3 font-mono text-[11px] text-[#2F3437]">
                           {entry.cohortYear}
@@ -925,10 +932,10 @@ export default function AdminContentPage() {
                         </td>
                         <td className="px-4 py-3">
                           <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${
+                            className={`inline-flex items-center whitespace-nowrap rounded-[5px] border px-2 py-0.5 text-[11px] font-medium ${
                               entry.academicStatus === "STUDENT"
-                                ? "bg-[#E1F3FE] text-[#1F6C9F]"
-                                : "bg-[#EDF3EC] text-[#346538]"
+                                ? "border-[#1B2A59]/20 bg-[#1B2A59]/[0.06] text-[#1B2A59]"
+                                : "border-[#E6E5E0] bg-[#F5F5F3] text-[#2F3437]"
                             }`}
                           >
                             {getAcademicStatusLabel(entry.academicStatus)}
@@ -1002,7 +1009,8 @@ export default function AdminContentPage() {
               <label className="block font-medium text-[#111111]">
                 Kategori
               </label>
-              <select
+              <AdminSelect
+                className="mt-1"
                 value={annForm.category}
                 onChange={(e) =>
                   setAnnForm((p) => ({
@@ -1010,14 +1018,13 @@ export default function AdminContentPage() {
                     category: e.target.value as AnnouncementCategory,
                   }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
               >
                 <option value="Umum">Umum</option>
                 <option value="Akademik">Akademik</option>
                 <option value="Beasiswa">Beasiswa</option>
                 <option value="Karir">Karir</option>
                 <option value="Kemahasiswaan">Kemahasiswaan</option>
-              </select>
+              </AdminSelect>
             </div>
             <label className="mt-6 flex items-center gap-2 text-[#111111]">
               <input
@@ -1102,7 +1109,8 @@ export default function AdminContentPage() {
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="block font-medium text-[#111111]">Format</label>
-              <select
+              <AdminSelect
+                className="mt-1"
                 value={evForm.format}
                 onChange={(e) =>
                   setEvForm((p) => ({
@@ -1110,12 +1118,11 @@ export default function AdminContentPage() {
                     format: e.target.value as EventFormat,
                   }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
               >
                 <option value="Luring">Luring</option>
                 <option value="Daring">Daring</option>
                 <option value="Hibrida">Hibrida</option>
-              </select>
+              </AdminSelect>
             </div>
             <div>
               <label className="block font-medium text-[#111111]">
@@ -1230,23 +1237,24 @@ export default function AdminContentPage() {
                     const vMeta = getVerificationMeta(p.user.verificationStatus);
                     return (
                       <tr key={p.rsvpId}>
-                        <td className="px-3 py-2">
-                          <p className="font-medium text-[#111111]">
+                        <td className="max-w-[200px] px-3 py-2">
+                          <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                             {p.user.fullName}
                           </p>
-                          <p className="font-mono text-[10px] text-[#787774]">
+                          <p className="min-w-0 break-all font-mono text-[10px] text-[#787774]">
                             {p.user.nim} &middot; {p.user.email}
                           </p>
                         </td>
-                        <td className="px-3 py-2 text-[#2F3437]">
-                          {p.user.studyProgram} ({p.user.cohortYear})
+                        <td className="max-w-[180px] px-3 py-2 text-[#2F3437]">
+                          <span className="block min-w-0 break-words [overflow-wrap:anywhere]">
+                            {p.user.studyProgram} ({p.user.cohortYear})
+                          </span>
                         </td>
                         <td className="px-3 py-2">
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${vMeta.badgeClass}`}
-                          >
-                            {vMeta.label}
-                          </span>
+                          <AdminStatusDot
+                            label={vMeta.label}
+                            dotClass={vMeta.dotClass}
+                          />
                         </td>
                         <td className="px-3 py-2 font-mono text-[10px] text-[#787774]">
                           {formatDateTimeId(p.registeredAt)}
@@ -1371,7 +1379,8 @@ export default function AdminContentPage() {
               <label className="block font-medium text-[#111111]">
                 Status Akademik
               </label>
-              <select
+              <AdminSelect
+                className="mt-1"
                 value={regForm.academicStatus}
                 onChange={(e) =>
                   setRegForm((p) => ({
@@ -1379,11 +1388,10 @@ export default function AdminContentPage() {
                     academicStatus: e.target.value as AcademicStatus,
                   }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
               >
                 <option value="STUDENT">Mahasiswa</option>
                 <option value="ALUMNI">Alumni</option>
-              </select>
+              </AdminSelect>
             </div>
           </div>
 

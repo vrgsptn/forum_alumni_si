@@ -11,6 +11,8 @@ import {
   AdminPageHeader,
   AdminPagination,
   AdminPermissionDenied,
+  AdminSelect,
+  AdminStatusDot,
   AdminTableSkeleton,
   BanIcon,
   EyeIcon,
@@ -503,8 +505,7 @@ export default function AdminUsersPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <AdminPageHeader
-        eyebrow="User & Alumni Directory"
-        title="Manajemen Alumni &amp; Pengguna"
+        title="Manajemen Alumni & Pengguna"
         description="Kelola profil akademik, pisahkan status verifikasi berkas dengan status operasional akun, serta atur peran dan penyesuaian hak akses."
         actions={
           <>
@@ -546,9 +547,9 @@ export default function AdminUsersPage() {
       />
 
       {/* Filter Bar */}
-      <section className="grid grid-cols-1 gap-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:grid-cols-2 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-2.5 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4 sm:grid-cols-2 lg:grid-cols-12">
         <div className="relative sm:col-span-2 lg:col-span-5">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B6A66]" />
           <input
             type="text"
             value={searchInput}
@@ -558,14 +559,14 @@ export default function AdminUsersPage() {
           />
         </div>
 
-        <select
+        <AdminSelect
           aria-label="Filter peran"
           value={roleFilter}
           onChange={(e) => {
             setRoleFilter(e.target.value as "" | UserRole);
             setPage(1);
           }}
-          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-3`}
+          className="lg:col-span-3"
         >
           <option value="">Semua Peran</option>
           <option value="ALUMNI">Alumni / Mahasiswa</option>
@@ -573,16 +574,16 @@ export default function AdminUsersPage() {
           <option value="ADMIN_VERIFIKATOR">Admin Verifikator</option>
           <option value="ADMIN_OPERATOR">Admin Operator</option>
           <option value="ADMIN_VIEWER">Admin Viewer</option>
-        </select>
+        </AdminSelect>
 
-        <select
+        <AdminSelect
           aria-label="Filter status verifikasi"
           value={verificationFilter}
           onChange={(e) => {
             setVerificationFilter(e.target.value as "" | VerificationStatus);
             setPage(1);
           }}
-          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-4`}
+          className="lg:col-span-4"
         >
           <option value="">Semua Verifikasi</option>
           <option value="PENDING">Pending</option>
@@ -590,36 +591,36 @@ export default function AdminUsersPage() {
           <option value="NEEDS_REVISION">Perlu Perbaikan</option>
           <option value="APPROVED">Disetujui</option>
           <option value="REJECTED">Ditolak</option>
-        </select>
+        </AdminSelect>
 
-        <select
+        <AdminSelect
           aria-label="Filter status akun"
           value={accountStatusFilter}
           onChange={(e) => {
             setAccountStatusFilter(e.target.value as "" | AccountStatus);
             setPage(1);
           }}
-          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-4`}
+          className="lg:col-span-4"
         >
           <option value="">Semua Status Akun</option>
           <option value="ACTIVE">Aktif</option>
           <option value="INACTIVE">Nonaktif</option>
           <option value="SUSPENDED">Ditangguhkan</option>
-        </select>
+        </AdminSelect>
 
-        <select
+        <AdminSelect
           aria-label="Filter status akademik"
           value={academicFilter}
           onChange={(e) => {
             setAcademicFilter(e.target.value as "" | AcademicStatus);
             setPage(1);
           }}
-          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-3`}
+          className="lg:col-span-3"
         >
           <option value="">Semua Status Akademik</option>
           <option value="ALUMNI">Alumni</option>
           <option value="STUDENT">Mahasiswa</option>
-        </select>
+        </AdminSelect>
 
         <input
           type="number"
@@ -636,7 +637,7 @@ export default function AdminUsersPage() {
           type="button"
           disabled={!hasActiveFilters}
           onClick={handleResetFilters}
-          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:opacity-40 lg:col-span-2"
+          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#ECEBE7] disabled:opacity-40 lg:col-span-2"
         >
           Reset Filter
         </button>
@@ -652,20 +653,20 @@ export default function AdminUsersPage() {
           description="Sesuaikan filter pencarian atau status untuk melihat data lainnya."
         />
       ) : (
-        <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+        <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                  <th className="px-4 py-3 font-medium">Pengguna</th>
-                  <th className="px-4 py-3 font-medium">Akademik</th>
-                  <th className="px-4 py-3 font-medium">Peran &amp; Hak Akses</th>
-                  <th className="px-4 py-3 font-medium">Status Verifikasi</th>
-                  <th className="px-4 py-3 font-medium">Status Akun</th>
-                  <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                  <th className="px-4 py-3 font-semibold">Pengguna</th>
+                  <th className="px-4 py-3 font-semibold">Akademik</th>
+                  <th className="px-4 py-3 font-semibold">Peran &amp; Hak Akses</th>
+                  <th className="px-4 py-3 font-semibold">Status Verifikasi</th>
+                  <th className="px-4 py-3 font-semibold">Status Akun</th>
+                  <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAEAEA]">
+              <tbody className="divide-y divide-[#EFEFED]">
                 {users.map((row) => {
                   const roleMeta = getRoleMeta(row.role);
                   const vMeta = getVerificationMeta(
@@ -697,8 +698,8 @@ export default function AdminUsersPage() {
                       key={row.id}
                       className="transition-colors hover:bg-[#F9F9F8]"
                     >
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-[#111111]">
+                      <td className="max-w-[240px] px-4 py-3">
+                        <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                           {row.fullName}
                           {isSelf ? (
                             <span className="ml-1.5 font-mono text-[10px] text-[#787774]">
@@ -706,14 +707,16 @@ export default function AdminUsersPage() {
                             </span>
                           ) : null}
                         </p>
-                        <p className="font-mono text-[11px] text-[#787774]">
+                        <p className="min-w-0 break-all font-mono text-[11px] text-[#787774]">
                           {row.nim} &middot; {row.email}
                         </p>
                       </td>
 
-                      <td className="px-4 py-3">
-                        <p className="text-[#111111]">{row.studyProgram}</p>
-                        <p className="font-mono text-[11px] text-[#787774]">
+                      <td className="max-w-[210px] px-4 py-3">
+                        <p className="min-w-0 break-words [overflow-wrap:anywhere] text-[#111111]">
+                          {row.studyProgram}
+                        </p>
+                        <p className="min-w-0 break-words font-mono text-[11px] text-[#787774]">
                           {getAcademicStatusLabel(row.academicStatus)} &middot;
                           Angk. {row.cohortYear}
                           {row.graduationYear
@@ -723,39 +726,38 @@ export default function AdminUsersPage() {
                       </td>
 
                       <td className="px-4 py-3">
-                        <div className="flex flex-wrap items-center gap-1.5">
+                        <div className="flex items-center gap-2 whitespace-nowrap">
                           <span
-                            className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${roleMeta.badgeClass}`}
+                            className={`inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium ${roleMeta.badgeClass}`}
                           >
                             {roleMeta.shortLabel}
                           </span>
                           {typeof permCount === "number" ? (
-                            <span className="font-mono text-[10px] text-[#787774]">
+                            <span className="font-mono text-[11px] tabular-nums text-[#6B6A66]">
                               {permCount} izin
                             </span>
                           ) : null}
                           {overrideCount > 0 ? (
-                            <span className="rounded-full bg-[#E1F3FE] px-2 py-0.5 font-mono text-[9px] font-medium text-[#1F6C9F]">
-                              {overrideCount} override
+                            <span className="rounded-[4px] border border-[#1B2A59]/20 bg-[#1B2A59]/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[#1B2A59]">
+                              +{overrideCount} khusus
                             </span>
                           ) : null}
                         </div>
                       </td>
 
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${vMeta.badgeClass}`}
-                        >
-                          {vMeta.label}
-                        </span>
+                        <AdminStatusDot
+                          label={vMeta.label}
+                          dotClass={vMeta.dotClass}
+                        />
                       </td>
 
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${aMeta.badgeClass}`}
-                        >
-                          {aMeta.label}
-                        </span>
+                        <AdminStatusDot
+                          label={aMeta.label}
+                          dotClass={aMeta.dotClass}
+                          muted={row.accountStatus === "INACTIVE"}
+                        />
                       </td>
 
                       <td className="px-4 py-3">
@@ -869,33 +871,33 @@ export default function AdminUsersPage() {
               ))}
             </div>
 
-            <dl className="grid grid-cols-1 gap-3 rounded-[8px] border border-[#EAEAEA] p-4 sm:grid-cols-2">
-              <div>
+            <dl className="grid grid-cols-1 gap-3 rounded-[8px] border border-[#E6E5E0] p-4 sm:grid-cols-2">
+              <div className="min-w-0">
                 <dt className="text-[#787774]">Program Studi &amp; Angkatan</dt>
-                <dd className="mt-0.5 font-medium text-[#111111]">
+                <dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                   {detailData.user.studyProgram} ({detailData.user.cohortYear})
                   {detailData.user.graduationYear
                     ? ` · Lulus ${detailData.user.graduationYear}`
                     : ""}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-[#787774]">Pekerjaan &amp; Kota</dt>
-                <dd className="mt-0.5 font-medium text-[#111111]">
+                <dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                   {detailData.user.roleTitle || "-"}{" "}
                   {detailData.user.company ? `@ ${detailData.user.company}` : ""}{" "}
                   {detailData.user.city ? `· ${detailData.user.city}` : ""}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-[#787774]">Login Terakhir</dt>
                 <dd className="mt-0.5 font-mono text-[11px] text-[#111111]">
                   {formatDateTimeId(detailData.user.lastLoginAt)}
                 </dd>
               </div>
-              <div>
+              <div className="min-w-0">
                 <dt className="text-[#787774]">Alasan Suspend</dt>
-                <dd className="mt-0.5 text-[#9F2F2D]">
+                <dd className="mt-0.5 break-words [overflow-wrap:anywhere] text-[#9F2F2D]">
                   {detailData.user.suspendReason || "-"}
                 </dd>
               </div>
@@ -908,7 +910,7 @@ export default function AdminUsersPage() {
                   Hak Akses Efektif ({detailData.user.permissions?.length ?? 0})
                 </h4>
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${getRoleMeta(detailData.user.role).badgeClass}`}
+                  className={`inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium ${getRoleMeta(detailData.user.role).badgeClass}`}
                 >
                   {getRoleMeta(detailData.user.role).label}
                 </span>
@@ -924,10 +926,10 @@ export default function AdminUsersPage() {
                     return (
                       <span
                         key={perm}
-                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                        className={`rounded-[5px] px-2 py-0.5 font-mono text-[10px] ${
                           isGrantedOverride
-                            ? "bg-[#E1F3FE] text-[#1F6C9F]"
-                            : "border border-[#EAEAEA] bg-[#F7F6F3] text-[#2F3437]"
+                            ? "border border-[#1B2A59]/20 bg-[#1B2A59]/[0.06] text-[#1B2A59]"
+                            : "border border-[#E6E5E0] bg-[#F5F5F3] text-[#2F3437]"
                         }`}
                       >
                         {perm}
@@ -940,7 +942,7 @@ export default function AdminUsersPage() {
                     .map((ov) => (
                       <span
                         key={`rev-${ov.permission}`}
-                        className="rounded-full bg-[#FDEBEC] px-2 py-0.5 font-mono text-[10px] text-[#9F2F2D] line-through"
+                        className="rounded-[5px] border border-[#DC2626]/20 bg-[#FDEBEC] px-2 py-0.5 font-mono text-[10px] text-[#9F2F2D] line-through"
                       >
                         {ov.permission} (-)
                       </span>
@@ -965,15 +967,15 @@ export default function AdminUsersPage() {
                   {detailData.registrationHistory.slice(0, 4).map((h) => (
                     <div
                       key={h.id}
-                      className="flex items-center justify-between rounded-[6px] border border-[#EAEAEA] px-3 py-2"
+                      className="flex items-start justify-between gap-3 rounded-[6px] border border-[#E6E5E0] px-3 py-2"
                     >
-                      <span>
+                      <span className="min-w-0 break-words [overflow-wrap:anywhere]">
                         <span className="font-medium text-[#111111]">
                           {getVerificationMeta(h.toStatus).label}
                         </span>
                         {h.reason ? ` — ${h.reason}` : ""}
                       </span>
-                      <span className="font-mono text-[10px] text-[#787774]">
+                      <span className="shrink-0 font-mono text-[10px] text-[#787774]">
                         {formatDateTimeId(h.createdAt)}
                       </span>
                     </div>
@@ -996,11 +998,10 @@ export default function AdminUsersPage() {
                         className="flex items-center justify-between rounded-[6px] border border-[#EAEAEA] px-3 py-2"
                       >
                         <span>{getChangeRequestTypeLabel(cr.type)}</span>
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${crMeta.badgeClass}`}
-                        >
-                          {crMeta.label}
-                        </span>
+                        <AdminStatusDot
+                          label={crMeta.label}
+                          dotClass={crMeta.dotClass}
+                        />
                       </div>
                     );
                   })}
@@ -1017,9 +1018,9 @@ export default function AdminUsersPage() {
                   {detailData.recentAuditLogs.slice(0, 5).map((a) => (
                     <div
                       key={a.id}
-                      className="flex items-center justify-between gap-3 rounded-[6px] bg-[#FBFBFA] px-3 py-1.5"
+                      className="flex items-start justify-between gap-3 rounded-[6px] bg-[#FBFBFA] px-3 py-1.5"
                     >
-                      <span className="truncate text-[#2F3437]">
+                      <span className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-[#2F3437]">
                         <span className="font-mono text-[10px] text-[#787774]">
                           [{a.action}]
                         </span>{" "}
@@ -1153,7 +1154,8 @@ export default function AdminUsersPage() {
               <label className="block font-medium text-[#111111]">
                 Status Akademik
               </label>
-              <select
+              <AdminSelect
+                className="mt-1"
                 value={createForm.academicStatus}
                 onChange={(e) =>
                   setCreateForm((p) => ({
@@ -1161,11 +1163,10 @@ export default function AdminUsersPage() {
                     academicStatus: e.target.value as AcademicStatus,
                   }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
               >
                 <option value="ALUMNI">Alumni</option>
                 <option value="STUDENT">Mahasiswa</option>
-              </select>
+              </AdminSelect>
             </div>
           </div>
 
@@ -1180,14 +1181,15 @@ export default function AdminUsersPage() {
                 onChange={(e) =>
                   setCreateForm((p) => ({ ...p, studyProgram: e.target.value }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+                className={`${ADMIN_CONTROL_CLASS} mt-1 w-full`}
               />
             </div>
             <div>
               <label className="block font-medium text-[#111111]">
                 Status Verifikasi Awal
               </label>
-              <select
+              <AdminSelect
+                className="mt-1"
                 disabled={!canReviewRegistrations}
                 value={
                   canReviewRegistrations
@@ -1200,7 +1202,6 @@ export default function AdminUsersPage() {
                     verificationStatus: e.target.value as VerificationStatus,
                   }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none disabled:bg-[#F7F6F3] disabled:text-[#787774]"
               >
                 {canReviewRegistrations ? (
                   <option value="APPROVED">Disetujui</option>
@@ -1209,9 +1210,9 @@ export default function AdminUsersPage() {
                 {canReviewRegistrations ? (
                   <option value="UNDER_REVIEW">Sedang Ditinjau</option>
                 ) : null}
-              </select>
+              </AdminSelect>
               {!canReviewRegistrations ? (
-                <p className="mt-1 text-[11px] text-[#787774]">
+                <p className="mt-1 text-[11px] text-[#6B6A66]">
                   Membutuhkan izin <span className="font-mono">registrations.review</span> untuk langsung menyetujui akun.
                 </p>
               ) : null}
@@ -1223,7 +1224,8 @@ export default function AdminUsersPage() {
               <label className="block font-medium text-[#111111]">
                 Peran Awal
               </label>
-              <select
+              <AdminSelect
+                className="mt-1"
                 value={createForm.role}
                 onChange={(e) =>
                   setCreateForm((p) => ({
@@ -1231,7 +1233,6 @@ export default function AdminUsersPage() {
                     role: e.target.value as UserRole,
                   }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
               >
                 <option value="ALUMNI">Anggota Alumni (ALUMNI)</option>
                 <option value="ADMIN_VIEWER">Admin Viewer (ADMIN_VIEWER)</option>
@@ -1244,7 +1245,7 @@ export default function AdminUsersPage() {
                 {isCurrentSuperAdmin ? (
                   <option value="SUPER_ADMIN">Super Admin (SUPER_ADMIN)</option>
                 ) : null}
-              </select>
+              </AdminSelect>
             </div>
           ) : null}
 
@@ -1377,7 +1378,8 @@ export default function AdminUsersPage() {
               <label className="block font-medium text-[#111111]">
                 Status Verifikasi
               </label>
-              <select
+              <AdminSelect
+                className="mt-1"
                 disabled={!canReviewRegistrations}
                 value={editForm.verificationStatus}
                 onChange={(e) =>
@@ -1386,14 +1388,13 @@ export default function AdminUsersPage() {
                     verificationStatus: e.target.value as VerificationStatus,
                   }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none disabled:bg-[#F7F6F3] disabled:text-[#787774]"
               >
                 <option value="PENDING">Pending</option>
                 <option value="UNDER_REVIEW">Sedang Ditinjau</option>
                 <option value="NEEDS_REVISION">Perlu Perbaikan</option>
                 <option value="APPROVED">Disetujui</option>
                 <option value="REJECTED">Ditolak</option>
-              </select>
+              </AdminSelect>
             </div>
           </div>
 
@@ -1506,17 +1507,17 @@ export default function AdminUsersPage() {
             <label className="block font-medium text-[#111111]">
               Status Operasional Akun
             </label>
-            <select
+            <AdminSelect
+              className="mt-1.5"
               value={nextAccountStatus}
               onChange={(e) =>
                 setNextAccountStatus(e.target.value as AccountStatus)
               }
-              className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
             >
               <option value="ACTIVE">Aktif (ACTIVE)</option>
               <option value="INACTIVE">Nonaktif (INACTIVE)</option>
               <option value="SUSPENDED">Ditangguhkan (SUSPENDED)</option>
-            </select>
+            </AdminSelect>
           </div>
 
           <div>

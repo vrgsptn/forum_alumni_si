@@ -9,12 +9,15 @@ import {
 } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  ADMIN_CONTROL_CLASS,
   AdminEmptyState,
   AdminErrorState,
   AdminIconButton,
   AdminModal,
   AdminPageHeader,
   AdminPermissionDenied,
+  AdminSelect,
+  AdminStatusDot,
   AdminTableSkeleton,
 } from "@/components/admin/admin-ui";
 import {
@@ -250,8 +253,7 @@ function AdminsManagementContent() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <AdminPageHeader
-        eyebrow="Role-Based Access Control"
-        title="Admin &amp; Manajemen Hak Akses"
+        title="Admin & Manajemen Hak Akses"
         description="Kelola akun administrator, atur izin default setiap peran pada matriks RBAC, dan berikan penyesuaian izin per pengguna secara granular."
         actions={
           <>
@@ -282,7 +284,7 @@ function AdminsManagementContent() {
       <div
         role="tablist"
         aria-label="Submenu manajemen admin dan RBAC"
-        className="inline-flex flex-wrap gap-1 rounded-[8px] border border-[#EAEAEA] bg-[#F7F6F3] p-1"
+        className="inline-flex h-9 flex-wrap items-center gap-0.5 rounded-[7px] border border-[#E6E5E0] bg-[#F5F5F3] p-0.5"
       >
         {canManageAdmins ? (
           <button
@@ -290,10 +292,10 @@ function AdminsManagementContent() {
             role="tab"
             aria-selected={activeTab === "accounts"}
             onClick={() => setTabState("accounts")}
-            className={`rounded-[6px] px-4 py-2 text-xs font-medium transition-colors ${
+            className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
               activeTab === "accounts"
-                ? "bg-[#FFFFFF] text-[#111111]"
-                : "text-[#787774] hover:text-[#111111]"
+                ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                : "text-[#6B6A66] hover:text-[#111111]"
             }`}
           >
             Akun Administrator
@@ -305,10 +307,10 @@ function AdminsManagementContent() {
           role="tab"
           aria-selected={activeTab === "rbac"}
           onClick={() => setTabState("rbac")}
-          className={`rounded-[6px] px-4 py-2 text-xs font-medium transition-colors ${
+          className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
             activeTab === "rbac"
-              ? "bg-[#FFFFFF] text-[#111111]"
-              : "text-[#787774] hover:text-[#111111]"
+              ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+              : "text-[#6B6A66] hover:text-[#111111]"
           }`}
         >
           Role &amp; Matriks Permissions
@@ -319,7 +321,7 @@ function AdminsManagementContent() {
       {activeTab === "accounts" && canManageAdmins ? (
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-lg font-normal text-[#111111]">
+            <h2 className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[#111111]">
               Daftar Akun Administrator ({admins.length})
             </h2>
           </div>
@@ -331,22 +333,22 @@ function AdminsManagementContent() {
           ) : admins.length === 0 ? (
             <AdminEmptyState title="Belum ada akun administrator terdaftar" />
           ) : (
-            <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+            <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                      <th className="px-4 py-3 font-medium">Administrator</th>
-                      <th className="px-4 py-3 font-medium">Jabatan</th>
-                      <th className="px-4 py-3 font-medium">
+                    <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                      <th className="px-4 py-3 font-semibold">Administrator</th>
+                      <th className="px-4 py-3 font-semibold">Jabatan</th>
+                      <th className="px-4 py-3 font-semibold">
                         Peran &amp; Hak Akses
                       </th>
-                      <th className="px-4 py-3 font-medium">Status Akun</th>
-                      <th className="px-4 py-3 font-medium">Login Terakhir</th>
-                      <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                      <th className="px-4 py-3 font-semibold">Status Akun</th>
+                      <th className="px-4 py-3 font-semibold">Login Terakhir</th>
+                      <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAEAEA]">
+                  <tbody className="divide-y divide-[#EFEFED]">
                     {admins.map((admin) => {
                       const roleMeta = getRoleMeta(admin.role);
                       const accMeta = getAccountStatusMeta(
@@ -368,8 +370,8 @@ function AdminsManagementContent() {
                           key={admin.id}
                           className="transition-colors hover:bg-[#F9F9F8]"
                         >
-                          <td className="px-4 py-3">
-                            <p className="font-medium text-[#111111]">
+                          <td className="max-w-[240px] px-4 py-3">
+                            <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                               {admin.fullName}
                               {isSelf ? (
                                 <span className="ml-1.5 font-mono text-[10px] text-[#787774]">
@@ -377,38 +379,40 @@ function AdminsManagementContent() {
                                 </span>
                               ) : null}
                             </p>
-                            <p className="font-mono text-[11px] text-[#787774]">
+                            <p className="min-w-0 break-all font-mono text-[11px] text-[#787774]">
                               {admin.nim} &middot; {admin.email}
                             </p>
                           </td>
-                          <td className="px-4 py-3 text-[#2F3437]">
-                            {admin.roleTitle || roleMeta.label}
+                          <td className="max-w-[200px] px-4 py-3 text-[#2F3437]">
+                            <span className="block min-w-0 break-words [overflow-wrap:anywhere]">
+                              {admin.roleTitle || roleMeta.label}
+                            </span>
                           </td>
                           <td className="px-4 py-3">
-                            <div className="flex flex-wrap items-center gap-1.5">
+                            <div className="flex items-center gap-2 whitespace-nowrap">
                               <span
-                                className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${roleMeta.badgeClass}`}
+                                className={`inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium ${roleMeta.badgeClass}`}
                               >
                                 {roleMeta.label}
                               </span>
                               {typeof permCount === "number" ? (
-                                <span className="font-mono text-[10px] text-[#787774]">
+                                <span className="font-mono text-[11px] tabular-nums text-[#6B6A66]">
                                   {permCount} izin
                                 </span>
                               ) : null}
                               {overrideCount > 0 ? (
-                                <span className="rounded-full bg-[#E1F3FE] px-2 py-0.5 font-mono text-[9px] font-medium text-[#1F6C9F]">
-                                  {overrideCount} override
+                                <span className="rounded-[4px] border border-[#1B2A59]/20 bg-[#1B2A59]/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums text-[#1B2A59]">
+                                  +{overrideCount} khusus
                                 </span>
                               ) : null}
                             </div>
                           </td>
                           <td className="px-4 py-3">
-                            <span
-                              className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${accMeta.badgeClass}`}
-                            >
-                              {accMeta.label}
-                            </span>
+                            <AdminStatusDot
+                              label={accMeta.label}
+                              dotClass={accMeta.dotClass}
+                              muted={admin.accountStatus === "INACTIVE"}
+                            />
                           </td>
                           <td className="px-4 py-3 font-mono text-[11px] text-[#787774]">
                             {formatDateTimeId(admin.lastLoginAt)}
@@ -443,10 +447,10 @@ function AdminsManagementContent() {
       {activeTab === "rbac" ? (
         <section className="space-y-4">
           <div>
-            <h2 className="font-serif text-lg font-normal text-[#111111]">
+            <h2 className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[#111111]">
               Matriks Hak Akses Role (Live Database)
             </h2>
-            <p className="text-xs text-[#787774]">
+            <p className="mt-0.5 text-xs text-[#6B6A66]">
               Atur hak akses bawaan per peran di seluruh konsol admin dan portal
               komunitas alumni.
             </p>
@@ -565,7 +569,8 @@ function AdminsManagementContent() {
             <label className="block font-medium text-[#111111]">
               Peran Administrator
             </label>
-            <select
+            <AdminSelect
+              className="mt-1"
               value={form.role}
               onChange={(e) =>
                 setForm((p) => ({
@@ -573,7 +578,6 @@ function AdminsManagementContent() {
                   role: e.target.value as AdminAssignableRole,
                 }))
               }
-              className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
             >
               {ADMIN_ROLE_OPTIONS.filter(
                 (opt) => opt.value !== "SUPER_ADMIN" || isCurrentSuperAdmin,
@@ -582,7 +586,7 @@ function AdminsManagementContent() {
                   {opt.label} ({opt.value})
                 </option>
               ))}
-            </select>
+            </AdminSelect>
             <p className="mt-1 text-[11px] text-[#787774]">
               {ADMIN_ROLE_OPTIONS.find((o) => o.value === form.role)?.summary}
             </p>
@@ -599,7 +603,7 @@ function AdminsManagementContent() {
                 setForm((p) => ({ ...p, roleTitle: e.target.value }))
               }
               placeholder="Staf Verifikator Prodi SI"
-              className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              className={`${ADMIN_CONTROL_CLASS} mt-1 w-full`}
             />
           </div>
 

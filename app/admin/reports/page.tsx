@@ -176,8 +176,7 @@ export default function AdminReportsPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <AdminPageHeader
-        eyebrow="Analytics & Export"
-        title="Laporan Demografi &amp; Ekspor Data"
+        title="Laporan Demografi & Ekspor Data"
         description="Analisis sebaran alumni berdasarkan periode pendaftaran, status verifikasi, program studi, dan tahun kelulusan beserta unduhan data CSV/Excel."
         actions={
           <>
@@ -225,19 +224,19 @@ export default function AdminReportsPage() {
       />
 
       {canReadAnalytics ? (
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-3">
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] px-4 py-3">
           <div>
             <p className="text-xs font-medium text-[#111111]">
               Periode Analitik
             </p>
-            <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+            <p className="text-[11px] text-[#6B6A66]">
               Rentang statistik pendaftar &amp; verifikasi
             </p>
           </div>
           <div
             role="group"
             aria-label="Filter periode analitik"
-            className="inline-flex h-9 items-center rounded-[7px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5"
+            className="inline-flex h-9 items-center rounded-[7px] border border-[#E6E5E0] bg-[#F5F5F3] p-0.5"
           >
             {PERIOD_OPTIONS.map((opt) => (
               <button
@@ -279,11 +278,11 @@ export default function AdminReportsPage() {
       {error ? <AdminErrorState message={error} onRetry={reload} /> : null}
 
       {!canReadAnalytics ? (
-        <section className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-6">
-          <p className="font-serif text-lg font-normal text-[#111111]">
+        <section className="rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-6">
+          <p className="font-sans text-base font-semibold tracking-[-0.015em] text-[#111111]">
             Ekspor Data Alumni Siap Digunakan
           </p>
-          <p className="mt-1.5 text-xs leading-relaxed text-[#787774]">
+          <p className="mt-1.5 text-xs leading-relaxed text-[#6B6A66]">
             Akun Anda memiliki izin <span className="font-mono">export.data</span>{" "}
             untuk mengunduh rekap data alumni dalam format CSV maupun Excel
             (.xlsx) melalui tombol di kanan atas. Visualisasi grafik analitik
@@ -292,44 +291,45 @@ export default function AdminReportsPage() {
         </section>
       ) : (
         <>
-          {/* Summary KPIs */}
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Unified 4-Column Hairline Metric Strip */}
+          <section className="grid grid-cols-2 divide-x divide-y divide-[#EFEFED] overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] lg:grid-cols-4 lg:divide-y-0">
             {isLoading && !analytics
               ? Array.from({ length: 4 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    className="h-24 animate-pulse rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]"
-                  />
+                  <div key={idx} className="p-5">
+                    <div className="h-3 w-24 animate-pulse rounded-[4px] bg-[#F5F5F3]" />
+                    <div className="mt-3 h-7 w-14 animate-pulse rounded-[4px] bg-[#F5F5F3]" />
+                  </div>
                 ))
               : [
                   {
                     label: "Pendaftar di Periode",
                     value: analytics?.totalRegistrationsInPeriod ?? 0,
-                    cls: "text-[#111111]",
+                    dotClass: "bg-[#2563EB]",
                   },
                   {
                     label: "Disetujui di Periode",
                     value: analytics?.approvedInPeriod ?? 0,
-                    cls: "text-[#346538]",
+                    dotClass: "bg-[#16A34A]",
                   },
                   {
                     label: "Ditolak di Periode",
                     value: analytics?.rejectedInPeriod ?? 0,
-                    cls: "text-[#9F2F2D]",
+                    dotClass: "bg-[#DC2626]",
                   },
                   {
                     label: "Total Antrean Menunggu",
                     value: analytics?.pendingTotal ?? 0,
-                    cls: "text-[#956400]",
+                    dotClass: "bg-[#D97706]",
                   },
                 ].map((kpi) => (
-                  <div key={kpi.label} className="bento-card rounded-[10px] p-5">
-                    <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                      {kpi.label}
+                  <div key={kpi.label} className="p-5">
+                    <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#6B6A66]">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${kpi.dotClass}`}
+                      />
+                      <span className="truncate">{kpi.label}</span>
                     </p>
-                    <p
-                      className={`mt-2 font-mono text-3xl font-medium ${kpi.cls}`}
-                    >
+                    <p className="mt-2 font-sans text-[26px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#111111]">
                       {kpi.value}
                     </p>
                   </div>
@@ -337,19 +337,19 @@ export default function AdminReportsPage() {
           </section>
 
           {/* Period Trend Chart */}
-          <section className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-            <div className="mb-4 border-b border-[#EAEAEA] pb-3.5">
-              <h2 className="font-serif text-lg font-normal text-[#111111]">
+          <section className="rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-5 sm:p-6">
+            <div className="mb-4 border-b border-[#E6E5E0] pb-3.5">
+              <h2 className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[#111111]">
                 Grafik Pendaftaran Periode (
                 {PERIOD_OPTIONS.find((p) => p.value === period)?.label})
               </h2>
-              <p className="font-mono text-[11px] text-[#787774]">
+              <p className="mt-0.5 text-xs text-[#6B6A66]">
                 Arahkan kursor pada batang grafik untuk melihat rincian jumlah
                 disetujui dan ditolak
               </p>
             </div>
             {isLoading && !analytics ? (
-              <div className="h-56 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+              <div className="h-56 animate-pulse rounded-[8px] bg-[#F5F5F3]" />
             ) : (
               <AdminSvgTrendChart points={seriesPoints} />
             )}
@@ -357,43 +357,43 @@ export default function AdminReportsPage() {
 
           {/* 3 Breakdown Panels */}
           <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-              <h3 className="font-serif text-lg font-normal text-[#111111]">
+            <div className="rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-5 sm:p-6">
+              <h3 className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[#111111]">
                 Status Verifikasi Alumni
               </h3>
-              <p className="mb-4 font-mono text-[11px] text-[#787774]">
+              <p className="mb-4 mt-0.5 text-xs text-[#6B6A66]">
                 Proporsi status seluruh alumni terdaftar
               </p>
               {isLoading && !analytics ? (
-                <div className="h-36 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+                <div className="h-36 animate-pulse rounded-[8px] bg-[#F5F5F3]" />
               ) : (
                 <AdminDistributionBars items={statusItems} />
               )}
             </div>
 
-            <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-              <h3 className="font-serif text-lg font-normal text-[#111111]">
+            <div className="rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-5 sm:p-6">
+              <h3 className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[#111111]">
                 Distribusi Program Studi
               </h3>
-              <p className="mb-4 font-mono text-[11px] text-[#787774]">
+              <p className="mb-4 mt-0.5 text-xs text-[#6B6A66]">
                 Sebaran alumni berdasarkan program studi
               </p>
               {isLoading && !analytics ? (
-                <div className="h-36 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+                <div className="h-36 animate-pulse rounded-[8px] bg-[#F5F5F3]" />
               ) : (
                 <AdminDistributionBars items={studyProgramItems} />
               )}
             </div>
 
-            <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-              <h3 className="font-serif text-lg font-normal text-[#111111]">
+            <div className="rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-5 sm:p-6">
+              <h3 className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[#111111]">
                 Distribusi Tahun Lulus
               </h3>
-              <p className="mb-4 font-mono text-[11px] text-[#787774]">
+              <p className="mb-4 mt-0.5 text-xs text-[#6B6A66]">
                 Rekapitulasi alumni menurut tahun kelulusan
               </p>
               {isLoading && !analytics ? (
-                <div className="h-36 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+                <div className="h-36 animate-pulse rounded-[8px] bg-[#F5F5F3]" />
               ) : (
                 <AdminDistributionBars
                   items={gradYearItems}

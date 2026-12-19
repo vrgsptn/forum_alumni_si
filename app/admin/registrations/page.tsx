@@ -11,6 +11,7 @@ import {
   AdminPagination,
   AdminPermissionDenied,
   AdminSlideOver,
+  AdminStatusDot,
   AdminTableSkeleton,
   EyeIcon,
 } from "@/components/admin/admin-ui";
@@ -366,7 +367,6 @@ function RegistrationsContent() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <AdminPageHeader
-        eyebrow="Verification Workflow"
         title="Manajemen Pendaftaran Alumni"
         description="Tinjau berkas KTM atau ijazah pendaftar melalui alur 5-status, simpan catatan internal tim verifikator, dan kirimkan umpan balik perbaikan secara terstruktur."
         actions={
@@ -386,11 +386,11 @@ function RegistrationsContent() {
       ) : null}
 
       {/* Status Tabs & Filters */}
-      <section className="space-y-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:p-5">
+      <section className="space-y-3 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4 sm:p-5">
         <div
           role="tablist"
           aria-label="Filter status verifikasi"
-          className="flex flex-wrap gap-1.5 border-b border-[#EAEAEA] pb-3.5"
+          className="flex flex-wrap gap-1.5 border-b border-[#E6E5E0] pb-3.5"
         >
           {STATUS_TABS.map((tab) => {
             const active = statusFilter === tab.value;
@@ -491,20 +491,20 @@ function RegistrationsContent() {
           description="Coba ubah filter status, pencarian, atau rentang tanggal."
         />
       ) : (
-        <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+        <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                  <th className="px-4 py-3 font-medium">Pendaftar</th>
-                  <th className="px-4 py-3 font-medium">Akademik</th>
-                  <th className="px-4 py-3 font-medium">Berkas KTM</th>
-                  <th className="px-4 py-3 font-medium">Status Verifikasi</th>
-                  <th className="px-4 py-3 font-medium">Tgl Daftar</th>
-                  <th className="px-4 py-3 text-right font-medium">Tindakan</th>
+                <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                  <th className="px-4 py-3 font-semibold">Pendaftar</th>
+                  <th className="px-4 py-3 font-semibold">Akademik</th>
+                  <th className="px-4 py-3 font-semibold">Berkas KTM</th>
+                  <th className="px-4 py-3 font-semibold">Status Verifikasi</th>
+                  <th className="px-4 py-3 font-semibold">Tgl Daftar</th>
+                  <th className="px-4 py-3 text-right font-semibold">Tindakan</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAEAEA]">
+              <tbody className="divide-y divide-[#EFEFED]">
                 {items.map((row) => {
                   const vMeta = getVerificationMeta(
                     row.verificationStatus,
@@ -516,17 +516,19 @@ function RegistrationsContent() {
                       onClick={() => openDetailDrawer(row.id)}
                       className="cursor-pointer transition-colors hover:bg-[#F9F9F8]"
                     >
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-[#111111]">
+                      <td className="max-w-[240px] px-4 py-3">
+                        <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                           {row.fullName}
                         </p>
-                        <p className="font-mono text-[11px] text-[#787774]">
+                        <p className="min-w-0 break-all font-mono text-[11px] text-[#787774]">
                           {row.nim} &middot; {row.email}
                         </p>
                       </td>
-                      <td className="px-4 py-3">
-                        <p className="text-[#111111]">{row.studyProgram}</p>
-                        <p className="font-mono text-[11px] text-[#787774]">
+                      <td className="max-w-[210px] px-4 py-3">
+                        <p className="min-w-0 break-words [overflow-wrap:anywhere] text-[#111111]">
+                          {row.studyProgram}
+                        </p>
+                        <p className="min-w-0 break-words font-mono text-[11px] text-[#787774]">
                           {getAcademicStatusLabel(row.academicStatus)} &middot;
                           Angk. {row.cohortYear}
                           {row.graduationYear
@@ -536,22 +538,21 @@ function RegistrationsContent() {
                       </td>
                       <td className="px-4 py-3">
                         {row.verificationDocPath ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#EDF3EC] px-2 py-0.5 font-mono text-[10px] font-medium text-[#346538]">
-                            <FileTextIcon className="h-3 w-3" />
+                          <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-[5px] border border-[#16A34A]/20 bg-[#EDF3EC] px-2 py-0.5 font-mono text-[10px] font-medium text-[#346538]">
+                            <FileTextIcon className="h-3 w-3 shrink-0" />
                             <span>Terunggah</span>
                           </span>
                         ) : (
-                          <span className="rounded-full bg-[#F7F6F3] px-2 py-0.5 font-mono text-[10px] text-[#787774]">
+                          <span className="inline-flex items-center whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-2 py-0.5 font-mono text-[10px] text-[#6B6A66]">
                             Belum Ada
                           </span>
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${vMeta.badgeClass}`}
-                        >
-                          {vMeta.label}
-                        </span>
+                        <AdminStatusDot
+                          label={vMeta.label}
+                          dotClass={vMeta.dotClass}
+                        />
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-[#787774]">
                         {formatDateId(row.createdAt)}
@@ -608,34 +609,33 @@ function RegistrationsContent() {
         ) : drawerUser ? (
           <div className="space-y-6">
             {/* Current Status Banner */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FBFBFA] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E6E5E0] bg-[#FBFBFA] p-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                <p className="text-[11px] font-medium text-[#6B6A66]">
                   Status Verifikasi Saat Ini
                 </p>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${
-                      getVerificationMeta(
-                        drawerUser.verificationStatus,
-                        drawerUser.isVerified,
-                      ).badgeClass
-                    }`}
-                  >
-                    {
+                <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                  <AdminStatusDot
+                    label={
                       getVerificationMeta(
                         drawerUser.verificationStatus,
                         drawerUser.isVerified,
                       ).label
                     }
-                  </span>
-                  <span className="font-mono text-[11px] text-[#787774]">
+                    dotClass={
+                      getVerificationMeta(
+                        drawerUser.verificationStatus,
+                        drawerUser.isVerified,
+                      ).dotClass
+                    }
+                  />
+                  <span className="font-mono text-[11px] text-[#6B6A66]">
                     Terdaftar {formatDateTimeId(drawerUser.createdAt)}
                   </span>
                 </div>
               </div>
               {drawerUser.verificationNote ? (
-                <p className="w-full border-t border-[#EAEAEA] pt-2.5 text-xs text-[#2F3437]">
+                <p className="w-full min-w-0 break-words [overflow-wrap:anywhere] border-t border-[#E6E5E0] pt-2.5 text-xs text-[#2F3437]">
                   <span className="font-medium text-[#111111]">
                     Catatan ke Pendaftar:
                   </span>{" "}
@@ -649,25 +649,25 @@ function RegistrationsContent() {
               <h3 className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#787774]">
                 Informasi Akademik &amp; Pribadi
               </h3>
-              <dl className="mt-2.5 grid grid-cols-1 gap-3 rounded-[10px] border border-[#EAEAEA] p-4 text-xs sm:grid-cols-2">
-                <div>
+              <dl className="mt-2.5 grid grid-cols-1 gap-3 rounded-[10px] border border-[#E6E5E0] p-4 text-xs sm:grid-cols-2">
+                <div className="min-w-0">
                   <dt className="text-[#787774]">Universitas / Fakultas</dt>
-                  <dd className="mt-0.5 font-medium text-[#111111]">
+                  <dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                     {drawerUser.university} &middot; {drawerUser.faculty}
                   </dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-[#787774]">Program Studi</dt>
-                  <dd className="mt-0.5 font-medium text-[#111111]">
+                  <dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                     {drawerUser.studyProgram}
                     {drawerUser.concentration
                       ? ` (${drawerUser.concentration})`
                       : ""}
                   </dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-[#787774]">Status Akademik</dt>
-                  <dd className="mt-0.5 font-medium text-[#111111]">
+                  <dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                     {getAcademicStatusLabel(drawerUser.academicStatus)} &middot;
                     Angkatan {drawerUser.cohortYear}
                     {drawerUser.graduationYear
@@ -675,21 +675,21 @@ function RegistrationsContent() {
                       : ""}
                   </dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-[#787774]">Kontak &amp; Domisili</dt>
-                  <dd className="mt-0.5 font-medium text-[#111111]">
+                  <dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                     {drawerUser.phone || "-"} &middot;{" "}
                     {drawerUser.city || "Kota belum diisi"}
                   </dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-[#787774]">Pekerjaan / Perusahaan</dt>
-                  <dd className="mt-0.5 font-medium text-[#111111]">
+                  <dd className="mt-0.5 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                     {drawerUser.roleTitle || "-"}
                     {drawerUser.company ? ` @ ${drawerUser.company}` : ""}
                   </dd>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <dt className="text-[#787774]">Verifikasi Email</dt>
                   <dd className="mt-0.5 font-mono text-[11px] text-[#111111]">
                     {drawerUser.emailVerifiedAt
@@ -922,22 +922,21 @@ function RegistrationsContent() {
                         className="rounded-[8px] border border-[#EAEAEA] bg-[#FFFFFF] p-3 text-xs"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
                             {fromMeta ? (
                               <>
-                                <span
-                                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${fromMeta.badgeClass}`}
-                                >
-                                  {fromMeta.label}
-                                </span>
-                                <span className="text-[#787774]">&rarr;</span>
+                                <AdminStatusDot
+                                  label={fromMeta.label}
+                                  dotClass={fromMeta.dotClass}
+                                  muted
+                                />
+                                <span className="text-[#6B6A66]">&rarr;</span>
                               </>
                             ) : null}
-                            <span
-                              className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${toMeta.badgeClass}`}
-                            >
-                              {toMeta.label}
-                            </span>
+                            <AdminStatusDot
+                              label={toMeta.label}
+                              dotClass={toMeta.dotClass}
+                            />
                           </div>
                           <span className="font-mono text-[10px] text-[#787774]">
                             {formatDateTimeId(item.createdAt)}
@@ -952,13 +951,13 @@ function RegistrationsContent() {
                         ) : null}
 
                         {item.reason ? (
-                          <p className="mt-1.5 text-[#2F3437]">
+                          <p className="mt-1.5 min-w-0 break-words [overflow-wrap:anywhere] text-[#2F3437]">
                             Alasan: {item.reason}
                           </p>
                         ) : null}
 
                         {item.internalNote ? (
-                          <p className="mt-1 rounded-[4px] bg-[#F7F6F3] px-2 py-1 text-[11px] text-[#787774]">
+                          <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] rounded-[4px] bg-[#F5F5F3] px-2 py-1 text-[11px] text-[#787774]">
                             Catatan internal: {item.internalNote}
                           </p>
                         ) : null}

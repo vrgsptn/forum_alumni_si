@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
-  ADMIN_CONTROL_CLASS,
   AdminEmptyState,
   AdminErrorState,
   AdminIconButton,
@@ -10,6 +9,8 @@ import {
   AdminPageHeader,
   AdminPagination,
   AdminPermissionDenied,
+  AdminSelect,
+  AdminStatusDot,
   AdminTableSkeleton,
   EyeIcon,
 } from "@/components/admin/admin-ui";
@@ -142,8 +143,7 @@ export default function AdminFeedbackPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <AdminPageHeader
-        eyebrow="Community Safety & Feedback"
-        title="Masukan &amp; Laporan Pengguna"
+        title="Masukan & Laporan Pengguna"
         description="Kelola aspirasi pengembangan platform, laporan konten tidak pantas, dan pengaduan penyalahgunaan dari anggota forum alumni."
         actions={
           <AdminIconButton
@@ -164,8 +164,8 @@ export default function AdminFeedbackPage() {
       ) : null}
 
       {/* Filter Bar */}
-      <section className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
-        <select
+      <section className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4">
+        <AdminSelect
           aria-label="Filter status laporan"
           value={statusFilter}
           onChange={(e) => {
@@ -173,16 +173,16 @@ export default function AdminFeedbackPage() {
             setStatusFilter(e.target.value as "" | ReportStatus);
             setPage(1);
           }}
-          className={ADMIN_CONTROL_CLASS}
+          className="min-w-[180px]"
         >
           <option value="">Semua Status</option>
           <option value="OPEN">Terbuka (OPEN)</option>
           <option value="INVESTIGATING">Investigasi (INVESTIGATING)</option>
           <option value="RESOLVED">Diselesaikan (RESOLVED)</option>
           <option value="DISMISSED">Ditutup (DISMISSED)</option>
-        </select>
+        </AdminSelect>
 
-        <select
+        <AdminSelect
           aria-label="Filter jenis target laporan"
           value={targetTypeFilter}
           onChange={(e) => {
@@ -190,7 +190,7 @@ export default function AdminFeedbackPage() {
             setTargetTypeFilter(e.target.value as "" | ReportTargetType);
             setPage(1);
           }}
-          className={ADMIN_CONTROL_CLASS}
+          className="min-w-[200px]"
         >
           <option value="">Semua Kategori Target</option>
           <option value="GENERAL_FEEDBACK">Masukan Umum</option>
@@ -198,7 +198,7 @@ export default function AdminFeedbackPage() {
           <option value="REPLY">Komentar / Balasan</option>
           <option value="JOB">Lowongan Kerja</option>
           <option value="USER">Akun Pengguna</option>
-        </select>
+        </AdminSelect>
 
         <button
           type="button"
@@ -209,7 +209,7 @@ export default function AdminFeedbackPage() {
             setTargetTypeFilter("");
             setPage(1);
           }}
-          className="h-9 whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:cursor-not-allowed disabled:opacity-40 sm:ml-auto"
+          className="h-9 whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#ECEBE7] disabled:cursor-not-allowed disabled:opacity-40 sm:ml-auto"
         >
           Reset Filter
         </button>
@@ -225,20 +225,20 @@ export default function AdminFeedbackPage() {
           description="Semua laporan pengguna telah tertangani atau belum ada entri untuk filter ini."
         />
       ) : (
-        <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+        <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left text-xs">
               <thead>
-                <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                  <th className="px-4 py-3 font-medium">Pelapor</th>
-                  <th className="px-4 py-3 font-medium">Kategori</th>
-                  <th className="px-4 py-3 font-medium">Subjek &amp; Ringkasan</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
-                  <th className="px-4 py-3 font-medium">Waktu</th>
-                  <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                  <th className="px-4 py-3 font-semibold">Pelapor</th>
+                  <th className="px-4 py-3 font-semibold">Kategori</th>
+                  <th className="px-4 py-3 font-semibold">Subjek &amp; Ringkasan</th>
+                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">Waktu</th>
+                  <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EAEAEA]">
+              <tbody className="divide-y divide-[#EFEFED]">
                 {reports.map((report) => {
                   const sMeta = getReportStatusMeta(report.status);
                   return (
@@ -246,8 +246,8 @@ export default function AdminFeedbackPage() {
                       key={report.id}
                       className="transition-colors hover:bg-[#F9F9F8]"
                     >
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-[#111111]">
+                      <td className="max-w-[180px] px-4 py-3">
+                        <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                           {report.reporter?.fullName ?? "Pengguna"}
                         </p>
                         <p className="font-mono text-[11px] text-[#787774]">
@@ -255,24 +255,24 @@ export default function AdminFeedbackPage() {
                         </p>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="rounded-full bg-[#F7F6F3] px-2 py-0.5 font-mono text-[10px] font-medium text-[#2F3437]">
+                        <span className="inline-flex items-center whitespace-nowrap rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-2 py-0.5 font-mono text-[10px] font-medium text-[#2F3437]">
                           {getReportTargetLabel(report.targetType)}
                         </span>
                       </td>
                       <td className="max-w-sm px-4 py-3">
-                        <p className="font-medium text-[#111111]">
+                        <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                           {report.subject}
                         </p>
-                        <p className="mt-0.5 line-clamp-2 text-[#787774]">
+                        <p className="mt-0.5 line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere] text-[#6B6A66]">
                           {report.description}
                         </p>
                       </td>
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${sMeta.badgeClass}`}
-                        >
-                          {sMeta.label}
-                        </span>
+                        <AdminStatusDot
+                          label={sMeta.label}
+                          dotClass={sMeta.dotClass}
+                          muted={report.status === "DISMISSED"}
+                        />
                       </td>
                       <td className="px-4 py-3 font-mono text-[11px] text-[#787774]">
                         {formatDateTimeId(report.createdAt)}
@@ -341,15 +341,15 @@ export default function AdminFeedbackPage() {
             onSubmit={(e) => void handleReviewSubmit(e)}
             className="space-y-4 text-xs"
           >
-            <div className="space-y-2 rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-4">
-              <p className="font-medium text-[#111111]">
+            <div className="space-y-2 rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-4">
+              <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
                 {reviewTarget.subject}
               </p>
-              <p className="whitespace-pre-line leading-relaxed text-[#2F3437]">
+              <p className="whitespace-pre-line break-words [overflow-wrap:anywhere] leading-relaxed text-[#2F3437]">
                 {reviewTarget.description}
               </p>
               {reviewTarget.targetId ? (
-                <p className="font-mono text-[10px] text-[#787774]">
+                <p className="break-all font-mono text-[10px] text-[#787774]">
                   Target ID: {reviewTarget.targetId}
                 </p>
               ) : null}
@@ -367,7 +367,8 @@ export default function AdminFeedbackPage() {
                   <label className="block font-medium text-[#111111]">
                     Status Penanganan
                   </label>
-                  <select
+                  <AdminSelect
+                    className="mt-1"
                     value={nextStatus}
                     onChange={(e) =>
                       setNextStatus(
@@ -377,14 +378,13 @@ export default function AdminFeedbackPage() {
                           | "DISMISSED",
                       )
                     }
-                    className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
                   >
                     <option value="INVESTIGATING">
                       Investigasi (INVESTIGATING)
                     </option>
                     <option value="RESOLVED">Diselesaikan (RESOLVED)</option>
                     <option value="DISMISSED">Ditutup / Abaikan (DISMISSED)</option>
-                  </select>
+                  </AdminSelect>
                 </div>
 
                 <div>
@@ -418,11 +418,11 @@ export default function AdminFeedbackPage() {
                 </div>
               </>
             ) : reviewTarget.resolutionNote ? (
-              <div className="rounded-[8px] border border-[#EAEAEA] p-3">
+              <div className="rounded-[8px] border border-[#E6E5E0] p-3">
                 <p className="font-mono text-[10px] uppercase text-[#787774]">
                   Catatan Penyelesaian
                 </p>
-                <p className="mt-1 text-[#111111]">
+                <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-[#111111]">
                   {reviewTarget.resolutionNote}
                 </p>
               </div>

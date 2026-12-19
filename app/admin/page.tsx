@@ -7,6 +7,7 @@ import {
   AdminErrorState,
   AdminIconButton,
   AdminPageHeader,
+  AdminStatusDot,
   AdminSvgTrendChart,
 } from "@/components/admin/admin-ui";
 import {
@@ -134,24 +135,23 @@ export default function AdminOverviewPage() {
     return (
       <div className="mx-auto max-w-5xl space-y-6">
         <AdminPageHeader
-          eyebrow="Console Admin"
           title={`Selamat datang, ${user?.fullName ?? "Administrator"}`}
           description="Ringkasan analitik memerlukan izin analytics.read. Gunakan pintasan di bawah ini untuk membuka modul yang tersedia bagi hak akses akun Anda."
         />
 
-        <section className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAEAEA] pb-4">
+        <section className="rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E5E0] pb-4">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+              <p className="font-sans text-xs font-medium text-[#6B6A66]">
                 Profil Hak Akses Aktif
               </p>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 <span
-                  className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${roleMeta.badgeClass}`}
+                  className={`inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium ${roleMeta.badgeClass}`}
                 >
                   {roleMeta.label}
                 </span>
-                <span className="font-mono text-xs text-[#111111]">
+                <span className="font-mono text-xs tabular-nums text-[#111111]">
                   {activePermissionCount} izin aktif
                 </span>
               </div>
@@ -159,7 +159,7 @@ export default function AdminOverviewPage() {
           </div>
 
           {accessiblePages.length === 0 ? (
-            <p className="mt-4 text-xs text-[#787774]">
+            <p className="mt-4 text-xs text-[#6B6A66]">
               Belum ada modul admin tambahan yang diaktifkan untuk akun ini.
             </p>
           ) : (
@@ -168,13 +168,13 @@ export default function AdminOverviewPage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="flex flex-col justify-between rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] p-4 transition-colors hover:border-[#111111]/30 hover:bg-[#F7F6F3]"
+                  className="flex flex-col justify-between rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-4 transition-colors hover:border-[#111111]/25 hover:bg-[#F5F5F3]"
                 >
                   <div>
-                    <p className="text-xs font-medium text-[#111111]">
+                    <p className="text-xs font-semibold text-[#111111]">
                       {item.label}
                     </p>
-                    <p className="mt-1 text-[11px] leading-relaxed text-[#787774]">
+                    <p className="mt-1 text-[11px] leading-relaxed text-[#6B6A66]">
                       {item.desc}
                     </p>
                   </div>
@@ -202,49 +202,51 @@ export default function AdminOverviewPage() {
   const pendingQueue = overview?.pendingQueue ?? [];
   const recentAudits = overview?.recentAudits ?? [];
 
+  const periodLabel =
+    PERIOD_OPTIONS.find((p) => p.value === period)?.label ?? period;
+
   const kpiCards = [
     {
       label: "Alumni Terdaftar",
       value: metrics.totalAlumni ?? 0,
       sub: `${metrics.totalThreads ?? 0} utas · ${metrics.totalEvents ?? 0} acara`,
-      valueClass: "text-[#111111]",
+      dotClass: "",
     },
     {
       label: "Pendaftar Baru",
       value: metrics.newRegistrations ?? 0,
-      sub: `Periode ${PERIOD_OPTIONS.find((p) => p.value === period)?.label ?? period}`,
-      valueClass: "text-[#1F6C9F]",
+      sub: `Rentang ${periodLabel}`,
+      dotClass: "bg-[#2563EB]",
     },
     {
       label: "Menunggu Verifikasi",
       value: pendingCounts.registrations,
-      sub: `${metrics.pendingVerifications ?? 0} pending · ${metrics.underReviewCount ?? 0} ditinjau · ${metrics.needsRevisionCount ?? 0} revisi`,
-      valueClass: "text-[#956400]",
+      sub: `${metrics.pendingVerifications ?? 0} baru · ${metrics.underReviewCount ?? 0} tinjau · ${metrics.needsRevisionCount ?? 0} revisi`,
+      dotClass: "bg-[#D97706]",
     },
     {
       label: "Terverifikasi",
       value: metrics.verifiedAlumni ?? 0,
-      sub: "Lolos registri atau verifikasi KTM",
-      valueClass: "text-[#346538]",
+      sub: "Registri / KTM",
+      dotClass: "bg-[#16A34A]",
     },
     {
       label: "Ditolak",
       value: metrics.rejectedAlumni ?? 0,
-      sub: "Membutuhkan peninjauan ulang / ditolak",
-      valueClass: "text-[#9F2F2D]",
+      sub: "Perlu tinjau ulang",
+      dotClass: "bg-[#DC2626]",
     },
     {
       label: "Total Alumni Aktif",
       value: metrics.activeAlumni ?? 0,
-      sub: `${metrics.inactiveAccounts ?? 0} nonaktif · ${metrics.suspendedAccounts ?? 0} ditangguhkan`,
-      valueClass: "text-[#111111]",
+      sub: `${metrics.inactiveAccounts ?? 0} nonaktif · ${metrics.suspendedAccounts ?? 0} suspend`,
+      dotClass: "",
     },
   ];
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
       <AdminPageHeader
-        eyebrow="Executive Overview"
         title="Ringkasan Tata Kelola Alumni"
         description="Pantau tren pendaftaran alumni baru, status verifikasi berkas, antrean moderasi yang membutuhkan keputusan, serta jejak audit aktivitas admin."
         actions={
@@ -252,7 +254,7 @@ export default function AdminOverviewPage() {
             <div
               role="group"
               aria-label="Pilih rentang waktu statistik"
-              className="inline-flex h-9 items-center rounded-[7px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5"
+              className="inline-flex h-9 items-center rounded-[7px] border border-[#E6E5E0] bg-[#F5F5F3] p-0.5"
             >
               {PERIOD_OPTIONS.map((opt) => (
                 <button
@@ -266,7 +268,7 @@ export default function AdminOverviewPage() {
                   }}
                   className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-2.5 font-mono text-[11px] font-medium transition-colors ${period === opt.value
                     ? "bg-[#111111] text-[#FFFFFF]"
-                    : "text-[#787774] hover:text-[#111111]"
+                    : "text-[#6B6A66] hover:text-[#111111]"
                     }`}
                 >
                   {opt.label}
@@ -285,54 +287,55 @@ export default function AdminOverviewPage() {
 
       {error ? <AdminErrorState message={error} onRetry={reload} /> : null}
 
-      {/* 6 KPI Cards */}
+      {/* Unified 6-Column Architectural KPI Strip */}
       <section
         aria-label="Indikator kinerja utama alumni"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid grid-cols-2 divide-x divide-y divide-[#EFEFED] overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] md:grid-cols-3 md:divide-y-0 xl:grid-cols-6"
       >
         {isLoading && !overview
           ? Array.from({ length: 6 }).map((_, idx) => (
-            <div
-              key={idx}
-              className="h-28 animate-pulse rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]"
-            />
-          ))
+              <div key={idx} className="p-4 sm:p-5">
+                <div className="h-3 w-20 animate-pulse rounded-[4px] bg-[#F5F5F3]" />
+                <div className="mt-3 h-7 w-12 animate-pulse rounded-[4px] bg-[#F5F5F3]" />
+                <div className="mt-2 h-2.5 w-24 animate-pulse rounded-[4px] bg-[#F5F5F3]" />
+              </div>
+            ))
           : kpiCards.map((card) => (
-            <div
-              key={card.label}
-              className="bento-card rounded-[10px] p-5"
-            >
-              <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                {card.label}
-              </p>
-              <p
-                className={`mt-2 font-mono text-3xl font-medium tracking-tight ${card.valueClass}`}
-              >
-                {card.value}
-              </p>
-              <p className="mt-1.5 truncate font-mono text-[11px] text-[#787774]">
-                {card.sub}
-              </p>
-            </div>
-          ))}
+              <div key={card.label} className="p-4 sm:p-5">
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-[#6B6A66]">
+                  {card.dotClass ? (
+                    <span
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${card.dotClass}`}
+                    />
+                  ) : null}
+                  <span className="truncate">{card.label}</span>
+                </p>
+                <p className="mt-2 font-sans text-[26px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[#111111]">
+                  {card.value}
+                </p>
+                <p className="mt-2 text-[11px] leading-snug tabular-nums text-[#6B6A66]">
+                  {card.sub}
+                </p>
+              </div>
+            ))}
       </section>
 
       {/* Main Grid: Trend Chart + Action Queue */}
       <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6 lg:col-span-8">
-          <div className="mb-4 flex flex-col justify-between gap-2 border-b border-[#EAEAEA] pb-3.5 sm:flex-row sm:items-center">
+        <div className="rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-5 sm:p-6 lg:col-span-8">
+          <div className="mb-4 flex flex-col justify-between gap-2 border-b border-[#E6E5E0] pb-3.5 sm:flex-row sm:items-center">
             <div>
-              <h2 className="font-serif text-lg font-normal text-[#111111]">
+              <h2 className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[#111111]">
                 Tren Pendaftaran Alumni
               </h2>
-              <p className="font-mono text-[11px] text-[#787774]">
+              <p className="mt-0.5 text-xs text-[#6B6A66]">
                 Jumlah akun pendaftar alumni berdasarkan periode terpilih
               </p>
             </div>
             {hasPermission("analytics.read") ? (
               <Link
                 href="/admin/reports"
-                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#111111] hover:underline"
+                className="inline-flex items-center gap-1 font-mono text-[11px] text-[#2F3437] transition-colors hover:text-[#111111] hover:underline"
               >
                 <span>Analitik Lengkap</span>
                 <ArrowRightIcon className="h-3 w-3" />
@@ -341,7 +344,7 @@ export default function AdminOverviewPage() {
           </div>
 
           {isLoading && !overview ? (
-            <div className="h-56 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+            <div className="h-56 animate-pulse rounded-[8px] bg-[#F5F5F3]" />
           ) : (
             <AdminSvgTrendChart
               points={registrationTrend.map((item) => ({
@@ -354,30 +357,30 @@ export default function AdminOverviewPage() {
         </div>
 
         {/* Antrean Membutuhkan Tindakan */}
-        <div className="flex flex-col justify-between rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6 lg:col-span-4">
+        <div className="flex flex-col justify-between rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-5 sm:p-6 lg:col-span-4">
           <div>
-            <h2 className="font-serif text-lg font-normal text-[#111111]">
+            <h2 className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[#111111]">
               Antrean Membutuhkan Tindakan
             </h2>
-            <p className="mt-0.5 font-mono text-[11px] text-[#787774]">
+            <p className="mt-0.5 text-xs text-[#6B6A66]">
               Prioritas tinjauan lintas modul
             </p>
 
-            <div className="mt-4 space-y-2.5">
+            <div className="mt-4 divide-y divide-[#EFEFED] overflow-hidden rounded-[8px] border border-[#E6E5E0]">
               {hasPermission("registrations.read") ? (
                 <Link
                   href="/admin/registrations"
-                  className="flex items-center justify-between rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-3 transition-colors hover:border-[#111111]/30 hover:bg-[#F7F6F3]"
+                  className="flex items-center justify-between bg-[#FFFFFF] px-3.5 py-3 transition-colors hover:bg-[#F5F5F3]"
                 >
                   <div>
                     <p className="text-xs font-medium text-[#111111]">
                       Verifikasi Pendaftaran
                     </p>
-                    <p className="text-[11px] text-[#787774]">
+                    <p className="text-[11px] text-[#6B6A66]">
                       Pending, ditinjau, atau revisi KTM
                     </p>
                   </div>
-                  <span className="rounded-full bg-[#FBF3DB] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#956400]">
+                  <span className="rounded-[5px] bg-[#FEF3C7] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#92400E]">
                     {pendingCounts.registrations}
                   </span>
                 </Link>
@@ -386,19 +389,24 @@ export default function AdminOverviewPage() {
               {hasPermission("requests.read") || hasPermission("content.manage") ? (
                 <Link
                   href="/admin/requests"
-                  className="flex items-center justify-between rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-3 transition-colors hover:border-[#111111]/30 hover:bg-[#F7F6F3]"
+                  className="flex items-center justify-between gap-3 bg-[#FFFFFF] px-3.5 py-3 transition-colors hover:bg-[#F5F5F3]"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-xs font-medium text-[#111111]">
-                      Pengajuan &amp; Moderasi Loker
+                      Pengajuan &amp; Moderasi
                     </p>
-                    <p className="text-[11px] text-[#787774]">
-                      {pendingCounts.changeRequests} perubahan data &middot;{" "}
-                      {pendingCounts.pendingJobs} lowongan
+                    <p className="text-[11px] leading-snug tabular-nums text-[#6B6A66]">
+                      {pendingCounts.changeRequests} perubahan &middot;{" "}
+                      {pendingCounts.pendingJobs} lowongan &middot;{" "}
+                      {pendingCounts.pendingThreads ?? 0} utas &middot;{" "}
+                      {pendingCounts.pendingEvents ?? 0} kegiatan
                     </p>
                   </div>
-                  <span className="rounded-full bg-[#E1F3FE] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#1F6C9F]">
-                    {pendingCounts.changeRequests + pendingCounts.pendingJobs}
+                  <span className="shrink-0 rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#111111]">
+                    {pendingCounts.changeRequests +
+                      pendingCounts.pendingJobs +
+                      (pendingCounts.pendingThreads ?? 0) +
+                      (pendingCounts.pendingEvents ?? 0)}
                   </span>
                 </Link>
               ) : null}
@@ -406,17 +414,17 @@ export default function AdminOverviewPage() {
               {hasPermission("reports.read") ? (
                 <Link
                   href="/admin/feedback"
-                  className="flex items-center justify-between rounded-[8px] border border-[#EAEAEA] bg-[#FBFBFA] px-3.5 py-3 transition-colors hover:border-[#111111]/30 hover:bg-[#F7F6F3]"
+                  className="flex items-center justify-between bg-[#FFFFFF] px-3.5 py-3 transition-colors hover:bg-[#F5F5F3]"
                 >
                   <div>
                     <p className="text-xs font-medium text-[#111111]">
                       Masukan &amp; Laporan
                     </p>
-                    <p className="text-[11px] text-[#787774]">
+                    <p className="text-[11px] text-[#6B6A66]">
                       Laporan terbuka &amp; investigasi
                     </p>
                   </div>
-                  <span className="rounded-full bg-[#FDEBEC] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#9F2F2D]">
+                  <span className="rounded-[5px] bg-[#FDEBEC] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#9F2F2D]">
                     {pendingCounts.openReports}
                   </span>
                 </Link>
@@ -426,11 +434,11 @@ export default function AdminOverviewPage() {
 
           {/* Preview of top pending registrations */}
           {hasPermission("registrations.read") && pendingQueue.length > 0 ? (
-            <div className="mt-5 border-t border-[#EAEAEA] pt-4">
-              <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+            <div className="mt-5 border-t border-[#E6E5E0] pt-4">
+              <p className="text-[11px] font-medium text-[#6B6A66]">
                 Pendaftar Terbaru Menunggu
               </p>
-              <ul className="mt-2.5 space-y-2">
+              <ul className="mt-2.5 space-y-1.5">
                 {pendingQueue.slice(0, 4).map((item) => {
                   const vMeta = getVerificationMeta(
                     item.verificationStatus,
@@ -440,21 +448,20 @@ export default function AdminOverviewPage() {
                     <li key={item.id}>
                       <Link
                         href={`/admin/registrations?userId=${item.id}`}
-                        className="flex items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs transition-colors hover:bg-[#F7F6F3]"
+                        className="flex items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs transition-colors hover:bg-[#F5F5F3]"
                       >
                         <div className="min-w-0">
                           <p className="truncate font-medium text-[#111111]">
                             {item.fullName}
                           </p>
-                          <p className="truncate font-mono text-[10px] text-[#787774]">
+                          <p className="truncate font-mono text-[10px] text-[#6B6A66]">
                             {item.nim} &middot; {item.studyProgram}
                           </p>
                         </div>
-                        <span
-                          className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${vMeta.badgeClass}`}
-                        >
-                          {vMeta.label}
-                        </span>
+                        <AdminStatusDot
+                          label={vMeta.label}
+                          dotClass={vMeta.dotClass}
+                        />
                       </Link>
                     </li>
                   );
@@ -466,20 +473,20 @@ export default function AdminOverviewPage() {
       </section>
 
       {/* Recent Audit Activity */}
-      <section className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-        <div className="flex flex-col justify-between gap-2 border-b border-[#EAEAEA] pb-3.5 sm:flex-row sm:items-center">
+      <section className="rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-5 sm:p-6">
+        <div className="flex flex-col justify-between gap-2 border-b border-[#E6E5E0] pb-3.5 sm:flex-row sm:items-center">
           <div>
-            <h2 className="font-serif text-lg font-normal text-[#111111]">
+            <h2 className="font-sans text-[15px] font-semibold tracking-[-0.015em] text-[#111111]">
               Aktivitas Audit Terbaru
             </h2>
-            <p className="font-mono text-[11px] text-[#787774]">
+            <p className="mt-0.5 text-xs text-[#6B6A66]">
               Catatan perubahan status, moderasi, dan tindakan administrator
             </p>
           </div>
           {hasPermission("audit.read") ? (
             <Link
               href="/admin/audit"
-              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#111111] hover:underline"
+              className="inline-flex items-center gap-1 font-mono text-[11px] text-[#2F3437] transition-colors hover:text-[#111111] hover:underline"
             >
               <span>Buka Audit Log Lengkap</span>
               <ArrowRightIcon className="h-3 w-3" />
@@ -492,7 +499,7 @@ export default function AdminOverviewPage() {
             {Array.from({ length: 4 }).map((_, idx) => (
               <div
                 key={idx}
-                className="h-10 animate-pulse rounded-[6px] bg-[#F7F6F3]"
+                className="h-10 animate-pulse rounded-[6px] bg-[#F5F5F3]"
               />
             ))}
           </div>
@@ -504,7 +511,7 @@ export default function AdminOverviewPage() {
             />
           </div>
         ) : (
-          <div className="mt-3 divide-y divide-[#EAEAEA]">
+          <div className="mt-3 divide-y divide-[#EFEFED]">
             {recentAudits.map((log) => {
               const actorRoleMeta = getRoleMeta(log.actorRole);
               return (
@@ -514,28 +521,30 @@ export default function AdminOverviewPage() {
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-[#F7F6F3] px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.04em] text-[#2F3437]">
+                      <span className="rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-2 py-0.5 font-mono text-[10px] font-medium text-[#2F3437]">
                         {log.action}
                       </span>
                       {log.actorEmail ? (
-                        <span className="font-mono text-[11px] text-[#787774]">
+                        <span className="min-w-0 break-all font-mono text-[11px] text-[#6B6A66]">
                           {log.actorEmail}
                         </span>
                       ) : null}
                       {log.actorRole ? (
                         <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${actorRoleMeta.badgeClass}`}
+                          className={`inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[10px] font-medium ${actorRoleMeta.badgeClass}`}
                         >
                           {actorRoleMeta.shortLabel}
                         </span>
                       ) : null}
                     </div>
-                    <p className="text-xs text-[#111111]">{log.summary}</p>
+                    <p className="min-w-0 break-words [overflow-wrap:anywhere] text-xs text-[#111111]">
+                      {log.summary}
+                    </p>
                   </div>
 
                   <span
                     title={formatDateTimeId(log.createdAt)}
-                    className="shrink-0 font-mono text-[11px] text-[#787774]"
+                    className="shrink-0 font-mono text-[11px] tabular-nums text-[#6B6A66]"
                   >
                     {formatRelativeTime(log.createdAt)}
                   </span>

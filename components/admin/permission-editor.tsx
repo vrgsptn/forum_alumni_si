@@ -4,7 +4,9 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import {
   ADMIN_CONTROL_CLASS,
   AdminErrorState,
+  AdminSelect,
   AdminSlideOver,
+  AdminStatusDot,
   AdminTooltip,
 } from "@/components/admin/admin-ui";
 import {
@@ -81,15 +83,17 @@ function areSetsEqual(a: string[], b: string[]): boolean {
   return a.every((item) => setB.has(item));
 }
 
-function DrawerInner({
+function DrawerSlideOver({
   targetUser,
   currentUser,
   initialCatalog,
+  onClose,
   onSaved,
 }: {
   targetUser: AlumniUser;
   currentUser: AlumniUser | null;
   initialCatalog?: RbacCatalogResponse | null;
+  onClose: () => void;
   onSaved?: (updatedUser?: AlumniUser) => void;
 }) {
   const { hasPermission } = useAuth();
@@ -379,361 +383,423 @@ function DrawerInner({
   const roleCannotBeEdited =
     isSelf || (isTargetSuperAdmin && !isCurrentSuperAdmin);
 
+  const showPermissionsFooter =
+    !isLoading &&
+    !loadError &&
+    Boolean(canManagePermissions && detail && !detail.isSuperAdmin);
+
+  const drawerFooter = showPermissionsFooter ? (
+    <div className="space-y-2.5">
+      <input
+        type="text"
+        value={overrideReason}
+        onChange={(e) => setOverrideReason(e.target.value)}
+        placeholder="Alasan penyesuaian hak akses untuk audit log (opsional)..."
+        className={`${ADMIN_CONTROL_CLASS} w-full`}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-mono text-[11px] tabular-nums text-[#6B6A66]">
+          {dirtyCount > 0
+            ? `${dirtyCount} perubahan belum disimpan`
+            : "Semua perubahan sinkron"}
+        </span>
+        <button
+          type="button"
+          disabled={savingPerms || dirtyCount === 0}
+          onClick={() => void handleSavePermissions()}
+          className="inline-flex h-9 items-center whitespace-nowrap rounded-[6px] bg-[#111111] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2A2A28] disabled:opacity-40"
+        >
+          {savingPerms ? "Menyimpan..." : "Simpan Permissions"}
+        </button>
+      </div>
+    </div>
+  ) : undefined;
+
   return (
-    <div className="space-y-6 text-xs">
-      {/* Role Management Section */}
-      {canChangeRole ? (
-        <section className="rounded-[10px] border border-[#EAEAEA] bg-[#FBFBFA] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#787774]">
-                Peran Utama (Role)
-              </p>
-              <p className="mt-0.5 text-xs text-[#2F3437]">
-                Menentukan kumpulan izin dasar pengguna sebelum override khusus.
-              </p>
-            </div>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${getRoleMeta(detail?.role ?? targetUser.role).badgeClass}`}
-            >
-              {getRoleMeta(detail?.role ?? targetUser.role).label}
-            </span>
-          </div>
-
-          {roleFeedback ? (
-            <div
-              className={`mt-3 rounded-[6px] border px-3 py-2 text-xs ${
-                roleFeedback.type === "success"
-                  ? "border-[#346538]/20 bg-[#EDF3EC] text-[#346538]"
-                  : "border-[#9F2F2D]/20 bg-[#FDEBEC] text-[#9F2F2D]"
-              }`}
-            >
-              {roleFeedback.text}
-            </div>
-          ) : null}
-
-          {roleCannotBeEdited ? (
-            <p className="mt-3 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-[11px] text-[#787774]">
-              {isSelf
-                ? "Anda tidak dapat mengubah peran akun Anda sendiri."
-                : "Hanya Super Admin yang dapat mengubah peran akun Super Admin."}
-            </p>
-          ) : (
-            <div className="mt-3 space-y-3">
-              <div>
-                <label
-                  htmlFor="drawer-user-role"
-                  className="block font-medium text-[#111111]"
-                >
-                  Pilih Peran
-                </label>
-                <select
-                  id="drawer-user-role"
-                  value={selectedRole}
-                  onChange={(e) => {
-                    setSelectedRole(e.target.value as UserRole);
-                    setRoleFeedback(null);
-                  }}
-                  className={`${ADMIN_CONTROL_CLASS} mt-1 w-full`}
-                >
-                  {assignableRoles.map((r) => (
-                    <option key={r} value={r}>
-                      {getRoleMeta(r).label} ({r})
-                    </option>
-                  ))}
-                </select>
-                {selectedRoleDescription ? (
-                  <p className="mt-1.5 text-[11px] text-[#787774]">
-                    {selectedRoleDescription}
+    <AdminSlideOver
+      open
+      title={`Role & Hak Akses: ${targetUser.fullName}`}
+      subtitle={`NIM ${targetUser.nim} · ${targetUser.email}`}
+      onClose={onClose}
+      footer={drawerFooter}
+    >
+      {isLoading && !detail ? (
+        <div className="space-y-4">
+          <div className="h-28 animate-pulse rounded-[10px] bg-[#F5F5F3]" />
+          <div className="h-20 animate-pulse rounded-[10px] bg-[#F5F5F3]" />
+          <div className="h-64 animate-pulse rounded-[10px] bg-[#F5F5F3]" />
+        </div>
+      ) : loadError ? (
+        <AdminErrorState
+          message={loadError}
+          onRetry={() => {
+            setIsLoading(true);
+            setLoadError(null);
+            setReloadTick((n) => n + 1);
+          }}
+        />
+      ) : (
+        <div className="space-y-6 text-xs">
+          {/* Role Management Section */}
+          {canChangeRole ? (
+            <section className="rounded-[10px] border border-[#E6E5E0] bg-[#FBFBFA] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-sans text-xs font-semibold text-[#111111]">
+                    Peran Utama (Role)
                   </p>
-                ) : null}
-              </div>
-
-              <label className="flex items-center gap-2 text-[11px] text-[#2F3437]">
-                <input
-                  type="checkbox"
-                  checked={clearOverridesOnRoleChange}
-                  onChange={(e) =>
-                    setClearOverridesOnRoleChange(e.target.checked)
-                  }
-                />
-                <span>
-                  Reset penyesuaian (override) permission saat mengganti role
+                  <p className="mt-0.5 text-xs text-[#6B6A66]">
+                    Menentukan kumpulan izin dasar pengguna sebelum override
+                    khusus.
+                  </p>
+                </div>
+                <span
+                  className={`inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium ${getRoleMeta(detail?.role ?? targetUser.role).badgeClass}`}
+                >
+                  {getRoleMeta(detail?.role ?? targetUser.role).label}
                 </span>
-              </label>
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  disabled={savingRole}
-                  onClick={() => void handleSaveRole()}
-                  className="inline-flex h-9 items-center whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-50"
-                >
-                  {savingRole ? "Menyimpan Role..." : "Simpan Role"}
-                </button>
-              </div>
-            </div>
-          )}
-        </section>
-      ) : null}
-
-      {/* Per-User Permission Overrides Section */}
-      {canManagePermissions && detail ? (
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#787774]">
-                Penyesuaian Hak Akses Per Pengguna
-              </p>
-              <p className="mt-0.5 text-xs text-[#2F3437]">
-                Tambahkan atau cabut izin spesifik tanpa mengubah role utama.
-              </p>
-            </div>
-            {!detail.isSuperAdmin && Object.keys(draftOverrides).length > 0 ? (
-              <AdminTooltip label="Hapus semua override khusus dan ikuti izin bawaan role">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraftOverrides({});
-                    setPermsFeedback(null);
-                  }}
-                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 font-mono text-[11px] text-[#2F3437] transition-colors hover:bg-[#F7F6F3]"
-                >
-                  <RefreshIcon className="h-3 w-3 shrink-0" />
-                  <span>Reset ke Default Role</span>
-                </button>
-              </AdminTooltip>
-            ) : null}
-          </div>
-
-          {/* Summary Pills */}
-          <div className="flex flex-wrap gap-2">
-            <span className="rounded-full border border-[#EAEAEA] bg-[#F7F6F3] px-2.5 py-1 font-mono text-[10px] font-medium text-[#2F3437]">
-              Dari Role: {rolePermissionSet.size}
-            </span>
-            <span className="rounded-full bg-[#EDF3EC] px-2.5 py-1 font-mono text-[10px] font-medium text-[#346538]">
-              Diizinkan (+{grantCount})
-            </span>
-            <span className="rounded-full bg-[#FDEBEC] px-2.5 py-1 font-mono text-[10px] font-medium text-[#9F2F2D]">
-              Dicabut (-{revokeCount})
-            </span>
-            <span className="rounded-full bg-[#E1F3FE] px-2.5 py-1 font-mono text-[10px] font-medium text-[#1F6C9F]">
-              Total Aktif: {effectivePermissionSet.size}
-            </span>
-          </div>
-
-          {detail.isSuperAdmin ? (
-            <div className="flex items-start gap-2.5 rounded-[8px] border border-[#1F6C9F]/25 bg-[#E1F3FE] px-3.5 py-3 text-xs text-[#1F6C9F]">
-              <LockIcon className="mt-0.5 h-4 w-4 shrink-0" />
-              <p>
-                Akun <strong>Super Admin</strong> memiliki seluruh hak akses
-                sistem yang dikunci secara permanen untuk mencegah lockout
-                administratif.
-              </p>
-            </div>
-          ) : (
-            <>
-              {/* Filter & Search */}
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <div className="relative flex-1">
-                  <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Cari nama izin atau key (mis. threads.create)..."
-                    className={`${ADMIN_CONTROL_CLASS} w-full pl-9`}
-                  />
-                </div>
-                <div className="inline-flex h-9 shrink-0 items-center self-start rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5 sm:self-auto">
-                  {(
-                    [
-                      { value: "ALL", label: "Semua" },
-                      { value: "ADMIN", label: "Admin" },
-                      { value: "COMMUNITY", label: "Komunitas" },
-                    ] as const
-                  ).map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setScopeFilter(opt.value)}
-                      className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-2.5 text-[11px] font-medium transition-colors ${
-                        scopeFilter === opt.value
-                          ? "bg-[#FFFFFF] text-[#111111]"
-                          : "text-[#787774] hover:text-[#111111]"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
               </div>
 
-              {permsFeedback ? (
+              {roleFeedback ? (
                 <div
-                  className={`rounded-[6px] border px-3 py-2 text-xs ${
-                    permsFeedback.type === "success"
+                  className={`mt-3 rounded-[6px] border px-3 py-2 text-xs ${
+                    roleFeedback.type === "success"
                       ? "border-[#346538]/20 bg-[#EDF3EC] text-[#346538]"
                       : "border-[#9F2F2D]/20 bg-[#FDEBEC] text-[#9F2F2D]"
                   }`}
                 >
-                  {permsFeedback.text}
+                  {roleFeedback.text}
                 </div>
               ) : null}
 
-              {/* Grouped Permissions */}
-              <div className="space-y-4">
-                {filteredGroups.length === 0 ? (
-                  <p className="rounded-[8px] border border-[#EAEAEA] p-4 text-center text-xs text-[#787774]">
-                    Tidak ada izin yang cocok dengan filter pencarian.
-                  </p>
-                ) : (
-                  filteredGroups.map((grp) => (
-                    <div
-                      key={grp.group}
-                      className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]"
+              {roleCannotBeEdited ? (
+                <p className="mt-3 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 py-2 text-[11px] text-[#6B6A66]">
+                  {isSelf
+                    ? "Anda tidak dapat mengubah peran akun Anda sendiri."
+                    : "Hanya Super Admin yang dapat mengubah peran akun Super Admin."}
+                </p>
+              ) : (
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label
+                      htmlFor="drawer-user-role"
+                      className="block font-medium text-[#111111]"
                     >
-                      <div className="border-b border-[#EAEAEA] bg-[#F7F6F3] px-3.5 py-2">
-                        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-[#787774]">
-                          {grp.group}
-                        </p>
-                      </div>
-                      <div className="divide-y divide-[#EAEAEA]">
-                        {grp.items.map((item) => {
-                          const roleHas = rolePermissionSet.has(item.key);
-                          const overrideEffect = draftOverrides[item.key];
-                          const isEffective = effectivePermissionSet.has(
-                            item.key,
-                          );
-                          const restrictedControl =
-                            !isCurrentSuperAdmin &&
-                            PRIVILEGED_PERMISSION_KEYS.has(item.key);
+                      Pilih Peran
+                    </label>
+                    <AdminSelect
+                      id="drawer-user-role"
+                      className="mt-1"
+                      value={selectedRole}
+                      onChange={(e) => {
+                        setSelectedRole(e.target.value as UserRole);
+                        setRoleFeedback(null);
+                      }}
+                    >
+                      {assignableRoles.map((r) => (
+                        <option key={r} value={r}>
+                          {getRoleMeta(r).label} ({r})
+                        </option>
+                      ))}
+                    </AdminSelect>
+                    {selectedRoleDescription ? (
+                      <p className="mt-1.5 text-[11px] text-[#6B6A66]">
+                        {selectedRoleDescription}
+                      </p>
+                    ) : null}
+                  </div>
 
-                          return (
-                            <div
-                              key={item.key}
-                              className="flex flex-col justify-between gap-3 px-3.5 py-3 sm:flex-row sm:items-center"
-                            >
-                              <div className="min-w-0 space-y-1">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="font-medium text-[#111111]">
-                                    {item.label}
-                                  </span>
-                                  <span
-                                    className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.04em] ${
-                                      isEffective
-                                        ? "bg-[#EDF3EC] text-[#346538]"
-                                        : "bg-[#F7F6F3] text-[#787774]"
-                                    }`}
-                                  >
-                                    {isEffective ? "Aktif" : "Nonaktif"}
-                                  </span>
-                                  {overrideEffect === "GRANT" ? (
-                                    <span className="rounded-full bg-[#E1F3FE] px-2 py-0.5 font-mono text-[9px] font-medium uppercase text-[#1F6C9F]">
-                                      +Khusus
-                                    </span>
-                                  ) : overrideEffect === "REVOKE" ? (
-                                    <span className="rounded-full bg-[#FDEBEC] px-2 py-0.5 font-mono text-[9px] font-medium uppercase text-[#9F2F2D]">
-                                      -Dicabut
-                                    </span>
-                                  ) : null}
-                                </div>
-                                <p className="text-[11px] leading-snug text-[#787774]">
-                                  {item.description}
-                                </p>
-                                <p className="font-mono text-[10px] text-[#A4A39E]">
-                                  {item.key}
-                                </p>
-                              </div>
+                  <label className="flex items-center gap-2 text-[11px] text-[#2F3437]">
+                    <input
+                      type="checkbox"
+                      checked={clearOverridesOnRoleChange}
+                      onChange={(e) =>
+                        setClearOverridesOnRoleChange(e.target.checked)
+                      }
+                    />
+                    <span>
+                      Reset penyesuaian (override) permission saat mengganti
+                      role
+                    </span>
+                  </label>
 
-                              {/* 3-State Segmented Control */}
-                              <div
-                                role="group"
-                                aria-label={`Atur izin ${item.label}`}
-                                className="inline-flex shrink-0 self-start rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5 sm:self-center"
-                              >
-                                <button
-                                  type="button"
-                                  disabled={restrictedControl}
-                                  onClick={() =>
-                                    setOverrideMode(item.key, "DEFAULT")
-                                  }
-                                  className={`rounded-[5px] px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-40 ${
-                                    !overrideEffect
-                                      ? "bg-[#FFFFFF] text-[#111111]"
-                                      : "text-[#787774] hover:text-[#111111]"
-                                  }`}
-                                >
-                                  Default ({roleHas ? "Ya" : "Tidak"})
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={restrictedControl}
-                                  onClick={() =>
-                                    setOverrideMode(item.key, "GRANT")
-                                  }
-                                  className={`rounded-[5px] px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-40 ${
-                                    overrideEffect === "GRANT"
-                                      ? "bg-[#EDF3EC] text-[#346538]"
-                                      : "text-[#787774] hover:text-[#111111]"
-                                  }`}
-                                >
-                                  Izinkan
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={restrictedControl}
-                                  onClick={() =>
-                                    setOverrideMode(item.key, "REVOKE")
-                                  }
-                                  className={`rounded-[5px] px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-40 ${
-                                    overrideEffect === "REVOKE"
-                                      ? "bg-[#FDEBEC] text-[#9F2F2D]"
-                                      : "text-[#787774] hover:text-[#111111]"
-                                  }`}
-                                >
-                                  Cabut
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  ))
-                )}
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      disabled={savingRole}
+                      onClick={() => void handleSaveRole()}
+                      className="inline-flex h-9 items-center whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2A2A28] disabled:opacity-50"
+                    >
+                      {savingRole ? "Menyimpan Role..." : "Simpan Role"}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </section>
+          ) : null}
+
+          {/* Per-User Permission Overrides Section */}
+          {canManagePermissions && detail ? (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-sans text-xs font-semibold text-[#111111]">
+                    Penyesuaian Hak Akses Per Pengguna
+                  </p>
+                  <p className="mt-0.5 text-xs text-[#6B6A66]">
+                    Tambahkan atau cabut izin spesifik tanpa mengubah role
+                    utama.
+                  </p>
+                </div>
+                {!detail.isSuperAdmin &&
+                Object.keys(draftOverrides).length > 0 ? (
+                  <AdminTooltip label="Hapus semua override khusus dan ikuti izin bawaan role">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDraftOverrides({});
+                        setPermsFeedback(null);
+                      }}
+                      className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-2.5 font-mono text-[11px] text-[#2F3437] transition-colors hover:bg-[#F5F5F3]"
+                    >
+                      <RefreshIcon className="h-3 w-3 shrink-0" />
+                      <span>Reset ke Default Role</span>
+                    </button>
+                  </AdminTooltip>
+                ) : null}
               </div>
 
-              {/* Save Footer */}
-              <div className="sticky bottom-0 space-y-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-3.5">
-                <input
-                  type="text"
-                  value={overrideReason}
-                  onChange={(e) => setOverrideReason(e.target.value)}
-                  placeholder="Alasan penyesuaian hak akses untuk audit log (opsional)..."
-                  className={`${ADMIN_CONTROL_CLASS} w-full`}
-                />
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="font-mono text-[11px] text-[#787774]">
-                    {dirtyCount > 0
-                      ? `${dirtyCount} perubahan belum disimpan`
-                      : "Semua perubahan sinkron"}
-                  </span>
-                  <button
-                    type="button"
-                    disabled={savingPerms || dirtyCount === 0}
-                    onClick={() => void handleSavePermissions()}
-                    className="inline-flex h-9 items-center whitespace-nowrap rounded-[6px] bg-[#111111] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-40"
-                  >
-                    {savingPerms ? "Menyimpan..." : "Simpan Permissions"}
-                  </button>
+              {/* Clean Hairline Summary Strip */}
+              <div className="grid grid-cols-2 divide-y divide-[#EFEFED] overflow-hidden rounded-[8px] border border-[#E6E5E0] bg-[#FFFFFF] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                <div className="px-3 py-2.5">
+                  <p className="text-[11px] text-[#6B6A66]">Dari Role</p>
+                  <p className="mt-0.5 font-sans text-base font-semibold tabular-nums text-[#111111]">
+                    {rolePermissionSet.size}
+                  </p>
+                </div>
+                <div className="px-3 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[11px] text-[#6B6A66]">
+                    {grantCount > 0 ? (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#16A34A]" />
+                    ) : null}
+                    <span>Diizinkan</span>
+                  </p>
+                  <p className="mt-0.5 font-sans text-base font-semibold tabular-nums text-[#111111]">
+                    +{grantCount}
+                  </p>
+                </div>
+                <div className="px-3 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[11px] text-[#6B6A66]">
+                    {revokeCount > 0 ? (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
+                    ) : null}
+                    <span>Dicabut</span>
+                  </p>
+                  <p className="mt-0.5 font-sans text-base font-semibold tabular-nums text-[#111111]">
+                    -{revokeCount}
+                  </p>
+                </div>
+                <div className="px-3 py-2.5">
+                  <p className="flex items-center gap-1.5 text-[11px] text-[#6B6A66]">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#111111]" />
+                    <span>Total Aktif</span>
+                  </p>
+                  <p className="mt-0.5 font-sans text-base font-semibold tabular-nums text-[#111111]">
+                    {effectivePermissionSet.size}
+                  </p>
                 </div>
               </div>
-            </>
-          )}
-        </section>
-      ) : null}
-    </div>
+
+              {detail.isSuperAdmin ? (
+                <div className="flex items-start gap-2.5 rounded-[8px] border border-[#E6E5E0] bg-[#F5F5F3] px-3.5 py-3 text-xs text-[#2F3437]">
+                  <LockIcon className="mt-0.5 h-4 w-4 shrink-0" />
+                  <p>
+                    Akun <strong>Super Admin</strong> memiliki seluruh hak akses
+                    sistem yang dikunci secara permanen untuk mencegah lockout
+                    administratif.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Filter & Search */}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div className="relative flex-1">
+                      <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B6A66]" />
+                      <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        placeholder="Cari nama izin atau key (mis. threads.create)..."
+                        className={`${ADMIN_CONTROL_CLASS} w-full pl-9`}
+                      />
+                    </div>
+                    <div className="inline-flex h-9 shrink-0 items-center self-start rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] p-0.5 sm:self-auto">
+                      {(
+                        [
+                          { value: "ALL", label: "Semua" },
+                          { value: "ADMIN", label: "Admin" },
+                          { value: "COMMUNITY", label: "Komunitas" },
+                        ] as const
+                      ).map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setScopeFilter(opt.value)}
+                          className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-2.5 text-[11px] font-medium transition-colors ${
+                            scopeFilter === opt.value
+                              ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                              : "text-[#6B6A66] hover:text-[#111111]"
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {permsFeedback ? (
+                    <div
+                      className={`rounded-[6px] border px-3 py-2 text-xs ${
+                        permsFeedback.type === "success"
+                          ? "border-[#346538]/20 bg-[#EDF3EC] text-[#346538]"
+                          : "border-[#9F2F2D]/20 bg-[#FDEBEC] text-[#9F2F2D]"
+                      }`}
+                    >
+                      {permsFeedback.text}
+                    </div>
+                  ) : null}
+
+                  {/* Grouped Permissions */}
+                  <div className="space-y-4">
+                    {filteredGroups.length === 0 ? (
+                      <p className="rounded-[8px] border border-[#E6E5E0] p-4 text-center text-xs text-[#6B6A66]">
+                        Tidak ada izin yang cocok dengan filter pencarian.
+                      </p>
+                    ) : (
+                      filteredGroups.map((grp) => (
+                        <div
+                          key={grp.group}
+                          className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]"
+                        >
+                          <div className="border-b border-[#E6E5E0] bg-[#F5F5F3] px-3.5 py-2">
+                            <p className="font-sans text-[11px] font-semibold text-[#5C5C58]">
+                              {grp.group}
+                            </p>
+                          </div>
+                          <div className="divide-y divide-[#EFEFED]">
+                            {grp.items.map((item) => {
+                              const roleHas = rolePermissionSet.has(item.key);
+                              const overrideEffect = draftOverrides[item.key];
+                              const isEffective = effectivePermissionSet.has(
+                                item.key,
+                              );
+                              const restrictedControl =
+                                !isCurrentSuperAdmin &&
+                                PRIVILEGED_PERMISSION_KEYS.has(item.key);
+
+                              return (
+                                <div
+                                  key={item.key}
+                                  className="flex flex-col justify-between gap-3 px-3.5 py-3 sm:flex-row sm:items-center"
+                                >
+                                  <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <span className="font-medium text-[#111111]">
+                                        {item.label}
+                                      </span>
+                                      <AdminStatusDot
+                                        label={
+                                          isEffective ? "Aktif" : "Nonaktif"
+                                        }
+                                        dotClass={
+                                          isEffective
+                                            ? "bg-[#16A34A]"
+                                            : "bg-[#9CA3AF]"
+                                        }
+                                        muted={!isEffective}
+                                      />
+                                      {overrideEffect === "GRANT" ? (
+                                        <span className="rounded-[5px] border border-[#111111]/15 bg-[#111111]/[0.05] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#111111]">
+                                          +Khusus
+                                        </span>
+                                      ) : overrideEffect === "REVOKE" ? (
+                                        <span className="rounded-[5px] border border-[#DC2626]/20 bg-[#FDEBEC] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#9F2F2D]">
+                                          -Dicabut
+                                        </span>
+                                      ) : null}
+                                    </div>
+                                    <p className="min-w-0 break-words [overflow-wrap:anywhere] text-[11px] leading-snug text-[#6B6A66]">
+                                      {item.description}
+                                    </p>
+                                    <p className="break-all font-mono text-[10px] text-[#9A9994]">
+                                      {item.key}
+                                    </p>
+                                  </div>
+
+                                  {/* 3-State Segmented Control */}
+                                  <div
+                                    role="group"
+                                    aria-label={`Atur izin ${item.label}`}
+                                    className="inline-flex shrink-0 self-start rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] p-0.5 sm:self-center"
+                                  >
+                                    <button
+                                      type="button"
+                                      disabled={restrictedControl}
+                                      onClick={() =>
+                                        setOverrideMode(item.key, "DEFAULT")
+                                      }
+                                      className={`whitespace-nowrap rounded-[5px] px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-40 ${
+                                        !overrideEffect
+                                          ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                                          : "text-[#6B6A66] hover:text-[#111111]"
+                                      }`}
+                                    >
+                                      Default ({roleHas ? "Ya" : "Tidak"})
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={restrictedControl}
+                                      onClick={() =>
+                                        setOverrideMode(item.key, "GRANT")
+                                      }
+                                      className={`whitespace-nowrap rounded-[5px] px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-40 ${
+                                        overrideEffect === "GRANT"
+                                          ? "bg-[#111111] text-[#FFFFFF]"
+                                          : "text-[#6B6A66] hover:text-[#111111]"
+                                      }`}
+                                    >
+                                      Izinkan
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={restrictedControl}
+                                      onClick={() =>
+                                        setOverrideMode(item.key, "REVOKE")
+                                      }
+                                      className={`whitespace-nowrap rounded-[5px] px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-40 ${
+                                        overrideEffect === "REVOKE"
+                                          ? "bg-[#DC2626] text-[#FFFFFF]"
+                                          : "text-[#6B6A66] hover:text-[#111111]"
+                                      }`}
+                                    >
+                                      Cabut
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </>
+              )}
+            </section>
+          ) : null}
+        </div>
+      )}
+    </AdminSlideOver>
   );
 }
 
@@ -752,29 +818,17 @@ export function UserRolePermissionsDrawer({
   onClose: () => void;
   onSaved?: (updatedUser?: AlumniUser) => void;
 }) {
+  if (!open || !targetUser) return null;
+
   return (
-    <AdminSlideOver
-      open={open && Boolean(targetUser)}
-      title={
-        targetUser
-          ? `Role & Hak Akses: ${targetUser.fullName}`
-          : "Role & Hak Akses"
-      }
-      subtitle={
-        targetUser ? `NIM ${targetUser.nim} · ${targetUser.email}` : undefined
-      }
+    <DrawerSlideOver
+      key={targetUser.id}
+      targetUser={targetUser}
+      currentUser={currentUser}
+      initialCatalog={catalog}
       onClose={onClose}
-    >
-      {open && targetUser ? (
-        <DrawerInner
-          key={targetUser.id}
-          targetUser={targetUser}
-          currentUser={currentUser}
-          initialCatalog={catalog}
-          onSaved={onSaved}
-        />
-      ) : null}
-    </AdminSlideOver>
+      onSaved={onSaved}
+    />
   );
 }
 
@@ -966,25 +1020,25 @@ export function RolePermissionsMatrix({
           return (
             <div
               key={r.role}
-              className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4"
+              className="rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4"
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${roleMeta.badgeClass}`}
+                  className={`inline-flex items-center whitespace-nowrap rounded-[5px] px-2 py-0.5 text-[11px] font-medium ${roleMeta.badgeClass}`}
                 >
                   {roleMeta.shortLabel}
                 </span>
-                <span className="font-mono text-[10px] text-[#787774]">
+                <span className="font-mono text-[10px] text-[#6B6A66]">
                   {r.isLocked ? "Terkunci" : "Editable"}
                 </span>
               </div>
-              <p className="mt-2.5 font-mono text-lg font-medium text-[#111111]">
+              <p className="mt-2.5 font-sans text-lg font-semibold tabular-nums text-[#111111]">
                 {activeCount}{" "}
-                <span className="text-xs font-normal text-[#787774]">
+                <span className="text-xs font-normal text-[#6B6A66]">
                   / {catalog.permissions.length} izin
                 </span>
               </p>
-              <p className="mt-0.5 font-mono text-[11px] text-[#787774]">
+              <p className="mt-0.5 font-mono text-[11px] tabular-nums text-[#6B6A66]">
                 {r.userCount} pengguna
               </p>
             </div>
@@ -1101,9 +1155,9 @@ export function RolePermissionsMatrix({
       ) : null}
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full sm:max-w-sm">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
+          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B6A66]" />
           <input
             type="text"
             value={searchQuery}
@@ -1113,7 +1167,7 @@ export function RolePermissionsMatrix({
           />
         </div>
 
-        <div className="inline-flex h-9 shrink-0 items-center self-start rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5 sm:self-auto">
+        <div className="inline-flex h-9 shrink-0 items-center self-start rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] p-0.5 sm:self-auto">
           {(
             [
               { value: "ALL", label: "Semua Scope" },
@@ -1127,8 +1181,8 @@ export function RolePermissionsMatrix({
               onClick={() => setScopeFilter(opt.value)}
               className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3 text-xs font-medium transition-colors ${
                 scopeFilter === opt.value
-                  ? "bg-[#FFFFFF] text-[#111111]"
-                  : "text-[#787774] hover:text-[#111111]"
+                  ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
+                  : "text-[#6B6A66] hover:text-[#111111]"
               }`}
             >
               {opt.label}
@@ -1138,25 +1192,25 @@ export function RolePermissionsMatrix({
       </div>
 
       {/* Matrix Table */}
-      <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+      <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                <th className="min-w-[260px] px-4 py-3 font-medium">
+              <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                <th className="min-w-[260px] px-4 py-3 font-semibold">
                   Izin &amp; Kapabilitas
                 </th>
                 {orderedRoles.map((r) => (
                   <th
                     key={r.role}
-                    className="min-w-[105px] px-3 py-3 text-center font-medium"
+                    className="min-w-[105px] px-3 py-3 text-center font-semibold"
                   >
                     <div className="flex flex-col items-center gap-0.5">
                       <span className="text-[#111111]">
                         {getRoleMeta(r.role).shortLabel}
                       </span>
                       {r.isLocked ? (
-                        <span className="text-[9px] text-[#787774]">
+                        <span className="text-[10px] font-normal text-[#6B6A66]">
                           Terkunci
                         </span>
                       ) : null}
@@ -1165,12 +1219,12 @@ export function RolePermissionsMatrix({
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EAEAEA]">
+            <tbody className="divide-y divide-[#EFEFED]">
               {filteredGroups.length === 0 ? (
                 <tr>
                   <td
                     colSpan={orderedRoles.length + 1}
-                    className="px-4 py-8 text-center text-xs text-[#787774]"
+                    className="px-4 py-8 text-center text-xs text-[#6B6A66]"
                   >
                     Tidak ada izin yang cocok dengan filter pencarian.
                   </td>
@@ -1181,7 +1235,7 @@ export function RolePermissionsMatrix({
                     <tr className="bg-[#FBFBFA]">
                       <td
                         colSpan={orderedRoles.length + 1}
-                        className="px-4 py-2 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-[#787774]"
+                        className="px-4 py-2 font-sans text-[11px] font-semibold text-[#5C5C58]"
                       >
                         {grp.group}
                       </td>
@@ -1194,19 +1248,19 @@ export function RolePermissionsMatrix({
                               {item.label}
                             </span>
                             <span
-                              className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] uppercase ${
+                              className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase ${
                                 item.scope === "ADMIN"
-                                  ? "bg-[#E1F3FE] text-[#1F6C9F]"
-                                  : "bg-[#EDF3EC] text-[#346538]"
+                                  ? "border-[#111111]/15 bg-[#111111]/[0.05] text-[#111111]"
+                                  : "border-[#E6E5E0] bg-[#F5F5F3] text-[#5C5C58]"
                               }`}
                             >
                               {item.scope}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11px] text-[#787774]">
+                          <p className="mt-0.5 min-w-0 break-words [overflow-wrap:anywhere] text-[11px] text-[#6B6A66]">
                             {item.description}
                           </p>
-                          <p className="mt-0.5 font-mono text-[10px] text-[#A4A39E]">
+                          <p className="mt-0.5 break-all font-mono text-[10px] text-[#9A9994]">
                             {item.key}
                           </p>
                         </td>
@@ -1223,7 +1277,7 @@ export function RolePermissionsMatrix({
                                 className="px-3 py-3 text-center"
                               >
                                 <AdminTooltip label="Peran Super Admin terkunci untuk mencegah lockout sistem">
-                                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EDF3EC] text-[#346538]">
+                                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] text-[#6B6A66]">
                                     <CheckIcon className="h-3.5 w-3.5" />
                                   </span>
                                 </AdminTooltip>
@@ -1238,7 +1292,7 @@ export function RolePermissionsMatrix({
                                 className="px-3 py-3 text-center"
                               >
                                 {checked ? (
-                                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EDF3EC] text-[#346538]">
+                                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] border border-[#111111]/15 bg-[#111111]/[0.06] text-[#111111]">
                                     <CheckIcon className="h-3.5 w-3.5" />
                                   </span>
                                 ) : (
@@ -1263,8 +1317,8 @@ export function RolePermissionsMatrix({
                                 }
                                 className={`inline-flex h-6 w-6 items-center justify-center rounded-[6px] border transition-colors disabled:opacity-50 ${
                                   checked
-                                    ? "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#333333]"
-                                    : "border-[#EAEAEA] bg-[#FFFFFF] text-transparent hover:border-[#111111]/40"
+                                    ? "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#2F3437]"
+                                    : "border-[#E6E5E0] bg-[#FFFFFF] text-transparent hover:border-[#111111]/40"
                                 }`}
                               >
                                 <CheckIcon className="h-3.5 w-3.5" />
