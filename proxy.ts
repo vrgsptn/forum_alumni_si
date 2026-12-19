@@ -4,6 +4,7 @@ import { AUTH_COOKIE_NAME } from "@/lib/auth-session";
 
 const ALUMNI_PROTECTED_PREFIXES = [
   "/direktori",
+  "/alumni",
   "/lowongan",
   "/kegiatan",
   "/pengumuman",
@@ -143,6 +144,8 @@ export const config = {
     "/",
     "/direktori",
     "/direktori/:path*",
+    "/alumni",
+    "/alumni/:path*",
     "/lowongan",
     "/lowongan/:path*",
     "/kegiatan",

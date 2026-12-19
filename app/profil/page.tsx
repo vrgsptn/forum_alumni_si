@@ -7,6 +7,7 @@ import {
   ActivityIcon,
   ArrowRightIcon,
   CheckIcon,
+  ExternalLinkIcon,
   FileTextIcon,
   LockIcon,
   RefreshIcon,
@@ -16,6 +17,10 @@ import {
 } from "@/components/home/forum-icons";
 import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
+import { CertificatesSection } from "@/components/profile/certificates-section";
+import { ExperiencesSection } from "@/components/profile/experiences-section";
+import { SkillsSection } from "@/components/profile/skills-section";
+import { SocialLinksSection } from "@/components/profile/social-links-section";
 import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -36,6 +41,10 @@ import type {
   ChangeRequestType,
   ProfileChangeRequest,
   RegistrationStatusHistoryItem,
+  SocialLink,
+  UserCertificate,
+  UserExperience,
+  UserSkill,
 } from "@/types/forum";
 
 interface ProfilContentProps {
@@ -71,6 +80,7 @@ function ProfilContent({
   );
   const [roleTitle, setRoleTitle] = useState(user.roleTitle ?? "");
   const [company, setCompany] = useState(user.company ?? "");
+  const [headline, setHeadline] = useState(user.headline ?? "");
   const [concentration, setConcentration] = useState(user.concentration ?? "");
   const [city, setCity] = useState(user.city ?? "");
   const [phone, setPhone] = useState(user.phone ?? "");
@@ -105,6 +115,27 @@ function ProfilContent({
   const [resubmitSaving, setResubmitSaving] = useState(false);
   const [resubmitError, setResubmitError] = useState<string | null>(null);
   const [resubmitSuccess, setResubmitSuccess] = useState<string | null>(null);
+
+  // 1b. Portfolio state (social links, certificates, experiences, skills)
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([]);
+  const [socialLinksLoading, setSocialLinksLoading] = useState(true);
+  const [socialLinksError, setSocialLinksError] = useState<string | null>(null);
+  const [socialLinksTick, setSocialLinksTick] = useState(0);
+
+  const [certificates, setCertificates] = useState<UserCertificate[]>([]);
+  const [certificatesLoading, setCertificatesLoading] = useState(true);
+  const [certificatesError, setCertificatesError] = useState<string | null>(null);
+  const [certificatesTick, setCertificatesTick] = useState(0);
+
+  const [experiences, setExperiences] = useState<UserExperience[]>([]);
+  const [experiencesLoading, setExperiencesLoading] = useState(true);
+  const [experiencesError, setExperiencesError] = useState<string | null>(null);
+  const [experiencesTick, setExperiencesTick] = useState(0);
+
+  const [skills, setSkills] = useState<UserSkill[]>([]);
+  const [skillsLoading, setSkillsLoading] = useState(true);
+  const [skillsError, setSkillsError] = useState<string | null>(null);
+  const [skillsTick, setSkillsTick] = useState(0);
 
   // 3. Registration timeline state
   const [history, setHistory] = useState<RegistrationStatusHistoryItem[]>([]);
@@ -194,6 +225,106 @@ function ProfilContent({
 
   useEffect(() => {
     let cancelled = false;
+    apiFetch<SocialLink[] | { items?: SocialLink[] }>(
+      "/api/users/me/social-links",
+    )
+      .then((res) => {
+        if (cancelled) return;
+        setSocialLinks(unwrapItems<SocialLink>(res, ["items", "data"]));
+        setSocialLinksError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setSocialLinksError(
+          getErrorMessage(err, "Gagal memuat tautan pribadi & sosial Anda."),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setSocialLinksLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [socialLinksTick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<UserCertificate[] | { items?: UserCertificate[] }>(
+      "/api/users/me/certificates",
+    )
+      .then((res) => {
+        if (cancelled) return;
+        setCertificates(
+          unwrapItems<UserCertificate>(res, ["certificates", "items", "data"]),
+        );
+        setCertificatesError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setCertificatesError(
+          getErrorMessage(err, "Gagal memuat daftar lisensi & sertifikasi."),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setCertificatesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [certificatesTick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<UserExperience[] | { items?: UserExperience[] }>(
+      "/api/users/me/experiences",
+    )
+      .then((res) => {
+        if (cancelled) return;
+        setExperiences(
+          unwrapItems<UserExperience>(res, ["experiences", "items", "data"]),
+        );
+        setExperiencesError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setExperiencesError(
+          getErrorMessage(err, "Gagal memuat riwayat pengalaman."),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setExperiencesLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [experiencesTick]);
+
+  useEffect(() => {
+    let cancelled = false;
+    apiFetch<UserSkill[] | { items?: UserSkill[] }>("/api/users/me/skills")
+      .then((res) => {
+        if (cancelled) return;
+        setSkills(unwrapItems<UserSkill>(res, ["skills", "items", "data"]));
+        setSkillsError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setSkillsError(getErrorMessage(err, "Gagal memuat daftar keahlian."));
+      })
+      .finally(() => {
+        if (!cancelled) setSkillsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [skillsTick]);
+
+  useEffect(() => {
+    let cancelled = false;
     apiFetch<ProfileChangeRequest[] | { items?: ProfileChangeRequest[] }>(
       "/api/requests/me",
     )
@@ -227,6 +358,30 @@ function ProfilContent({
     setRequestsLoading(true);
     setRequestsError(null);
     setRequestsTick((n) => n + 1);
+  }, []);
+
+  const reloadSocialLinks = useCallback(() => {
+    setSocialLinksLoading(true);
+    setSocialLinksError(null);
+    setSocialLinksTick((n) => n + 1);
+  }, []);
+
+  const reloadCertificates = useCallback(() => {
+    setCertificatesLoading(true);
+    setCertificatesError(null);
+    setCertificatesTick((n) => n + 1);
+  }, []);
+
+  const reloadExperiences = useCallback(() => {
+    setExperiencesLoading(true);
+    setExperiencesError(null);
+    setExperiencesTick((n) => n + 1);
+  }, []);
+
+  const reloadSkills = useCallback(() => {
+    setSkillsLoading(true);
+    setSkillsError(null);
+    setSkillsTick((n) => n + 1);
   }, []);
 
   function scrollToResubmit() {
@@ -267,6 +422,7 @@ function ProfilContent({
           graduationYear: parsedGradYear,
           roleTitle: roleTitle.trim() || null,
           company: company.trim() || null,
+          headline: headline.trim() || null,
           concentration: concentration.trim() || null,
           bio: bio.trim() || null,
           phone: phone.trim() || null,
@@ -876,6 +1032,35 @@ function ProfilContent({
         </div>
       ) : null}
 
+      {/* Compact Public Profile Overview Strip */}
+      <div className="flex flex-col justify-between gap-3 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] px-5 py-3.5 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold text-[#111111]">
+            Profil Publik Direktori Alumni
+          </p>
+          <p className="mt-0.5 text-[11px] text-[#6B6A66]">
+            {isVerifiedMember && canAccessCommunity
+              ? user.isVisibleInDirectory === false
+                ? "Profil Anda sedang disembunyikan dari pencarian direktori, namun Anda tetap dapat melihat pratinjau."
+                : "Lihat tampilan publik profil lengkap beserta pengalaman, sertifikat, keahlian, dan tautan Anda."
+              : "Profil publik akan dapat diakses oleh sesama anggota setelah akun Anda terverifikasi."}
+          </p>
+        </div>
+        {isVerifiedMember && canAccessCommunity ? (
+          <Link
+            href={`/alumni/${user.id}`}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 self-start rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] sm:self-auto"
+          >
+            <span>Lihat Profil Publik Saya</span>
+            <ExternalLinkIcon className="h-3.5 w-3.5" />
+          </Link>
+        ) : (
+          <span className="inline-flex h-8 shrink-0 items-center self-start rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-3 font-mono text-[10px] text-[#6B6A66] sm:self-auto">
+            Menunggu verifikasi
+          </span>
+        )}
+      </div>
+
       {/* 1. Academic & Verification Identity Card + Timeline */}
       <section className="bento-card rounded-[12px] p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
@@ -987,8 +1172,47 @@ function ProfilContent({
         </div>
       </section>
 
-      {/* For unverified users, place Resubmission immediately above general biodata */}
+      {/* For unverified users, place Resubmission immediately above portfolio & biodata */}
       {!isVerifiedMember ? verificationSection : null}
+
+      {/* 2. LinkedIn-style Portfolio Sections */}
+      <div className="space-y-6">
+        <ExperiencesSection
+          mode="edit"
+          experiences={experiences}
+          onExperiencesChange={setExperiences}
+          isLoading={experiencesLoading}
+          error={experiencesError}
+          onRetry={reloadExperiences}
+        />
+
+        <CertificatesSection
+          mode="edit"
+          certificates={certificates}
+          onCertificatesChange={setCertificates}
+          isLoading={certificatesLoading}
+          error={certificatesError}
+          onRetry={reloadCertificates}
+        />
+
+        <SkillsSection
+          mode="edit"
+          skills={skills}
+          onSkillsChange={setSkills}
+          isLoading={skillsLoading}
+          error={skillsError}
+          onRetry={reloadSkills}
+        />
+
+        <SocialLinksSection
+          mode="edit"
+          links={socialLinks}
+          onLinksChange={setSocialLinks}
+          isLoading={socialLinksLoading}
+          error={socialLinksError}
+          onRetry={reloadSocialLinks}
+        />
+      </div>
 
       {/* 3. Edit Biodata + Privacy + Password Grid */}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start">
@@ -1051,6 +1275,33 @@ function ProfilContent({
                   className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
                 />
               </div>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="prof-headline"
+                  className="block text-xs font-medium text-[#111111]"
+                >
+                  Headline Profil
+                </label>
+                <span className="font-mono text-[10px] tabular-nums text-[#6B6A66]">
+                  {headline.length} / 160
+                </span>
+              </div>
+              <input
+                id="prof-headline"
+                type="text"
+                maxLength={160}
+                value={headline}
+                onChange={(e) => setHeadline(e.target.value)}
+                placeholder="Contoh: Product Systems Analyst | Membantu UMKM Go-Digital · SI '20"
+                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-[#6B6A66]">
+                Ringkasan satu baris yang tampil tepat di bawah nama Anda pada
+                direktori &amp; halaman profil publik.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
