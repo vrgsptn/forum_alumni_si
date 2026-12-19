@@ -25,7 +25,6 @@ import {
   getAnnouncementCategoryStyle,
   getErrorMessage,
   getEventAttendeeCount,
-  isAdminRole,
   isEventAttending,
   unwrapItems,
   type EventWithAttendance,
@@ -49,7 +48,7 @@ function PengumumanContent() {
   const searchParams = useSearchParams();
   const initialTab =
     searchParams.get("tab") === "kegiatan" ? "kegiatan" : "pengumuman";
-  const { user } = useAuth();
+  const { user, canAccessCommunity, hasPermission } = useAuth();
 
   const [activeTab, setActiveTab] = useState<"pengumuman" | "kegiatan">(
     initialTab,
@@ -103,6 +102,7 @@ function PengumumanContent() {
   }, [annSearch]);
 
   useEffect(() => {
+    if (!canAccessCommunity) return;
     let cancelled = false;
     const params = new URLSearchParams();
     if (annCategory !== "Semua") params.set("category", annCategory);
@@ -130,9 +130,10 @@ function PengumumanContent() {
     return () => {
       cancelled = true;
     };
-  }, [annCategory, debouncedAnnSearch, annReloadTick]);
+  }, [canAccessCommunity, annCategory, debouncedAnnSearch, annReloadTick]);
 
   useEffect(() => {
+    if (!canAccessCommunity) return;
     let cancelled = false;
 
     apiFetch<EventWithAttendance[] | { items?: EventWithAttendance[] }>(
@@ -156,7 +157,7 @@ function PengumumanContent() {
     return () => {
       cancelled = true;
     };
-  }, [eventsReloadTick]);
+  }, [canAccessCommunity, eventsReloadTick]);
 
   const reloadAnnouncements = useCallback(() => {
     setAnnLoading(true);
@@ -352,12 +353,12 @@ function PengumumanContent() {
     }
   }
 
-  const isAdmin = isAdminRole(user?.role);
+  const canManageContent = hasPermission("content.manage");
   const canCreateEvent = Boolean(
     user &&
-      (isAdmin ||
-        user.isVerified ||
-        user.verificationStatus === "APPROVED"),
+      (canManageContent ||
+        (hasPermission("events.create") &&
+          (user.isVerified || user.verificationStatus === "APPROVED"))),
   );
 
   return (
@@ -380,7 +381,7 @@ function PengumumanContent() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            {isAdmin && activeTab === "pengumuman" ? (
+            {canManageContent && activeTab === "pengumuman" ? (
               <button
                 type="button"
                 onClick={() => setAnnModalOpen(true)}
@@ -546,7 +547,7 @@ function PengumumanContent() {
                           >
                             {formatDateId(item.publishedAt || item.createdAt)}
                           </time>
-                          {isAdmin ? (
+                          {canManageContent ? (
                             <button
                               type="button"
                               disabled={deletingId === item.id}
@@ -623,7 +624,7 @@ function PengumumanContent() {
                   const dateParts = formatShortDateParts(evt.eventDate);
                   const attendeeCount = getEventAttendeeCount(evt);
                   const canDeleteEvent = Boolean(
-                    user && (user.id === evt.creatorId || isAdmin),
+                    user && (user.id === evt.creatorId || canManageContent),
                   );
 
                   return (

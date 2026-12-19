@@ -20,7 +20,6 @@ import {
   formatRelativeTime,
   getErrorMessage,
   getModerationStatusMeta,
-  isAdminRole,
   unwrapItems,
 } from "@/lib/formatters";
 import type { JobPosting } from "@/types/forum";
@@ -28,7 +27,7 @@ import type { JobPosting } from "@/types/forum";
 const WORK_MODES = ["Semua", "Hibrida", "Penuh Waktu", "Remote", "Magang"] as const;
 
 export default function LowonganPage() {
-  const { user } = useAuth();
+  const { user, canAccessCommunity, hasPermission } = useAuth();
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [workMode, setWorkMode] = useState<string>("Semua");
@@ -59,6 +58,7 @@ export default function LowonganPage() {
   }, [searchInput]);
 
   useEffect(() => {
+    if (!canAccessCommunity) return;
     let cancelled = false;
     const params = new URLSearchParams();
     if (debouncedSearch) params.set("search", debouncedSearch);
@@ -87,7 +87,7 @@ export default function LowonganPage() {
     return () => {
       cancelled = true;
     };
-  }, [debouncedSearch, workMode, onlyMine, reloadTick]);
+  }, [canAccessCommunity, debouncedSearch, workMode, onlyMine, reloadTick]);
 
   const reloadJobs = useCallback(() => {
     setIsLoading(true);
@@ -160,6 +160,9 @@ export default function LowonganPage() {
     }
   }
 
+  const canManageContent = hasPermission("content.manage");
+  const canCreateJob = hasPermission("jobs.create") || canManageContent;
+
   return (
     <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
       <TopNavbar activeNav="lowongan" />
@@ -178,14 +181,20 @@ export default function LowonganPage() {
               langsung dari alumni Sistem Informasi Universitas Widyatama.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setModalOpen(true)}
-            className="inline-flex shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] active:scale-[0.98] md:self-auto"
-          >
-            <PlusIcon className="h-4 w-4" />
-            <span>Bagikan Lowongan</span>
-          </button>
+          {canCreateJob ? (
+            <button
+              type="button"
+              onClick={() => setModalOpen(true)}
+              className="inline-flex shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] active:scale-[0.98] md:self-auto"
+            >
+              <PlusIcon className="h-4 w-4" />
+              <span>Bagikan Lowongan</span>
+            </button>
+          ) : (
+            <span className="inline-flex shrink-0 items-center rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] px-3.5 py-2 text-xs text-[#787774]">
+              Berbagi lowongan dibatasi pada akun Anda
+            </span>
+          )}
         </section>
 
         {/* Filter Bar */}
@@ -292,7 +301,7 @@ export default function LowonganPage() {
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
               {jobs.map((job) => {
                 const canDelete = Boolean(
-                  user && (user.id === job.referrerId || isAdminRole(user.role)),
+                  user && (user.id === job.referrerId || canManageContent),
                 );
                 const moderationMeta =
                   job.moderationStatus && job.moderationStatus !== "APPROVED"

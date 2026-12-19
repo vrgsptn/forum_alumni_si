@@ -11,6 +11,7 @@ import {
 import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
 import { apiFetchEnvelope } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import { getInitials } from "@/lib/auth-session";
 import {
   getAcademicStatusLabel,
@@ -33,6 +34,7 @@ interface DirectoryPayload {
 }
 
 export default function DirektoriPage() {
+  const { canAccessCommunity } = useAuth();
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [cohort, setCohort] = useState("");
@@ -64,6 +66,7 @@ export default function DirektoriPage() {
   }, [searchInput]);
 
   useEffect(() => {
+    if (!canAccessCommunity) return;
     let cancelled = false;
     const params = new URLSearchParams();
     if (debouncedSearch) params.set("search", debouncedSearch);
@@ -101,6 +104,7 @@ export default function DirektoriPage() {
       cancelled = true;
     };
   }, [
+    canAccessCommunity,
     debouncedSearch,
     cohort,
     graduationYear,

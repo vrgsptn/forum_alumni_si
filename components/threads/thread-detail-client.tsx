@@ -26,7 +26,6 @@ import {
   getThreadReplyCount,
   getThreadSupportCount,
   getVerificationMeta,
-  isAdminRole,
 } from "@/lib/formatters";
 import type { Thread, ThreadReply } from "@/types/forum";
 
@@ -34,7 +33,7 @@ export function ThreadDetailClient() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const threadId = params?.id;
-  const { user } = useAuth();
+  const { user, canAccessCommunity, hasPermission } = useAuth();
 
   const [thread, setThread] = useState<Thread | null>(null);
   const [replies, setReplies] = useState<ThreadReply[]>([]);
@@ -54,10 +53,12 @@ export function ThreadDetailClient() {
   const [isSubmittingReply, setIsSubmittingReply] = useState(false);
   const [deletingReplyId, setDeletingReplyId] = useState<string | null>(null);
 
+  const [isPinningThread, setIsPinningThread] = useState(false);
+
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
-    if (!threadId) return;
+    if (!threadId || !canAccessCommunity) return;
     let cancelled = false;
 
     apiFetch<Thread | { thread: Thread; replies?: ThreadReply[] }>(
@@ -101,7 +102,7 @@ export function ThreadDetailClient() {
     return () => {
       cancelled = true;
     };
-  }, [threadId, reloadTick]);
+  }, [threadId, canAccessCommunity, reloadTick]);
 
   const reloadThread = useCallback(() => {
     setIsLoading(true);
@@ -109,8 +110,11 @@ export function ThreadDetailClient() {
     setReloadTick((n) => n + 1);
   }, []);
 
+  const canManageContent = hasPermission("content.manage");
+  const canCreateReply =
+    hasPermission("threads.create") || canManageContent;
   const canModifyThread = Boolean(
-    user && thread && (user.id === thread.authorId || isAdminRole(user.role)),
+    user && thread && (user.id === thread.authorId || canManageContent),
   );
 
   async function handleToggleSupport() {
@@ -229,6 +233,42 @@ export function ThreadDetailClient() {
       setEditError(getErrorMessage(err, "Gagal memperbarui utas."));
     } finally {
       setIsSavingEdit(false);
+    }
+  }
+
+  async function handleTogglePin() {
+    if (!thread || !canManageContent) return;
+    const nextPinned = !thread.isPinned;
+    setIsPinningThread(true);
+    setEditError(null);
+    try {
+      const res = await apiFetch<Thread | { thread: Thread }>(
+        `/api/threads/${thread.id}`,
+        {
+          method: "PATCH",
+          body: JSON.stringify({ isPinned: nextPinned }),
+        },
+      );
+      const updated =
+        res && typeof res === "object" && "thread" in res
+          ? res.thread
+          : (res as Thread);
+
+      setThread((prev) =>
+        prev
+          ? {
+              ...prev,
+              isPinned:
+                typeof updated?.isPinned === "boolean"
+                  ? updated.isPinned
+                  : nextPinned,
+            }
+          : null,
+      );
+    } catch (err) {
+      setEditError(getErrorMessage(err, "Gagal mengubah status sematan utas."));
+    } finally {
+      setIsPinningThread(false);
     }
   }
 
@@ -541,6 +581,22 @@ export function ThreadDetailClient() {
                     Laporkan
                   </Link>
 
+                  {canManageContent && !isEditing ? (
+                    <button
+                      type="button"
+                      disabled={isPinningThread}
+                      onClick={() => void handleTogglePin()}
+                      className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3 py-1.5 text-xs transition-colors disabled:opacity-60 ${
+                        thread.isPinned
+                          ? "border-[#956400]/30 bg-[#FBF3DB] font-medium text-[#956400]"
+                          : "border-[#EAEAEA] bg-[#FFFFFF] text-[#2F3437] hover:bg-[#F7F6F3]"
+                      }`}
+                    >
+                      <PinIcon className="h-3.5 w-3.5" />
+                      <span>{thread.isPinned ? "Lepas Sematan" : "Sematkan"}</span>
+                    </button>
+                  ) : null}
+
                   {canModifyThread && !isEditing ? (
                     <>
                       <button
@@ -595,47 +651,53 @@ export function ThreadDetailClient() {
               <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-[#111111]">
                 Tambahkan Tanggapan
               </h2>
-              <form
-                onSubmit={(e) => void handleSubmitReply(e)}
-                className="mt-3.5 space-y-3"
-              >
-                {replyError ? (
-                  <div
-                    role="alert"
-                    className="rounded-[8px] border border-[#9F2F2D]/15 bg-[#FDEBEC] px-3.5 py-2.5 text-xs text-[#9F2F2D]"
-                  >
-                    {replyError}
+              {!canCreateReply ? (
+                <p className="mt-3 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] px-4 py-3 text-xs text-[#787774]">
+                  Akses menulis balasan diskusi sedang dibatasi pada akun Anda.
+                </p>
+              ) : (
+                <form
+                  onSubmit={(e) => void handleSubmitReply(e)}
+                  className="mt-3.5 space-y-3"
+                >
+                  {replyError ? (
+                    <div
+                      role="alert"
+                      className="rounded-[8px] border border-[#9F2F2D]/15 bg-[#FDEBEC] px-3.5 py-2.5 text-xs text-[#9F2F2D]"
+                    >
+                      {replyError}
+                    </div>
+                  ) : null}
+                  <label htmlFor="reply-content" className="sr-only">
+                    Tulis balasan Anda
+                  </label>
+                  <textarea
+                    id="reply-content"
+                    rows={3}
+                    value={replyContent}
+                    onChange={(e) => {
+                      setReplyContent(e.target.value);
+                      if (replyError) setReplyError(null);
+                    }}
+                    placeholder="Bagikan pengalaman, saran arsitektur, atau pertanyaan lanjutan..."
+                    className="w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3.5 py-2.5 text-sm leading-relaxed text-[#111111] placeholder:text-[#787774]/70 focus:border-[#111111] focus:outline-none"
+                  />
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[11px] text-[#787774]">
+                      {user
+                        ? `Membalas sebagai ${user.fullName}`
+                        : "Masuk untuk mengirim balasan"}
+                    </span>
+                    <button
+                      type="submit"
+                      disabled={isSubmittingReply}
+                      className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] active:scale-[0.98] disabled:opacity-60"
+                    >
+                      {isSubmittingReply ? "Mengirim..." : "Kirim Balasan"}
+                    </button>
                   </div>
-                ) : null}
-                <label htmlFor="reply-content" className="sr-only">
-                  Tulis balasan Anda
-                </label>
-                <textarea
-                  id="reply-content"
-                  rows={3}
-                  value={replyContent}
-                  onChange={(e) => {
-                    setReplyContent(e.target.value);
-                    if (replyError) setReplyError(null);
-                  }}
-                  placeholder="Bagikan pengalaman, saran arsitektur, atau pertanyaan lanjutan..."
-                  className="w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3.5 py-2.5 text-sm leading-relaxed text-[#111111] placeholder:text-[#787774]/70 focus:border-[#111111] focus:outline-none"
-                />
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-[#787774]">
-                    {user
-                      ? `Membalas sebagai ${user.fullName}`
-                      : "Masuk untuk mengirim balasan"}
-                  </span>
-                  <button
-                    type="submit"
-                    disabled={isSubmittingReply}
-                    className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-all hover:bg-[#333333] active:scale-[0.98] disabled:opacity-60"
-                  >
-                    {isSubmittingReply ? "Mengirim..." : "Kirim Balasan"}
-                  </button>
-                </div>
-              </form>
+                </form>
+              )}
             </section>
 
             {/* Replies List */}
@@ -657,7 +719,7 @@ export function ThreadDetailClient() {
                   {replies.map((reply) => {
                     const canDeleteReply = Boolean(
                       user &&
-                        (user.id === reply.authorId || isAdminRole(user.role)),
+                        (user.id === reply.authorId || canManageContent),
                     );
                     const verifiedBadge =
                       reply.author?.verificationStatus === "APPROVED" ||

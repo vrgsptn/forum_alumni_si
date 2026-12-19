@@ -11,6 +11,7 @@ import {
 import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
 import { apiFetch } from "@/lib/api";
+import { useAuth } from "@/lib/auth-context";
 import {
   formatDateTimeId,
   getErrorMessage,
@@ -37,6 +38,7 @@ function resolveInitialTargetType(raw: string | null): ReportTargetType {
 
 function MasukanContent() {
   const searchParams = useSearchParams();
+  const { canAccessCommunity } = useAuth();
   const initialTargetType = resolveInitialTargetType(
     searchParams.get("targetType"),
   );
@@ -58,6 +60,7 @@ function MasukanContent() {
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
+    if (!canAccessCommunity) return;
     let cancelled = false;
     apiFetch<UserReport[] | { items?: UserReport[] }>("/api/reports/me")
       .then((res) => {
@@ -76,7 +79,7 @@ function MasukanContent() {
     return () => {
       cancelled = true;
     };
-  }, [reloadTick]);
+  }, [canAccessCommunity, reloadTick]);
 
   const reloadReports = useCallback(() => {
     setIsLoading(true);

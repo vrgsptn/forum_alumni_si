@@ -35,7 +35,8 @@ import { TopNavbar } from "./top-navbar";
 export function HomepageClient() {
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("search") ?? "";
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, canAccessCommunity, hasPermission } =
+    useAuth();
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [debouncedSearch, setDebouncedSearch] = useState(initialQuery);
@@ -70,6 +71,7 @@ export function HomepageClient() {
   }, [searchQuery]);
 
   useEffect(() => {
+    if (!canAccessCommunity) return;
     let cancelled = false;
 
     Promise.all([
@@ -109,9 +111,10 @@ export function HomepageClient() {
     return () => {
       cancelled = true;
     };
-  }, [sidebarReloadTick]);
+  }, [canAccessCommunity, sidebarReloadTick]);
 
   useEffect(() => {
+    if (!canAccessCommunity) return;
     let cancelled = false;
     const params = new URLSearchParams();
     if (activeCategorySlug !== "all") {
@@ -157,7 +160,14 @@ export function HomepageClient() {
     return () => {
       cancelled = true;
     };
-  }, [activeCategorySlug, debouncedSearch, sortBy, page, threadsReloadTick]);
+  }, [
+    canAccessCommunity,
+    activeCategorySlug,
+    debouncedSearch,
+    sortBy,
+    page,
+    threadsReloadTick,
+  ]);
 
   const reloadSidebar = useCallback(() => {
     setSidebarLoading(true);
@@ -341,6 +351,8 @@ export function HomepageClient() {
     ? getVerificationMeta(user.verificationStatus, user.isVerified)
     : null;
   const totalThreadCount = threadsMeta?.total ?? threads.length;
+  const canCreateThread =
+    hasPermission("threads.create") || hasPermission("content.manage");
 
   return (
     <div className="relative min-h-screen bg-[#FBFBFA] text-[#111111]">
@@ -424,14 +436,23 @@ export function HomepageClient() {
               ) : null}
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setComposerOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all duration-150 hover:bg-[#333333] active:scale-[0.98]"
-                >
-                  <PlusIcon className="h-4 w-4" />
-                  <span>Buat Utas Diskusi</span>
-                </button>
+                {canCreateThread ? (
+                  <button
+                    type="button"
+                    onClick={() => setComposerOpen(true)}
+                    className="inline-flex items-center gap-2 rounded-[6px] bg-[#111111] px-4 py-2.5 text-sm font-medium text-[#FFFFFF] transition-all duration-150 hover:bg-[#333333] active:scale-[0.98]"
+                  >
+                    <PlusIcon className="h-4 w-4" />
+                    <span>Buat Utas Diskusi</span>
+                  </button>
+                ) : (
+                  <span
+                    aria-disabled="true"
+                    className="inline-flex items-center gap-2 rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] px-4 py-2.5 text-xs font-medium text-[#787774]"
+                  >
+                    Pembuatan utas baru dibatasi pada akun Anda
+                  </span>
+                )}
                 <Link
                   href="/direktori"
                   className="inline-flex items-center rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-2.5 text-sm font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3]"
