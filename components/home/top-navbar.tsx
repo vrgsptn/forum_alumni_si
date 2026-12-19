@@ -99,10 +99,28 @@ export function TopNavbar({
 }: TopNavbarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { user: authUser, isAdmin: authIsAdmin, logout } = useAuth();
+  const {
+    user: authUser,
+    isAdmin: authIsAdmin,
+    isVerifiedMember: authIsVerifiedMember,
+    canAccessCommunity: authCanAccessCommunity,
+    hasPermission,
+    logout,
+  } = useAuth();
 
   const resolvedUser = authUser ?? propUser ?? null;
-  const isAdmin = authUser ? authIsAdmin : isAdminRole(resolvedUser?.role);
+  const isAdmin = authUser
+    ? hasPermission("admin.access") && authIsAdmin
+    : isAdminRole(resolvedUser?.role);
+  const canAccessCommunity = authUser
+    ? authCanAccessCommunity
+    : Boolean(
+        isAdmin ||
+          (resolvedUser?.verificationStatus === "APPROVED" &&
+            resolvedUser?.isVerified === true),
+      );
+  const isRestrictedMember = Boolean(resolvedUser) && !canAccessCommunity;
+  void authIsVerifiedMember;
 
   const navItems = useMemo<NavItem[]>(() => {
     if (isAdmin) {
@@ -203,7 +221,7 @@ export function TopNavbar({
         target?.tagName === "SELECT" ||
         target?.isContentEditable;
 
-      if (event.key === "/" && !isTyping) {
+      if (event.key === "/" && !isTyping && canAccessCommunity) {
         event.preventDefault();
         searchInputRef.current?.focus();
       } else if (event.key === "Escape") {
@@ -214,7 +232,7 @@ export function TopNavbar({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [canAccessCommunity]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -304,8 +322,12 @@ export function TopNavbar({
         {/* Left: Brand & Nav Links */}
         <div className="flex items-center gap-7">
           <Link
-            href="/"
-            onClick={() => onSelectNav?.("beranda")}
+            href={canAccessCommunity ? "/" : "/profil"}
+            onClick={() => {
+              if (canAccessCommunity) {
+                onSelectNav?.("beranda");
+              }
+            }}
             className="inline-flex items-center gap-2.5 text-left text-[#111111] transition-opacity hover:opacity-80"
           >
             <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5">
@@ -328,62 +350,80 @@ export function TopNavbar({
             </span>
           </Link>
 
-          <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
-            {navItems.map((item) => {
-              const isActive = activeNav
-                ? activeNav === item.id || isRouteActive(pathname, item)
-                : isRouteActive(pathname, item);
-              return (
-                <Link
-                  key={item.id}
-                  href={item.href}
-                  onClick={() => onSelectNav?.(item.id)}
-                  className={`rounded-[6px] px-3 py-1.5 text-[13px] transition-colors ${
-                    isActive
-                      ? "bg-[#F7F6F3] font-medium text-[#111111]"
-                      : "text-[#787774] hover:bg-[#F7F6F3]/60 hover:text-[#111111]"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
-          </nav>
+          {canAccessCommunity ? (
+            <nav aria-label="Navigasi utama" className="hidden items-center gap-1 md:flex">
+              {navItems.map((item) => {
+                const isActive = activeNav
+                  ? activeNav === item.id || isRouteActive(pathname, item)
+                  : isRouteActive(pathname, item);
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    onClick={() => onSelectNav?.(item.id)}
+                    className={`rounded-[6px] px-3 py-1.5 text-[13px] transition-colors ${
+                      isActive
+                        ? "bg-[#F7F6F3] font-medium text-[#111111]"
+                        : "text-[#787774] hover:bg-[#F7F6F3]/60 hover:text-[#111111]"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </nav>
+          ) : (
+            <div className="hidden items-center gap-2.5 md:flex">
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${verificationMeta.badgeClass}`}
+              >
+                {verificationMeta.label} · Akses Terbatas
+              </span>
+              <Link
+                href="/profil"
+                className="rounded-[6px] bg-[#F7F6F3] px-3 py-1.5 text-[13px] font-medium text-[#111111] transition-colors hover:bg-[#EAEAEA]/60"
+              >
+                Profil &amp; Verifikasi
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Right: Search, Notifications, Profile */}
         <div className="flex items-center gap-2.5">
           {/* Compact Search Input with "/" keystroke badge */}
-          <form onSubmit={handleSearchSubmit} className="relative hidden sm:block">
-            <label htmlFor="navbar-search" className="sr-only">
-              Cari utas atau alumni
-            </label>
-            <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
-            <input
-              ref={searchInputRef}
-              id="navbar-search"
-              name="search"
-              type="text"
-              value={currentSearch}
-              onChange={(e) => handleSearchInput(e.target.value)}
-              placeholder="Cari utas atau alumni..."
-              className="w-48 rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3]/75 py-1.5 pl-8 pr-8 text-xs text-[#111111] placeholder:text-[#787774]/80 transition-all focus:w-64 focus:border-[#111111] focus:bg-[#FFFFFF] focus:outline-none"
-            />
-            {currentSearch ? (
-              <button
-                type="button"
-                onClick={() => handleSearchInput("")}
-                aria-label="Hapus pencarian"
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[#787774] hover:text-[#111111]"
-              >
-                <CloseIcon className="h-3.5 w-3.5" />
-              </button>
-            ) : (
-              <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-[4px] border border-[#EAEAEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#787774]">
-                /
-              </kbd>
-            )}
-          </form>
+          {canAccessCommunity ? (
+            <form onSubmit={handleSearchSubmit} className="relative hidden sm:block">
+              <label htmlFor="navbar-search" className="sr-only">
+                Cari utas atau alumni
+              </label>
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
+              <input
+                ref={searchInputRef}
+                id="navbar-search"
+                name="search"
+                type="text"
+                value={currentSearch}
+                onChange={(e) => handleSearchInput(e.target.value)}
+                placeholder="Cari utas atau alumni..."
+                className="w-48 rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3]/75 py-1.5 pl-8 pr-8 text-xs text-[#111111] placeholder:text-[#787774]/80 transition-all focus:w-64 focus:border-[#111111] focus:bg-[#FFFFFF] focus:outline-none"
+              />
+              {currentSearch ? (
+                <button
+                  type="button"
+                  onClick={() => handleSearchInput("")}
+                  aria-label="Hapus pencarian"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#787774] hover:text-[#111111]"
+                >
+                  <CloseIcon className="h-3.5 w-3.5" />
+                </button>
+              ) : (
+                <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-[4px] border border-[#EAEAEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#787774]">
+                  /
+                </kbd>
+              )}
+            </form>
+          ) : null}
 
           {/* Notifications Popover */}
           <div ref={notifRef} className="relative">
@@ -434,7 +474,7 @@ export function TopNavbar({
                       <li key={notif.id} className="py-3 first:pt-2.5 last:pb-0.5">
                         {notif.linkUrl ? (
                           <Link
-                            href={notif.linkUrl}
+                            href={canAccessCommunity ? notif.linkUrl : "/profil"}
                             onClick={() => setNotifOpen(false)}
                             className="block rounded-[4px] transition-opacity hover:opacity-80"
                           >
@@ -538,16 +578,18 @@ export function TopNavbar({
                     </span>
                   </Link>
 
-                  <Link
-                    href="/masukan"
-                    onClick={() => setProfileOpen(false)}
-                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
-                  >
-                    <span>Masukan &amp; Laporan</span>
-                    <span className="font-mono text-[10px] text-[#787774]">
-                      Bantuan
-                    </span>
-                  </Link>
+                  {!isRestrictedMember ? (
+                    <Link
+                      href="/masukan"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                    >
+                      <span>Masukan &amp; Laporan</span>
+                      <span className="font-mono text-[10px] text-[#787774]">
+                        Bantuan
+                      </span>
+                    </Link>
+                  ) : null}
 
                   {isAdmin ? (
                     <Link
@@ -579,27 +621,43 @@ export function TopNavbar({
       </div>
 
       {/* Mobile Navigation Strip */}
-      <div className="flex items-center gap-1 overflow-x-auto border-t border-[#EAEAEA] px-5 py-2 md:hidden">
-        {navItems.map((item) => {
-          const isActive = activeNav
-            ? activeNav === item.id || isRouteActive(pathname, item)
-            : isRouteActive(pathname, item);
-          return (
-            <Link
-              key={item.id}
-              href={item.href}
-              onClick={() => onSelectNav?.(item.id)}
-              className={`shrink-0 rounded-[6px] px-2.5 py-1 text-xs transition-colors ${
-                isActive
-                  ? "bg-[#F7F6F3] font-medium text-[#111111]"
-                  : "text-[#787774]"
-              }`}
-            >
-              {item.label}
-            </Link>
-          );
-        })}
-      </div>
+      {canAccessCommunity ? (
+        <div className="flex items-center gap-1 overflow-x-auto border-t border-[#EAEAEA] px-5 py-2 md:hidden">
+          {navItems.map((item) => {
+            const isActive = activeNav
+              ? activeNav === item.id || isRouteActive(pathname, item)
+              : isRouteActive(pathname, item);
+            return (
+              <Link
+                key={item.id}
+                href={item.href}
+                onClick={() => onSelectNav?.(item.id)}
+                className={`shrink-0 rounded-[6px] px-2.5 py-1 text-xs transition-colors ${
+                  isActive
+                    ? "bg-[#F7F6F3] font-medium text-[#111111]"
+                    : "text-[#787774]"
+                }`}
+              >
+                {item.label}
+              </Link>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex items-center justify-between gap-2 border-t border-[#EAEAEA] px-5 py-2 md:hidden">
+          <span
+            className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${verificationMeta.badgeClass}`}
+          >
+            {verificationMeta.label} · Akses Terbatas
+          </span>
+          <Link
+            href="/profil"
+            className="rounded-[6px] bg-[#F7F6F3] px-2.5 py-1 text-xs font-medium text-[#111111]"
+          >
+            Profil &amp; Verifikasi
+          </Link>
+        </div>
+      )}
     </header>
   );
 }

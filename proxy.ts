@@ -23,21 +23,115 @@ function isAdminProtectedPath(pathname: string): boolean {
   return pathname === "/admin" || pathname.startsWith("/admin/");
 }
 
-export function proxy(request: NextRequest) {
+function isProfilePath(pathname: string): boolean {
+  return pathname === "/profil" || pathname.startsWith("/profil/");
+}
+
+interface MeCookieUser {
+  role?: string;
+  permissions?: unknown;
+  verificationStatus?: string;
+  isVerified?: boolean;
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const sessionToken = request.cookies.get(AUTH_COOKIE_NAME)?.value?.trim();
   const hasSessionCookie = Boolean(sessionToken);
 
-  if (isAdminProtectedPath(pathname) && !hasSessionCookie) {
-    return NextResponse.redirect(new URL("/admin/login", request.url));
+  if (!hasSessionCookie) {
+    if (isAdminProtectedPath(pathname)) {
+      return NextResponse.redirect(new URL("/admin/login", request.url));
+    }
+    if (isAlumniProtectedPath(pathname)) {
+      return NextResponse.redirect(new URL("/login", request.url));
+    }
+    return NextResponse.next();
   }
 
-  if (isAlumniProtectedPath(pathname) && !hasSessionCookie) {
-    return NextResponse.redirect(new URL("/login", request.url));
-  }
+  try {
+    const backendUrl = process.env.BACKEND_URL || "http://localhost:4000";
+    const meResponse = await fetch(`${backendUrl}/api/auth/me`, {
+      headers: {
+        cookie: request.headers.get("cookie") ?? "",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(2000),
+    });
 
-  if ((pathname === "/login" || pathname === "/register") && hasSessionCookie) {
-    return NextResponse.redirect(new URL("/", request.url));
+    if (meResponse.status === 401) {
+      if (isAdminProtectedPath(pathname)) {
+        const res = NextResponse.redirect(new URL("/admin/login", request.url));
+        res.cookies.delete(AUTH_COOKIE_NAME);
+        return res;
+      }
+      if (isAlumniProtectedPath(pathname)) {
+        const res = NextResponse.redirect(new URL("/login", request.url));
+        res.cookies.delete(AUTH_COOKIE_NAME);
+        return res;
+      }
+      const res = NextResponse.next();
+      res.cookies.delete(AUTH_COOKIE_NAME);
+      return res;
+    }
+
+    if (meResponse.ok) {
+      const json = (await meResponse.json()) as {
+        data?: { user?: MeCookieUser } | MeCookieUser;
+        user?: MeCookieUser;
+      };
+      const u =
+        (json?.data && "user" in json.data ? json.data.user : undefined) ??
+        (json?.data as MeCookieUser | undefined) ??
+        json?.user ??
+        (json as unknown as MeCookieUser);
+
+      const perms = Array.isArray(u?.permissions)
+        ? (u.permissions as unknown[]).filter(
+            (item): item is string => typeof item === "string",
+          )
+        : null;
+
+      const canAdmin = perms
+        ? perms.includes("admin.access")
+        : u?.role === "ADMIN" || u?.role === "SUPER_ADMIN";
+
+      const verified =
+        u?.verificationStatus === "APPROVED" && u?.isVerified === true;
+
+      const canCommunity =
+        canAdmin ||
+        (verified && (perms ? perms.includes("community.access") : true));
+
+      if (pathname === "/login" || pathname === "/register") {
+        return NextResponse.redirect(
+          new URL(canCommunity ? "/" : "/profil", request.url),
+        );
+      }
+
+      if (pathname === "/admin/login") {
+        if (canAdmin) {
+          return NextResponse.redirect(new URL("/admin", request.url));
+        }
+        return NextResponse.next();
+      }
+
+      if (isAdminProtectedPath(pathname) && !canAdmin) {
+        return NextResponse.redirect(
+          new URL(canCommunity ? "/" : "/profil", request.url),
+        );
+      }
+
+      if (
+        isAlumniProtectedPath(pathname) &&
+        !isProfilePath(pathname) &&
+        !canCommunity
+      ) {
+        return NextResponse.redirect(new URL("/profil", request.url));
+      }
+    }
+  } catch {
+    // Fallback cleanly if backend is momentarily unreachable or times out
   }
 
   return NextResponse.next();
@@ -58,6 +152,7 @@ export const config = {
     "/masukan/:path*",
     "/threads/:path*",
     "/admin",
+    "/admin/login",
     "/admin/:path*",
     "/login",
     "/register",

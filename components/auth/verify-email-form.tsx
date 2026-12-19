@@ -202,7 +202,7 @@ export function VerifyEmailForm() {
             <p className="text-xs leading-relaxed text-[#2F3437]">
               {isFullyVerified
                 ? `Identitas akademik atas nama ${verifiedResult.user.fullName} cocok dengan Pangkalan Data Akademik (${verifiedResult.user.university}). Akun Anda kini berstatus disetujui dan terverifikasi penuh.`
-                : `Alamat email ${verifiedResult.user.email} kini aktif dan Anda dapat masuk ke forum. Pendaftaran Anda berstatus menunggu peninjauan administrator untuk verifikasi keanggotaan penuh.`}
+                : `Alamat email ${verifiedResult.user.email} kini aktif. Anda dapat masuk untuk membuka Halaman Profil & Verifikasi guna memantau status persetujuan dan memperbarui data atau dokumen pendukung. Akses ke forum utama akan terbuka setelah administrator menyetujui pendaftaran Anda.`}
             </p>
           </div>
         </div>

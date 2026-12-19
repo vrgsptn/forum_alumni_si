@@ -84,9 +84,24 @@ export function LoginForm() {
         }),
       });
 
-      setUser(response.user);
+      const loggedInUser = response.user;
+      setUser(loggedInUser);
       setStatusMessage(null);
-      router.replace("/");
+
+      const hasAdminAccess = Array.isArray(loggedInUser.permissions)
+        ? loggedInUser.permissions.includes("admin.access")
+        : loggedInUser.role === "ADMIN" || loggedInUser.role === "SUPER_ADMIN";
+      const isVerifiedUser =
+        loggedInUser.verificationStatus === "APPROVED" &&
+        loggedInUser.isVerified === true;
+      const canEnterCommunity =
+        hasAdminAccess ||
+        (isVerifiedUser &&
+          (Array.isArray(loggedInUser.permissions)
+            ? loggedInUser.permissions.includes("community.access")
+            : true));
+
+      router.replace(canEnterCommunity ? "/" : "/profil");
     } catch (error) {
       if (error instanceof ApiError) {
         if (error.status === 403 && error.code === "EMAIL_NOT_VERIFIED") {

@@ -39,6 +39,53 @@ export type ReportTargetType =
 
 export type ReportStatus = "OPEN" | "INVESTIGATING" | "RESOLVED" | "DISMISSED";
 
+export type PermissionEffect = "GRANT" | "REVOKE";
+
+export interface UserPermissionOverride {
+  permission: string;
+  effect: PermissionEffect;
+  reason: string | null;
+  updatedAt: string;
+  grantedBy?: {
+    id: string;
+    fullName: string;
+    email: string;
+  } | null;
+}
+
+export interface PermissionCatalogItem {
+  key: string;
+  label: string;
+  description: string;
+  group: string;
+  scope: "ADMIN" | "COMMUNITY";
+  dependencies?: string[];
+}
+
+export interface RbacRoleSummary {
+  role: UserRole;
+  label: string;
+  description: string;
+  isLocked: boolean;
+  permissions: string[];
+  defaultPermissions: string[];
+  userCount: number;
+}
+
+export interface RbacCatalogResponse {
+  permissions: PermissionCatalogItem[];
+  roles: RbacRoleSummary[];
+}
+
+export interface UserPermissionsDetail {
+  userId: string;
+  role: UserRole;
+  isSuperAdmin: boolean;
+  rolePermissions: string[];
+  overrides: UserPermissionOverride[];
+  effectivePermissions: string[];
+}
+
 export type EventFormat = "Luring" | "Daring" | "Hibrida";
 
 export type AnnouncementCategory =
@@ -62,6 +109,9 @@ export interface AlumniUser {
   academicStatus: AcademicStatus;
   role: UserRole;
   permissions?: string[];
+  rolePermissions?: string[];
+  permissionOverrides?: UserPermissionOverride[];
+  overrideCount?: number;
   accountStatus: AccountStatus;
   suspendReason?: string | null;
   suspendedAt?: string | null;

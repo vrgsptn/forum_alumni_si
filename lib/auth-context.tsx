@@ -14,13 +14,14 @@ import {
 import { usePathname, useRouter } from "next/navigation";
 import { ApiError, apiFetch } from "@/lib/api";
 import { clearClientSessionCookie } from "@/lib/auth-session";
-import { isAdminRole } from "@/lib/formatters";
 import type { AlumniUser } from "@/types/forum";
 
 interface AuthContextValue {
   user: AlumniUser | null;
   isLoading: boolean;
   isAdmin: boolean;
+  isVerifiedMember: boolean;
+  canAccessCommunity: boolean;
   hasPermission: (permission: string) => boolean;
   refreshUser: () => Promise<AlumniUser | null>;
   setUser: (user: AlumniUser | null) => void;
@@ -42,6 +43,11 @@ function isPublicAuthRoute(pathname: string | null): boolean {
   return PUBLIC_AUTH_ROUTES.some(
     (route) => pathname === route || pathname.startsWith(`${route}/`),
   );
+}
+
+function isProfileRoute(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return pathname === "/profil" || pathname.startsWith("/profil/");
 }
 
 function unwrapUserResponse(
@@ -191,8 +197,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [router, setUser],
   );
 
-  const isAdmin = useMemo(() => isAdminRole(user?.role), [user?.role]);
-
   const hasPermission = useCallback(
     (permission: string): boolean => {
       if (!user) return false;
@@ -204,17 +208,76 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const isAdmin = useMemo(() => hasPermission("admin.access"), [hasPermission]);
+
+  const isVerifiedStatus = Boolean(
+    user && user.verificationStatus === "APPROVED" && user.isVerified === true,
+  );
+
+  const isVerifiedMember = Boolean(user && (isAdmin || isVerifiedStatus));
+
+  const canAccessCommunity = Boolean(
+    user && (isAdmin || (isVerifiedStatus && hasPermission("community.access"))),
+  );
+
+  const effectiveIsLoading = isPublic || user !== null ? false : isLoading;
+
+  useEffect(() => {
+    if (
+      effectiveIsLoading ||
+      !user ||
+      pathname === null ||
+      isPublicAuthRoute(pathname)
+    ) {
+      return;
+    }
+
+    if (pathname.startsWith("/admin") && !isAdmin) {
+      router.replace(canAccessCommunity ? "/" : "/profil");
+      return;
+    }
+
+    if (!canAccessCommunity && !isProfileRoute(pathname)) {
+      router.replace("/profil");
+    }
+  }, [effectiveIsLoading, user, pathname, isAdmin, canAccessCommunity, router]);
+
+  const shouldBlockProtectedRender =
+    !isPublic &&
+    pathname !== null &&
+    ((effectiveIsLoading && !user && !pathname.startsWith("/admin")) ||
+      (!effectiveIsLoading &&
+        Boolean(user) &&
+        !canAccessCommunity &&
+        !isProfileRoute(pathname)) ||
+      (!effectiveIsLoading &&
+        Boolean(user) &&
+        pathname.startsWith("/admin") &&
+        !isAdmin));
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
-      isLoading: isPublic || user !== null ? false : isLoading,
+      isLoading: effectiveIsLoading,
       isAdmin,
+      isVerifiedMember,
+      canAccessCommunity,
       hasPermission,
       refreshUser,
       setUser,
       logout,
     }),
-    [user, isPublic, isLoading, isAdmin, hasPermission, refreshUser, setUser, logout],
+    [
+      user,
+      effectiveIsLoading,
+      isAdmin,
+      isVerifiedMember,
+      canAccessCommunity,
+      hasPermission,
+      refreshUser,
+      setUser,
+      logout,
+    ],
   );
 
   return (
@@ -222,7 +285,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       <Suspense fallback={null}>
         <AuthPathnameListener onPathChange={setPathname} />
       </Suspense>
-      {children}
+      {shouldBlockProtectedRender ? (
+        <div className="flex min-h-screen flex-col items-center justify-center bg-[#FBFBFA] px-5 text-center text-[#111111]">
+          <div className="w-full max-w-sm rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] px-6 py-8">
+            <div className="mx-auto h-5 w-5 animate-spin rounded-full border-2 border-[#EAEAEA] border-t-[#111111]" />
+            <p className="mt-4 text-sm font-medium text-[#111111]">
+              {user
+                ? "Mengarahkan ke halaman profil..."
+                : "Memeriksa sesi keanggotaan..."}
+            </p>
+            <p className="mt-1 text-xs text-[#787774]">
+              Portal Forum Alumni SI Universitas Widyatama
+            </p>
+          </div>
+        </div>
+      ) : (
+        children
+      )}
     </AuthContext.Provider>
   );
 }

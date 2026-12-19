@@ -76,7 +76,7 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     label: "Pengajuan & Moderasi",
     href: "/admin/requests",
     icon: SlidersIcon,
-    isAllowed: (can) => can("requests.read"),
+    isAllowed: (can) => can("requests.read") || can("content.manage"),
     getBadge: (counts) => counts.changeRequests + counts.pendingJobs,
   },
   {
@@ -96,17 +96,17 @@ const ADMIN_NAV_ITEMS: AdminNavItem[] = [
   },
   {
     id: "admins",
-    label: "Manajemen Admin",
+    label: "Admin & RBAC",
     href: "/admin/admins",
     icon: ShieldCheckIcon,
-    isAllowed: (can) => can("admins.manage"),
+    isAllowed: (can) => can("admins.manage") || can("permissions.manage"),
   },
   {
     id: "reports",
     label: "Laporan & Ekspor",
     href: "/admin/reports",
     icon: ChartBarIcon,
-    isAllowed: (can) => can("analytics.read"),
+    isAllowed: (can) => can("analytics.read") || can("export.data"),
   },
   {
     id: "audit",
@@ -133,8 +133,15 @@ function isNavItemActive(pathname: string, href: string): boolean {
 
 function AdminShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? "/admin";
-  const { user, isLoading: authLoading, isAdmin, hasPermission, logout } =
-    useAuth();
+  const {
+    user,
+    isLoading: authLoading,
+    canAccessCommunity,
+    hasPermission,
+    logout,
+  } = useAuth();
+  const canAccessAdmin = hasPermission("admin.access");
+  const canReadAnalytics = hasPermission("analytics.read");
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [pendingOpen, setPendingOpen] = useState(false);
@@ -148,7 +155,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
   const isLoginRoute = pathname === "/admin/login";
 
   useEffect(() => {
-    if (isLoginRoute || !isAdmin) return;
+    if (isLoginRoute || !canAccessAdmin || !canReadAnalytics) return;
     let cancelled = false;
 
     apiFetch<AdminOverviewData>("/api/admin/overview")
@@ -168,7 +175,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [isLoginRoute, isAdmin, pathname]);
+  }, [isLoginRoute, canAccessAdmin, canReadAnalytics, pathname]);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -235,7 +242,13 @@ function AdminShellInner({ children }: { children: ReactNode }) {
     );
   }
 
-  if (!authLoading && (!user || !isAdmin)) {
+  if (!authLoading && (!user || !canAccessAdmin)) {
+    const backHref = user && !canAccessCommunity ? "/profil" : "/";
+    const backLabel =
+      user && !canAccessCommunity
+        ? "Kembali ke Profil Saya"
+        : "Kembali ke Website Alumni";
+
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-[#FBFBFA] px-5 py-16 text-[#111111]">
         <div className="w-full max-w-lg rounded-[12px] border border-[#EAEAEA] bg-[#FFFFFF] p-8 text-center sm:p-10">
@@ -259,11 +272,11 @@ function AdminShellInner({ children }: { children: ReactNode }) {
               <ArrowRightIcon className="h-3.5 w-3.5" />
             </Link>
             <Link
-              href="/"
+              href={backHref}
               className="inline-flex items-center gap-2 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-2.5 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
             >
               <ArrowLeftIcon className="h-3.5 w-3.5" />
-              <span>Kembali ke Website Alumni</span>
+              <span>{backLabel}</span>
             </Link>
           </div>
         </div>
@@ -318,20 +331,6 @@ function AdminShellInner({ children }: { children: ReactNode }) {
           </button>
         </div>
 
-        {/* Active Role Pill */}
-        <div className="border-b border-[#2A2A28] px-5 py-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#A4A39E]">
-              Peran Aktif
-            </span>
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${roleMeta.badgeClass}`}
-            >
-              {roleMeta.shortLabel}
-            </span>
-          </div>
-        </div>
-
         {/* Navigation Links */}
         <nav aria-label="Navigasi console admin" className="space-y-1 px-3 py-4">
           {visibleNavItems.map((item) => {
@@ -344,11 +343,10 @@ function AdminShellInner({ children }: { children: ReactNode }) {
                 key={item.id}
                 href={item.href}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center justify-between gap-2.5 rounded-[6px] px-3 py-2 text-[13px] transition-colors ${
-                  active
-                    ? "bg-[#262624] font-medium text-[#FFFFFF]"
-                    : "text-[#B8B7B2] hover:bg-[#1E1E1C] hover:text-[#FFFFFF]"
-                }`}
+                className={`flex items-center justify-between gap-2.5 rounded-[6px] px-3 py-2 text-[13px] transition-colors ${active
+                  ? "bg-[#262624] font-medium text-[#FFFFFF]"
+                  : "text-[#B8B7B2] hover:bg-[#1E1E1C] hover:text-[#FFFFFF]"
+                  }`}
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   <Icon className="h-4 w-4 shrink-0" />
