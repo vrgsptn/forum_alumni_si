@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   AdminEmptyState,
   AdminErrorState,
@@ -12,6 +13,7 @@ import {
   BanIcon,
   EyeIcon,
 } from "@/components/admin/admin-ui";
+import { UserRolePermissionsDrawer } from "@/components/admin/permission-editor";
 import {
   EditIcon,
   PlusIcon,
@@ -31,6 +33,7 @@ import {
   getErrorMessage,
   getRoleMeta,
   getVerificationMeta,
+  isAdminRole,
 } from "@/lib/formatters";
 import type {
   AcademicStatus,
@@ -65,6 +68,11 @@ export default function AdminUsersPage() {
   const canWrite = hasPermission("users.write");
   const canChangeRole = hasPermission("users.role");
   const canDelete = hasPermission("users.delete");
+  const canManagePermissions = hasPermission("permissions.manage");
+  const canManageAdmins = hasPermission("admins.manage");
+  const canReviewRegistrations = hasPermission("registrations.review");
+  const isCurrentSuperAdmin =
+    currentUser?.role === "SUPER_ADMIN" || currentUser?.role === "ADMIN";
 
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -105,7 +113,7 @@ export default function AdminUsersPage() {
     studyProgram: "Sistem Informasi",
     academicStatus: "ALUMNI" as AcademicStatus,
     role: "ALUMNI" as UserRole,
-    verificationStatus: "APPROVED" as VerificationStatus,
+    verificationStatus: "PENDING" as VerificationStatus,
     accountStatus: "ACTIVE" as AccountStatus,
     roleTitle: "",
     company: "",
@@ -147,11 +155,8 @@ export default function AdminUsersPage() {
   const [statusError, setStatusError] = useState<string | null>(null);
   const [savingStatus, setSavingStatus] = useState(false);
 
-  // Role modal
-  const [roleTarget, setRoleTarget] = useState<AlumniUser | null>(null);
-  const [nextRole, setNextRole] = useState<UserRole>("ALUMNI");
-  const [roleError, setRoleError] = useState<string | null>(null);
-  const [savingRole, setSavingRole] = useState(false);
+  // Role & Permissions drawer
+  const [permTarget, setPermTarget] = useState<AlumniUser | null>(null);
 
   // Delete confirm modal
   const [deleteTarget, setDeleteTarget] = useState<AlumniUser | null>(null);
@@ -280,6 +285,10 @@ export default function AdminUsersPage() {
     setCreating(true);
     setCreateError(null);
     try {
+      const resolvedVerification: VerificationStatus = canReviewRegistrations
+        ? createForm.verificationStatus
+        : "PENDING";
+
       const res = await apiFetch<{ user: AlumniUser }>("/api/admin/users", {
         method: "POST",
         body: JSON.stringify({
@@ -295,9 +304,14 @@ export default function AdminUsersPage() {
           faculty: createForm.faculty.trim(),
           studyProgram: createForm.studyProgram.trim(),
           academicStatus: createForm.academicStatus,
-          role: canChangeRole ? createForm.role : "ALUMNI",
-          verificationStatus: createForm.verificationStatus,
-          isVerified: createForm.verificationStatus === "APPROVED",
+          role: canChangeRole
+            ? !isCurrentSuperAdmin &&
+              (createForm.role === "SUPER_ADMIN" || createForm.role === "ADMIN")
+              ? "ALUMNI"
+              : createForm.role
+            : "ALUMNI",
+          verificationStatus: resolvedVerification,
+          isVerified: resolvedVerification === "APPROVED",
           accountStatus: createForm.accountStatus,
           isActive: createForm.accountStatus === "ACTIVE",
           roleTitle: createForm.roleTitle.trim() || null,
@@ -313,6 +327,7 @@ export default function AdminUsersPage() {
         email: "",
         fullName: "",
         password: "",
+        role: "ALUMNI",
         roleTitle: "",
         company: "",
         city: "",
@@ -347,8 +362,12 @@ export default function AdminUsersPage() {
             studyProgram: editForm.studyProgram.trim(),
             concentration: editForm.concentration.trim() || null,
             academicStatus: editForm.academicStatus,
-            verificationStatus: editForm.verificationStatus,
-            isVerified: editForm.verificationStatus === "APPROVED",
+            ...(canReviewRegistrations
+              ? {
+                  verificationStatus: editForm.verificationStatus,
+                  isVerified: editForm.verificationStatus === "APPROVED",
+                }
+              : {}),
             roleTitle: editForm.roleTitle.trim() || null,
             company: editForm.company.trim() || null,
             city: editForm.city.trim() || null,
@@ -408,30 +427,6 @@ export default function AdminUsersPage() {
     }
   }
 
-  async function handleUpdateRole(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!roleTarget) return;
-    setSavingRole(true);
-    setRoleError(null);
-    try {
-      const res = await apiFetch<{ user: AlumniUser }>(
-        `/api/admin/users/${roleTarget.id}/role`,
-        {
-          method: "PATCH",
-          body: JSON.stringify({ role: nextRole }),
-        },
-      );
-      setUsers((prev) =>
-        prev.map((u) => (u.id === res.user.id ? res.user : u)),
-      );
-      setRoleTarget(null);
-    } catch (err) {
-      setRoleError(getErrorMessage(err, "Gagal mengubah peran pengguna."));
-    } finally {
-      setSavingRole(false);
-    }
-  }
-
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
     setDeleting(true);
@@ -460,9 +455,18 @@ export default function AdminUsersPage() {
       <AdminPageHeader
         eyebrow="User & Alumni Directory"
         title="Manajemen Alumni &amp; Pengguna"
-        description="Kelola profil akademik, pisahkan status verifikasi berkas dengan status operasional akun, serta lakukan penangguhan atau perubahan peran."
+        description="Kelola profil akademik, pisahkan status verifikasi berkas dengan status operasional akun, serta atur peran dan penyesuaian hak akses."
         actions={
           <>
+            {canManagePermissions ? (
+              <Link
+                href="/admin/admins?tab=rbac"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#111111] hover:bg-[#F7F6F3]"
+              >
+                <ShieldCheckIcon className="h-3.5 w-3.5" />
+                <span>Matriks Role &amp; Permissions</span>
+              </Link>
+            ) : null}
             <button
               type="button"
               onClick={reloadList}
@@ -476,6 +480,12 @@ export default function AdminUsersPage() {
                 type="button"
                 onClick={() => {
                   setCreateError(null);
+                  setCreateForm((prev) => ({
+                    ...prev,
+                    verificationStatus: canReviewRegistrations
+                      ? "APPROVED"
+                      : "PENDING",
+                  }));
                   setCreateOpen(true);
                 }}
                 className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
@@ -594,7 +604,7 @@ export default function AdminUsersPage() {
                 <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
                   <th className="px-4 py-3 font-medium">Pengguna</th>
                   <th className="px-4 py-3 font-medium">Akademik</th>
-                  <th className="px-4 py-3 font-medium">Peran</th>
+                  <th className="px-4 py-3 font-medium">Peran &amp; Hak Akses</th>
                   <th className="px-4 py-3 font-medium">Status Verifikasi</th>
                   <th className="px-4 py-3 font-medium">Status Akun</th>
                   <th className="px-4 py-3 text-right font-medium">Aksi</th>
@@ -612,6 +622,20 @@ export default function AdminUsersPage() {
                     row.isActive,
                   );
                   const isSelf = row.id === currentUser?.id;
+                  const targetIsAdmin = isAdminRole(row.role);
+                  const targetIsSuperAdmin =
+                    row.role === "SUPER_ADMIN" || row.role === "ADMIN";
+                  const canMutateTarget =
+                    canWrite && (!targetIsAdmin || canManageAdmins);
+                  const canDeleteTarget =
+                    canDelete && !isSelf && (!targetIsAdmin || canManageAdmins);
+                  const canOpenRolePermDrawer =
+                    (canChangeRole || canManagePermissions) &&
+                    !isSelf &&
+                    (!targetIsSuperAdmin || isCurrentSuperAdmin);
+
+                  const permCount = row.permissions?.length;
+                  const overrideCount = row.overrideCount ?? 0;
 
                   return (
                     <tr
@@ -644,11 +668,23 @@ export default function AdminUsersPage() {
                       </td>
 
                       <td className="px-4 py-3">
-                        <span
-                          className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${roleMeta.badgeClass}`}
-                        >
-                          {roleMeta.shortLabel}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${roleMeta.badgeClass}`}
+                          >
+                            {roleMeta.shortLabel}
+                          </span>
+                          {typeof permCount === "number" ? (
+                            <span className="font-mono text-[10px] text-[#787774]">
+                              {permCount} izin
+                            </span>
+                          ) : null}
+                          {overrideCount > 0 ? (
+                            <span className="rounded-full bg-[#E1F3FE] px-2 py-0.5 font-mono text-[9px] font-medium text-[#1F6C9F]">
+                              {overrideCount} override
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
 
                       <td className="px-4 py-3">
@@ -679,7 +715,7 @@ export default function AdminUsersPage() {
                             <EyeIcon className="h-3.5 w-3.5" />
                           </button>
 
-                          {canWrite ? (
+                          {canMutateTarget ? (
                             <button
                               type="button"
                               onClick={() => openEditModal(row)}
@@ -691,7 +727,7 @@ export default function AdminUsersPage() {
                             </button>
                           ) : null}
 
-                          {canWrite && !isSelf ? (
+                          {canMutateTarget && !isSelf ? (
                             <button
                               type="button"
                               onClick={() => {
@@ -708,23 +744,22 @@ export default function AdminUsersPage() {
                             </button>
                           ) : null}
 
-                          {canChangeRole && !isSelf ? (
+                          {canOpenRolePermDrawer ? (
                             <button
                               type="button"
-                              onClick={() => {
-                                setRoleTarget(row);
-                                setNextRole(row.role);
-                                setRoleError(null);
-                              }}
-                              title="Ubah Role"
-                              aria-label={`Ubah role ${row.fullName}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#1F6C9F] hover:bg-[#E1F3FE]"
+                              onClick={() => setPermTarget(row)}
+                              title="Atur Role & Permissions"
+                              aria-label={`Atur Role dan Permissions ${row.fullName}`}
+                              className="inline-flex h-7 items-center gap-1 rounded-[5px] border border-[#EAEAEA] bg-[#FFFFFF] px-2 text-[11px] font-medium text-[#1F6C9F] hover:bg-[#E1F3FE]"
                             >
                               <ShieldCheckIcon className="h-3.5 w-3.5" />
+                              <span className="hidden xl:inline">
+                                Atur Role &amp; Permissions
+                              </span>
                             </button>
                           ) : null}
 
-                          {canDelete && !isSelf ? (
+                          {canDeleteTarget ? (
                             <button
                               type="button"
                               onClick={() => {
@@ -830,6 +865,58 @@ export default function AdminUsersPage() {
                 </dd>
               </div>
             </dl>
+
+            {/* Effective Permissions & Overrides */}
+            <div>
+              <div className="flex items-center justify-between">
+                <h4 className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                  Hak Akses Efektif ({detailData.user.permissions?.length ?? 0})
+                </h4>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase ${getRoleMeta(detailData.user.role).badgeClass}`}
+                >
+                  {getRoleMeta(detailData.user.role).label}
+                </span>
+              </div>
+              {detailData.user.permissions &&
+              detailData.user.permissions.length > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {detailData.user.permissions.map((perm) => {
+                    const isGrantedOverride =
+                      detailData.user.permissionOverrides?.some(
+                        (ov) => ov.permission === perm && ov.effect === "GRANT",
+                      );
+                    return (
+                      <span
+                        key={perm}
+                        className={`rounded-full px-2 py-0.5 font-mono text-[10px] ${
+                          isGrantedOverride
+                            ? "bg-[#E1F3FE] text-[#1F6C9F]"
+                            : "border border-[#EAEAEA] bg-[#F7F6F3] text-[#2F3437]"
+                        }`}
+                      >
+                        {perm}
+                        {isGrantedOverride ? " (+)" : ""}
+                      </span>
+                    );
+                  })}
+                  {detailData.user.permissionOverrides
+                    ?.filter((ov) => ov.effect === "REVOKE")
+                    .map((ov) => (
+                      <span
+                        key={`rev-${ov.permission}`}
+                        className="rounded-full bg-[#FDEBEC] px-2 py-0.5 font-mono text-[10px] text-[#9F2F2D] line-through"
+                      >
+                        {ov.permission} (-)
+                      </span>
+                    ))}
+                </div>
+              ) : (
+                <p className="mt-1.5 text-[#787774]">
+                  Tidak ada hak akses aktif.
+                </p>
+              )}
+            </div>
 
             <div>
               <h4 className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
@@ -1066,21 +1153,65 @@ export default function AdminUsersPage() {
                 Status Verifikasi Awal
               </label>
               <select
-                value={createForm.verificationStatus}
+                disabled={!canReviewRegistrations}
+                value={
+                  canReviewRegistrations
+                    ? createForm.verificationStatus
+                    : "PENDING"
+                }
                 onChange={(e) =>
                   setCreateForm((p) => ({
                     ...p,
                     verificationStatus: e.target.value as VerificationStatus,
                   }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none disabled:bg-[#F7F6F3] disabled:text-[#787774]"
               >
-                <option value="APPROVED">Disetujui</option>
+                {canReviewRegistrations ? (
+                  <option value="APPROVED">Disetujui</option>
+                ) : null}
                 <option value="PENDING">Pending</option>
-                <option value="UNDER_REVIEW">Sedang Ditinjau</option>
+                {canReviewRegistrations ? (
+                  <option value="UNDER_REVIEW">Sedang Ditinjau</option>
+                ) : null}
               </select>
+              {!canReviewRegistrations ? (
+                <p className="mt-1 text-[11px] text-[#787774]">
+                  Membutuhkan izin <span className="font-mono">registrations.review</span> untuk langsung menyetujui akun.
+                </p>
+              ) : null}
             </div>
           </div>
+
+          {canChangeRole ? (
+            <div>
+              <label className="block font-medium text-[#111111]">
+                Peran Awal
+              </label>
+              <select
+                value={createForm.role}
+                onChange={(e) =>
+                  setCreateForm((p) => ({
+                    ...p,
+                    role: e.target.value as UserRole,
+                  }))
+                }
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
+              >
+                <option value="ALUMNI">Anggota Alumni (ALUMNI)</option>
+                <option value="ADMIN_VIEWER">Admin Viewer (ADMIN_VIEWER)</option>
+                <option value="ADMIN_OPERATOR">
+                  Admin Operator (ADMIN_OPERATOR)
+                </option>
+                <option value="ADMIN_VERIFIKATOR">
+                  Admin Verifikator (ADMIN_VERIFIKATOR)
+                </option>
+                {isCurrentSuperAdmin ? (
+                  <option value="SUPER_ADMIN">Super Admin (SUPER_ADMIN)</option>
+                ) : null}
+              </select>
+            </div>
+          ) : null}
 
           <div className="flex justify-end gap-2 border-t border-[#EAEAEA] pt-4">
             <button
@@ -1212,6 +1343,7 @@ export default function AdminUsersPage() {
                 Status Verifikasi
               </label>
               <select
+                disabled={!canReviewRegistrations}
                 value={editForm.verificationStatus}
                 onChange={(e) =>
                   setEditForm((p) => ({
@@ -1219,7 +1351,7 @@ export default function AdminUsersPage() {
                     verificationStatus: e.target.value as VerificationStatus,
                   }))
                 }
-                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
+                className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none disabled:bg-[#F7F6F3] disabled:text-[#787774]"
               >
                 <option value="PENDING">Pending</option>
                 <option value="UNDER_REVIEW">Sedang Ditinjau</option>
@@ -1229,6 +1361,13 @@ export default function AdminUsersPage() {
               </select>
             </div>
           </div>
+
+          {!canReviewRegistrations ? (
+            <p className="rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] px-3 py-2 text-[11px] text-[#787774]">
+              Status verifikasi hanya dapat diubah oleh akun yang memiliki izin{" "}
+              <span className="font-mono">registrations.review</span>.
+            </p>
+          ) : null}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
@@ -1380,66 +1519,22 @@ export default function AdminUsersPage() {
         </form>
       </AdminModal>
 
-      {/* Role Modal */}
-      <AdminModal
-        open={Boolean(roleTarget)}
-        title="Ubah Peran Pengguna"
-        subtitle={
-          roleTarget ? `${roleTarget.fullName} (${roleTarget.email})` : undefined
-        }
-        onClose={() => {
-          if (!savingRole) setRoleTarget(null);
+      {/* Role & Permissions Slide-over Drawer */}
+      <UserRolePermissionsDrawer
+        open={Boolean(permTarget)}
+        targetUser={permTarget}
+        currentUser={currentUser}
+        onClose={() => setPermTarget(null)}
+        onSaved={(updatedUser) => {
+          if (updatedUser) {
+            setUsers((prev) =>
+              prev.map((u) => (u.id === updatedUser.id ? updatedUser : u)),
+            );
+          } else {
+            reloadList();
+          }
         }}
-      >
-        <form
-          onSubmit={(e) => void handleUpdateRole(e)}
-          className="space-y-4 text-xs"
-        >
-          {roleError ? (
-            <div className="rounded-[6px] border border-[#9F2F2D]/20 bg-[#FDEBEC] px-3 py-2 text-[#9F2F2D]">
-              {roleError}
-            </div>
-          ) : null}
-
-          <div>
-            <label className="block font-medium text-[#111111]">
-              Pilih Peran Baru
-            </label>
-            <select
-              value={nextRole}
-              onChange={(e) => setNextRole(e.target.value as UserRole)}
-              className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 focus:border-[#111111] focus:outline-none"
-            >
-              <option value="ALUMNI">Anggota Alumni (ALUMNI)</option>
-              <option value="SUPER_ADMIN">Super Admin (SUPER_ADMIN)</option>
-              <option value="ADMIN_VERIFIKATOR">
-                Admin Verifikator (ADMIN_VERIFIKATOR)
-              </option>
-              <option value="ADMIN_OPERATOR">
-                Admin Operator (ADMIN_OPERATOR)
-              </option>
-              <option value="ADMIN_VIEWER">Admin Viewer (ADMIN_VIEWER)</option>
-            </select>
-          </div>
-
-          <div className="flex justify-end gap-2 border-t border-[#EAEAEA] pt-4">
-            <button
-              type="button"
-              onClick={() => setRoleTarget(null)}
-              className="rounded-[6px] border border-[#EAEAEA] px-4 py-2 font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              disabled={savingRole}
-              className="rounded-[6px] bg-[#111111] px-4 py-2 font-medium text-[#FFFFFF] hover:bg-[#333333] disabled:opacity-50"
-            >
-              {savingRole ? "Menyimpan..." : "Simpan Peran"}
-            </button>
-          </div>
-        </form>
-      </AdminModal>
+      />
 
       {/* Delete Confirm Modal */}
       <AdminModal

@@ -126,9 +126,9 @@ export default function AdminReportsPage() {
     }
   }
 
-  if (!authLoading && !canReadAnalytics) {
+  if (!authLoading && !canReadAnalytics && !canExport) {
     return (
-      <AdminPermissionDenied message="Anda memerlukan izin analytics.read untuk mengakses halaman laporan dan ekspor." />
+      <AdminPermissionDenied message="Anda memerlukan izin analytics.read atau export.data untuk mengakses halaman laporan dan ekspor." />
     );
   }
 
@@ -174,31 +174,33 @@ export default function AdminReportsPage() {
         description="Analisis sebaran alumni berdasarkan periode pendaftaran, status verifikasi, program studi, dan tahun kelulusan beserta unduhan data CSV/Excel."
         actions={
           <>
-            <div
-              role="group"
-              aria-label="Filter periode analitik"
-              className="inline-flex rounded-[8px] border border-[#EAEAEA] bg-[#FFFFFF] p-1"
-            >
-              {PERIOD_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => {
-                    if (opt.value !== period) {
-                      setIsLoading(true);
-                      setPeriod(opt.value);
-                    }
-                  }}
-                  className={`rounded-[6px] px-3 py-1.5 font-mono text-[11px] font-medium transition-colors ${
-                    period === opt.value
-                      ? "bg-[#111111] text-[#FFFFFF]"
-                      : "text-[#787774] hover:text-[#111111]"
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
+            {canReadAnalytics ? (
+              <div
+                role="group"
+                aria-label="Filter periode analitik"
+                className="inline-flex rounded-[8px] border border-[#EAEAEA] bg-[#FFFFFF] p-1"
+              >
+                {PERIOD_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => {
+                      if (opt.value !== period) {
+                        setIsLoading(true);
+                        setPeriod(opt.value);
+                      }
+                    }}
+                    className={`rounded-[6px] px-3 py-1.5 font-mono text-[11px] font-medium transition-colors ${
+                      period === opt.value
+                        ? "bg-[#111111] text-[#FFFFFF]"
+                        : "text-[#787774] hover:text-[#111111]"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
             {canExport ? (
               <>
@@ -229,14 +231,16 @@ export default function AdminReportsPage() {
               </>
             ) : null}
 
-            <button
-              type="button"
-              onClick={reload}
-              aria-label="Segarkan analitik"
-              className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-            >
-              <RefreshIcon className="h-3.5 w-3.5" />
-            </button>
+            {canReadAnalytics ? (
+              <button
+                type="button"
+                onClick={reload}
+                aria-label="Segarkan analitik"
+                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
+              >
+                <RefreshIcon className="h-3.5 w-3.5" />
+              </button>
+            ) : null}
           </>
         }
       />
@@ -257,116 +261,132 @@ export default function AdminReportsPage() {
 
       {error ? <AdminErrorState message={error} onRetry={reload} /> : null}
 
-      {/* Summary KPIs */}
-      <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {isLoading && !analytics
-          ? Array.from({ length: 4 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-24 animate-pulse rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]"
-              />
-            ))
-          : [
-              {
-                label: "Pendaftar di Periode",
-                value: analytics?.totalRegistrationsInPeriod ?? 0,
-                cls: "text-[#111111]",
-              },
-              {
-                label: "Disetujui di Periode",
-                value: analytics?.approvedInPeriod ?? 0,
-                cls: "text-[#346538]",
-              },
-              {
-                label: "Ditolak di Periode",
-                value: analytics?.rejectedInPeriod ?? 0,
-                cls: "text-[#9F2F2D]",
-              },
-              {
-                label: "Total Antrean Menunggu",
-                value: analytics?.pendingTotal ?? 0,
-                cls: "text-[#956400]",
-              },
-            ].map((kpi) => (
-              <div key={kpi.label} className="bento-card rounded-[10px] p-5">
-                <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                  {kpi.label}
-                </p>
-                <p
-                  className={`mt-2 font-mono text-3xl font-medium ${kpi.cls}`}
-                >
-                  {kpi.value}
-                </p>
-              </div>
-            ))}
-      </section>
-
-      {/* Period Trend Chart */}
-      <section className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-        <div className="mb-4 border-b border-[#EAEAEA] pb-3.5">
-          <h2 className="font-serif text-lg font-normal text-[#111111]">
-            Grafik Pendaftaran Periode (
-            {PERIOD_OPTIONS.find((p) => p.value === period)?.label})
-          </h2>
-          <p className="font-mono text-[11px] text-[#787774]">
-            Arahkan kursor pada batang grafik untuk melihat rincian jumlah
-            disetujui dan ditolak
+      {!canReadAnalytics ? (
+        <section className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-6">
+          <p className="font-serif text-lg font-normal text-[#111111]">
+            Ekspor Data Alumni Siap Digunakan
           </p>
-        </div>
-        {isLoading && !analytics ? (
-          <div className="h-56 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
-        ) : (
-          <AdminSvgTrendChart points={seriesPoints} />
-        )}
-      </section>
-
-      {/* 3 Breakdown Panels */}
-      <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-          <h3 className="font-serif text-lg font-normal text-[#111111]">
-            Status Verifikasi Alumni
-          </h3>
-          <p className="mb-4 font-mono text-[11px] text-[#787774]">
-            Proporsi status seluruh alumni terdaftar
+          <p className="mt-1.5 text-xs leading-relaxed text-[#787774]">
+            Akun Anda memiliki izin <span className="font-mono">export.data</span>{" "}
+            untuk mengunduh rekap data alumni dalam format CSV maupun Excel
+            (.xlsx) melalui tombol di kanan atas. Visualisasi grafik analitik
+            memerlukan izin <span className="font-mono">analytics.read</span>.
           </p>
-          {isLoading && !analytics ? (
-            <div className="h-36 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
-          ) : (
-            <AdminDistributionBars items={statusItems} />
-          )}
-        </div>
+        </section>
+      ) : (
+        <>
+          {/* Summary KPIs */}
+          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {isLoading && !analytics
+              ? Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-24 animate-pulse rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]"
+                  />
+                ))
+              : [
+                  {
+                    label: "Pendaftar di Periode",
+                    value: analytics?.totalRegistrationsInPeriod ?? 0,
+                    cls: "text-[#111111]",
+                  },
+                  {
+                    label: "Disetujui di Periode",
+                    value: analytics?.approvedInPeriod ?? 0,
+                    cls: "text-[#346538]",
+                  },
+                  {
+                    label: "Ditolak di Periode",
+                    value: analytics?.rejectedInPeriod ?? 0,
+                    cls: "text-[#9F2F2D]",
+                  },
+                  {
+                    label: "Total Antrean Menunggu",
+                    value: analytics?.pendingTotal ?? 0,
+                    cls: "text-[#956400]",
+                  },
+                ].map((kpi) => (
+                  <div key={kpi.label} className="bento-card rounded-[10px] p-5">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+                      {kpi.label}
+                    </p>
+                    <p
+                      className={`mt-2 font-mono text-3xl font-medium ${kpi.cls}`}
+                    >
+                      {kpi.value}
+                    </p>
+                  </div>
+                ))}
+          </section>
 
-        <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-          <h3 className="font-serif text-lg font-normal text-[#111111]">
-            Distribusi Program Studi
-          </h3>
-          <p className="mb-4 font-mono text-[11px] text-[#787774]">
-            Sebaran alumni berdasarkan program studi
-          </p>
-          {isLoading && !analytics ? (
-            <div className="h-36 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
-          ) : (
-            <AdminDistributionBars items={studyProgramItems} />
-          )}
-        </div>
+          {/* Period Trend Chart */}
+          <section className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
+            <div className="mb-4 border-b border-[#EAEAEA] pb-3.5">
+              <h2 className="font-serif text-lg font-normal text-[#111111]">
+                Grafik Pendaftaran Periode (
+                {PERIOD_OPTIONS.find((p) => p.value === period)?.label})
+              </h2>
+              <p className="font-mono text-[11px] text-[#787774]">
+                Arahkan kursor pada batang grafik untuk melihat rincian jumlah
+                disetujui dan ditolak
+              </p>
+            </div>
+            {isLoading && !analytics ? (
+              <div className="h-56 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+            ) : (
+              <AdminSvgTrendChart points={seriesPoints} />
+            )}
+          </section>
 
-        <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
-          <h3 className="font-serif text-lg font-normal text-[#111111]">
-            Distribusi Tahun Lulus
-          </h3>
-          <p className="mb-4 font-mono text-[11px] text-[#787774]">
-            Rekapitulasi alumni menurut tahun kelulusan
-          </p>
-          {isLoading && !analytics ? (
-            <div className="h-36 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
-          ) : (
-            <AdminDistributionBars
-              items={gradYearItems}
-              emptyLabel="Belum ada alumni dengan data tahun lulus."
-            />
-          )}
-        </div>
-      </section>
+          {/* 3 Breakdown Panels */}
+          <section className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
+              <h3 className="font-serif text-lg font-normal text-[#111111]">
+                Status Verifikasi Alumni
+              </h3>
+              <p className="mb-4 font-mono text-[11px] text-[#787774]">
+                Proporsi status seluruh alumni terdaftar
+              </p>
+              {isLoading && !analytics ? (
+                <div className="h-36 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+              ) : (
+                <AdminDistributionBars items={statusItems} />
+              )}
+            </div>
+
+            <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
+              <h3 className="font-serif text-lg font-normal text-[#111111]">
+                Distribusi Program Studi
+              </h3>
+              <p className="mb-4 font-mono text-[11px] text-[#787774]">
+                Sebaran alumni berdasarkan program studi
+              </p>
+              {isLoading && !analytics ? (
+                <div className="h-36 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+              ) : (
+                <AdminDistributionBars items={studyProgramItems} />
+              )}
+            </div>
+
+            <div className="rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-5 sm:p-6">
+              <h3 className="font-serif text-lg font-normal text-[#111111]">
+                Distribusi Tahun Lulus
+              </h3>
+              <p className="mb-4 font-mono text-[11px] text-[#787774]">
+                Rekapitulasi alumni menurut tahun kelulusan
+              </p>
+              {isLoading && !analytics ? (
+                <div className="h-36 animate-pulse rounded-[8px] bg-[#F7F6F3]" />
+              ) : (
+                <AdminDistributionBars
+                  items={gradYearItems}
+                  emptyLabel="Belum ada alumni dengan data tahun lulus."
+                />
+              )}
+            </div>
+          </section>
+        </>
+      )}
     </div>
   );
 }
