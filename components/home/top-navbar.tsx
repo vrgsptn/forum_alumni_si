@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ThemeToggle } from "@/components/ui/theme-provider";
 import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -327,8 +328,8 @@ export function TopNavbar({
   );
 
   return (
-    <header className="sticky top-0 z-30 border-b border-[#EAEAEA] bg-[#FFFFFF]/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+    <header className="sticky top-0 z-30 border-b border-[#E6E5E0] bg-[#FFFFFF]/95 backdrop-blur-md">
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
         {/* Left: Brand & Nav Links */}
         <div className="flex items-center gap-7">
           <Link
@@ -340,21 +341,19 @@ export function TopNavbar({
             }}
             className="inline-flex items-center gap-2.5 text-left text-[#111111] transition-opacity hover:opacity-80"
           >
-            <span className="relative flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5">
-              <Image
-                src="/images/logo-widyatama.png"
-                alt="Logo Universitas Widyatama"
-                width={36}
-                height={36}
-                className="h-full w-full object-contain"
-                priority
-              />
-            </span>
+            <Image
+              src="/images/logo-widyatama.png"
+              alt="Logo Universitas Widyatama"
+              width={32}
+              height={32}
+              className="h-8 w-8 shrink-0 object-contain"
+              priority
+            />
             <span className="flex flex-col leading-none">
-              <span className="text-sm font-semibold tracking-tight text-[#111111]">
+              <span className="text-[13px] font-semibold tracking-tight text-[#111111]">
                 Forum Alumni SI
               </span>
-              <span className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+              <span className="mt-0.5 text-[11px] text-[#6B6A66]">
                 Universitas Widyatama
               </span>
             </span>
@@ -373,8 +372,8 @@ export function TopNavbar({
                     onClick={() => onSelectNav?.(item.id)}
                     className={`rounded-[6px] px-3 py-1.5 text-[13px] transition-colors ${
                       isActive
-                        ? "bg-[#F7F6F3] font-medium text-[#111111]"
-                        : "text-[#787774] hover:bg-[#F7F6F3]/60 hover:text-[#111111]"
+                        ? "bg-[#F5F5F3] font-medium text-[#111111]"
+                        : "text-[#5C5C58] hover:bg-[#F5F5F3]/70 hover:text-[#111111]"
                     }`}
                   >
                     {item.label}
@@ -384,14 +383,15 @@ export function TopNavbar({
             </nav>
           ) : (
             <div className="hidden items-center gap-2.5 md:flex">
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${verificationMeta.badgeClass}`}
-              >
-                {verificationMeta.label} · Akses Terbatas
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-2.5 py-1 text-xs font-medium text-[#2F3437]">
+                <span
+                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationMeta.dotClass}`}
+                />
+                <span>{verificationMeta.label}</span>
               </span>
               <Link
                 href="/profil"
-                className="rounded-[6px] bg-[#F7F6F3] px-3 py-1.5 text-[13px] font-medium text-[#111111] transition-colors hover:bg-[#EAEAEA]/60"
+                className="rounded-[6px] bg-[#F5F5F3] px-3 py-1.5 text-[13px] font-medium text-[#111111] transition-colors hover:bg-[#E6E5E0]/70"
               >
                 Profil &amp; Verifikasi
               </Link>
@@ -407,7 +407,7 @@ export function TopNavbar({
               <label htmlFor="navbar-search" className="sr-only">
                 Cari utas atau alumni
               </label>
-              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
+              <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6B6A66]" />
               <input
                 ref={searchInputRef}
                 id="navbar-search"
@@ -416,24 +416,27 @@ export function TopNavbar({
                 value={currentSearch}
                 onChange={(e) => handleSearchInput(e.target.value)}
                 placeholder="Cari utas atau alumni..."
-                className="w-48 rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3]/75 py-1.5 pl-8 pr-8 text-xs text-[#111111] placeholder:text-[#787774]/80 transition-all focus:w-64 focus:border-[#111111] focus:bg-[#FFFFFF] focus:outline-none"
+                className="h-8 w-48 rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3]/75 pl-8 pr-8 text-xs text-[#111111] placeholder:text-[#6B6A66]/80 transition-all focus:w-64 focus:border-[#111111] focus:bg-[#FFFFFF] focus:outline-none"
               />
               {currentSearch ? (
                 <button
                   type="button"
                   onClick={() => handleSearchInput("")}
                   aria-label="Hapus pencarian"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#787774] hover:text-[#111111]"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-[#6B6A66] hover:text-[#111111]"
                 >
                   <CloseIcon className="h-3.5 w-3.5" />
                 </button>
               ) : (
-                <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-[4px] border border-[#EAEAEA] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#787774]">
+                <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded-[4px] border border-[#E6E5E0] bg-[#FFFFFF] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[#6B6A66]">
                   /
                 </kbd>
               )}
             </form>
           ) : null}
+
+          {/* Theme Toggle */}
+          <ThemeToggle />
 
           {/* Notifications Popover */}
           <div ref={notifRef} className="relative">
@@ -445,17 +448,17 @@ export function TopNavbar({
               }}
               aria-label="Notifikasi"
               aria-expanded={notifOpen}
-              className="relative flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] text-[#2F3437] transition-colors hover:bg-[#F7F6F3]"
+              className="relative flex h-8 w-8 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] text-[#2F3437] transition-colors hover:bg-[#F5F5F3]"
             >
               <BellIcon className="h-4 w-4" />
               {unreadCount > 0 ? (
-                <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#9F2F2D]" />
+                <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
               ) : null}
             </button>
 
             {notifOpen ? (
-              <div className="absolute right-0 mt-2 w-80 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
-                <div className="flex items-center justify-between border-b border-[#EAEAEA] pb-2.5">
+              <div className="absolute right-0 mt-2 w-80 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4 shadow-[0_4px_16px_rgba(17,17,17,0.06)]">
+                <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-2.5">
                   <span className="text-xs font-semibold text-[#111111]">
                     Notifikasi
                   </span>
@@ -538,36 +541,36 @@ export function TopNavbar({
                 setNotifOpen(false);
               }}
               aria-expanded={profileOpen}
-              className="flex items-center gap-2 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] py-1 pl-1.5 pr-2.5 text-left transition-colors hover:bg-[#F7F6F3]"
+              className="flex items-center gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] py-1 pl-1.5 pr-2.5 text-left transition-colors hover:bg-[#F5F5F3]"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#111111] font-mono text-[10px] font-medium text-[#FFFFFF]">
+              <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#1B2A59] font-mono text-[10px] font-medium text-[#FFFFFF]">
                 {displayInitials}
               </span>
               <span className="hidden text-xs font-medium text-[#111111] lg:inline">
                 {displayName}
               </span>
-              <ChevronDownIcon className="h-3.5 w-3.5 text-[#787774]" />
+              <ChevronDownIcon className="h-3.5 w-3.5 text-[#6B6A66]" />
             </button>
 
             {profileOpen ? (
-              <div className="absolute right-0 mt-2 w-72 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
-                <div className="border-b border-[#EAEAEA] pb-3">
+              <div className="absolute right-0 mt-2 w-72 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4 shadow-[0_4px_16px_rgba(17,17,17,0.06)]">
+                <div className="border-b border-[#E6E5E0] pb-3">
                   <p className="text-sm font-semibold text-[#111111]">
                     {displayName}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#787774]">
+                  <p className="mt-0.5 text-xs text-[#6B6A66]">
                     {displayCompany
                       ? `${displayRoleTitle}, ${displayCompany}`
                       : displayRoleTitle}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-2">
                     {displayCohort ? (
-                      <span className="rounded-full bg-[#EDF3EC] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] text-[#346538]">
+                      <span className="rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-2 py-0.5 text-[10px] font-medium text-[#2F3437]">
                         SI {displayCohort}
                       </span>
                     ) : null}
                     {resolvedUser?.nim ? (
-                      <span className="font-mono text-[11px] text-[#787774]">
+                      <span className="font-mono text-[11px] text-[#6B6A66]">
                         NIM {resolvedUser.nim}
                       </span>
                     ) : null}
@@ -578,13 +581,14 @@ export function TopNavbar({
                   <Link
                     href="/profil"
                     onClick={() => setProfileOpen(false)}
-                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                   >
                     <span>Profil &amp; Verifikasi Saya</span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] ${verificationMeta.badgeClass}`}
-                    >
-                      {verificationMeta.label}
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-[#2F3437]">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationMeta.dotClass}`}
+                      />
+                      <span>{verificationMeta.label}</span>
                     </span>
                   </Link>
 
@@ -592,10 +596,10 @@ export function TopNavbar({
                     <Link
                       href="/masukan"
                       onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                      className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                     >
                       <span>Masukan &amp; Laporan</span>
-                      <span className="font-mono text-[10px] text-[#787774]">
+                      <span className="font-mono text-[10px] text-[#6B6A66]">
                         Bantuan
                       </span>
                     </Link>
@@ -605,14 +609,21 @@ export function TopNavbar({
                     <Link
                       href="/admin"
                       onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
+                      className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                     >
                       <span>Console Admin</span>
-                      <span className="rounded-full bg-[#E1F3FE] px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.04em] text-[#1F6C9F]">
+                      <span className="rounded-[5px] border border-[#1B2A59]/20 bg-[#1B2A59]/[0.06] px-2 py-0.5 text-[10px] font-medium text-[#1B2A59]">
                         Admin
                       </span>
                     </Link>
                   ) : null}
+
+                  <div className="my-2 border-y border-[#E6E5E0] py-2">
+                    <p className="mb-1.5 px-1 text-[11px] font-medium text-[#6B6A66]">
+                      Tema Tampilan
+                    </p>
+                    <ThemeToggle variant="segmented" />
+                  </div>
 
                   <button
                     type="button"
@@ -632,7 +643,7 @@ export function TopNavbar({
 
       {/* Mobile Navigation Strip */}
       {canAccessCommunity ? (
-        <div className="flex items-center gap-1 overflow-x-auto border-t border-[#EAEAEA] px-5 py-2 md:hidden">
+        <div className="flex items-center gap-1 overflow-x-auto border-t border-[#E6E5E0] px-5 py-2 md:hidden">
           {navItems.map((item) => {
             const isActive = activeNav
               ? activeNav === item.id || isRouteActive(pathname, item)
@@ -644,8 +655,8 @@ export function TopNavbar({
                 onClick={() => onSelectNav?.(item.id)}
                 className={`shrink-0 rounded-[6px] px-2.5 py-1 text-xs transition-colors ${
                   isActive
-                    ? "bg-[#F7F6F3] font-medium text-[#111111]"
-                    : "text-[#787774]"
+                    ? "bg-[#F5F5F3] font-medium text-[#111111]"
+                    : "text-[#5C5C58]"
                 }`}
               >
                 {item.label}
@@ -654,15 +665,16 @@ export function TopNavbar({
           })}
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-2 border-t border-[#EAEAEA] px-5 py-2 md:hidden">
-          <span
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${verificationMeta.badgeClass}`}
-          >
-            {verificationMeta.label} · Akses Terbatas
+        <div className="flex items-center justify-between gap-2 border-t border-[#E6E5E0] px-5 py-2 md:hidden">
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-2.5 py-1 text-xs font-medium text-[#2F3437]">
+            <span
+              className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationMeta.dotClass}`}
+            />
+            <span>{verificationMeta.label}</span>
           </span>
           <Link
             href="/profil"
-            className="rounded-[6px] bg-[#F7F6F3] px-2.5 py-1 text-xs font-medium text-[#111111]"
+            className="rounded-[6px] bg-[#F5F5F3] px-2.5 py-1 text-xs font-medium text-[#111111]"
           >
             Profil &amp; Verifikasi
           </Link>
