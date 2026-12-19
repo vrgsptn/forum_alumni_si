@@ -10,6 +10,7 @@ import {
 } from "@/components/home/forum-icons";
 import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
+import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -39,6 +40,7 @@ function resolveInitialTargetType(raw: string | null): ReportTargetType {
 function MasukanContent() {
   const searchParams = useSearchParams();
   const { canAccessCommunity } = useAuth();
+  const toast = useToast();
   const initialTargetType = resolveInitialTargetType(
     searchParams.get("targetType"),
   );
@@ -118,10 +120,17 @@ function MasukanContent() {
       setFormSuccess(
         "Laporan atau masukan Anda berhasil dikirim dan akan ditinjau oleh administrator.",
       );
-    } catch (err) {
-      setFormError(
-        getErrorMessage(err, "Gagal mengirim laporan. Silakan coba lagi."),
+      toast.success(
+        "Laporan terkirim",
+        "Masukan atau laporan Anda telah masuk ke antrean moderator.",
       );
+    } catch (err) {
+      const message = getErrorMessage(
+        err,
+        "Gagal mengirim laporan. Silakan coba lagi.",
+      );
+      setFormError(message);
+      toast.error("Gagal mengirim laporan", message);
     } finally {
       setSubmitting(false);
     }

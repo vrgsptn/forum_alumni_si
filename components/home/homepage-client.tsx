@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch, apiFetchEnvelope } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -37,6 +38,7 @@ export function HomepageClient() {
   const initialQuery = searchParams.get("search") ?? "";
   const { user, isLoading: authLoading, canAccessCommunity, hasPermission } =
     useAuth();
+  const toast = useToast();
 
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [debouncedSearch, setDebouncedSearch] = useState(initialQuery);
@@ -223,13 +225,17 @@ export function HomepageClient() {
           ),
         );
       }
-    } catch {
+    } catch (err) {
       setThreads((prev) =>
         prev.map((item) =>
           item.id === threadId
             ? { ...item, isSupported: wasSupported, supportCount: prevCount }
             : item,
         ),
+      );
+      toast.error(
+        "Gagal memperbarui dukungan",
+        getErrorMessage(err, "Tidak dapat memproses dukungan utas."),
       );
     }
   }
@@ -251,24 +257,37 @@ export function HomepageClient() {
         { method: "POST" },
       );
 
-      if (res && typeof res === "object") {
-        setThreads((prev) =>
-          prev.map((item) =>
-            item.id === threadId
-              ? {
-                  ...item,
-                  isBookmarked:
-                    res.isBookmarked ?? res.bookmarked ?? !wasBookmarked,
-                }
-              : item,
-          ),
+      const nextBookmarked =
+        res && typeof res === "object"
+          ? (res.isBookmarked ?? res.bookmarked ?? !wasBookmarked)
+          : !wasBookmarked;
+
+      setThreads((prev) =>
+        prev.map((item) =>
+          item.id === threadId ? { ...item, isBookmarked: nextBookmarked } : item,
+        ),
+      );
+
+      if (nextBookmarked) {
+        toast.success(
+          "Utas disimpan",
+          "Utas ditambahkan ke daftar simpanan Anda.",
+        );
+      } else {
+        toast.info(
+          "Utas dihapus dari simpanan",
+          "Utas tidak lagi berada di daftar simpanan.",
         );
       }
-    } catch {
+    } catch (err) {
       setThreads((prev) =>
         prev.map((item) =>
           item.id === threadId ? { ...item, isBookmarked: wasBookmarked } : item,
         ),
+      );
+      toast.error(
+        "Gagal memperbarui simpanan",
+        getErrorMessage(err, "Tidak dapat menyimpan status bookmark utas."),
       );
     }
   }
@@ -301,9 +320,12 @@ export function HomepageClient() {
         attendeeCount?: number;
       }>(`/api/events/${eventId}/rsvp`, { method: "POST" });
 
+      const nextAttending =
+        res && typeof res === "object"
+          ? (res.attending ?? res.isAttending ?? res.isRsvped ?? !wasAttending)
+          : !wasAttending;
+
       if (res && typeof res === "object") {
-        const nextAttending =
-          res.attending ?? res.isAttending ?? res.isRsvped ?? !wasAttending;
         setEvents((prev) =>
           prev.map((item) =>
             item.id === eventId
@@ -320,7 +342,19 @@ export function HomepageClient() {
           ),
         );
       }
-    } catch {
+
+      if (nextAttending) {
+        toast.success(
+          "RSVP tercatat",
+          `Minat hadir Anda untuk "${target.title}" telah dicatat.`,
+        );
+      } else {
+        toast.info(
+          "RSVP dibatalkan",
+          `Catatan kehadiran Anda pada "${target.title}" dibatalkan.`,
+        );
+      }
+    } catch (err) {
       setEvents((prev) =>
         prev.map((item) =>
           item.id === eventId
@@ -332,6 +366,10 @@ export function HomepageClient() {
               }
             : item,
         ),
+      );
+      toast.error(
+        "Gagal memperbarui RSVP",
+        getErrorMessage(err, "Tidak dapat memperbarui status kehadiran acara."),
       );
     }
   }

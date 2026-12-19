@@ -15,6 +15,7 @@ import {
 } from "@/components/home/forum-icons";
 import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
+import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { getInitials } from "@/lib/auth-session";
@@ -34,6 +35,7 @@ export function ThreadDetailClient() {
   const router = useRouter();
   const threadId = params?.id;
   const { user, canAccessCommunity, hasPermission } = useAuth();
+  const toast = useToast();
 
   const [thread, setThread] = useState<Thread | null>(null);
   const [replies, setReplies] = useState<ThreadReply[]>([]);
@@ -149,11 +151,15 @@ export function ThreadDetailClient() {
             : null,
         );
       }
-    } catch {
+    } catch (err) {
       setThread((prev) =>
         prev
           ? { ...prev, isSupported: wasSupported, supportCount: prevCount }
           : null,
+      );
+      toast.error(
+        "Gagal memperbarui dukungan",
+        getErrorMessage(err, "Tidak dapat memproses dukungan utas."),
       );
     }
   }
@@ -169,20 +175,33 @@ export function ThreadDetailClient() {
         { method: "POST" },
       );
 
-      if (res && typeof res === "object") {
-        setThread((prev) =>
-          prev
-            ? {
-                ...prev,
-                isBookmarked:
-                  res.isBookmarked ?? res.bookmarked ?? !wasBookmarked,
-              }
-            : null,
+      const nextBookmarked =
+        res && typeof res === "object"
+          ? (res.isBookmarked ?? res.bookmarked ?? !wasBookmarked)
+          : !wasBookmarked;
+
+      setThread((prev) =>
+        prev ? { ...prev, isBookmarked: nextBookmarked } : null,
+      );
+
+      if (nextBookmarked) {
+        toast.success(
+          "Utas disimpan",
+          "Utas ditambahkan ke daftar simpanan Anda.",
+        );
+      } else {
+        toast.info(
+          "Utas dihapus dari simpanan",
+          "Utas tidak lagi berada di daftar simpanan.",
         );
       }
-    } catch {
+    } catch (err) {
       setThread((prev) =>
         prev ? { ...prev, isBookmarked: wasBookmarked } : null,
+      );
+      toast.error(
+        "Gagal memperbarui simpanan",
+        getErrorMessage(err, "Tidak dapat menyimpan status bookmark utas."),
       );
     }
   }
@@ -229,8 +248,14 @@ export function ThreadDetailClient() {
           : null,
       );
       setIsEditing(false);
+      toast.success(
+        "Utas diperbarui",
+        "Perubahan pada utas diskusi telah disimpan.",
+      );
     } catch (err) {
-      setEditError(getErrorMessage(err, "Gagal memperbarui utas."));
+      const message = getErrorMessage(err, "Gagal memperbarui utas.");
+      setEditError(message);
+      toast.error("Gagal memperbarui utas", message);
     } finally {
       setIsSavingEdit(false);
     }
@@ -254,19 +279,30 @@ export function ThreadDetailClient() {
           ? res.thread
           : (res as Thread);
 
+      const resolvedPinned =
+        typeof updated?.isPinned === "boolean" ? updated.isPinned : nextPinned;
+
       setThread((prev) =>
         prev
           ? {
               ...prev,
-              isPinned:
-                typeof updated?.isPinned === "boolean"
-                  ? updated.isPinned
-                  : nextPinned,
+              isPinned: resolvedPinned,
             }
           : null,
       );
+
+      if (resolvedPinned) {
+        toast.success(
+          "Utas disematkan",
+          "Utas ini ditampilkan di bagian atas daftar diskusi.",
+        );
+      } else {
+        toast.info("Sematan dilepas", "Utas dilepas dari daftar sematan.");
+      }
     } catch (err) {
-      setEditError(getErrorMessage(err, "Gagal mengubah status sematan utas."));
+      const message = getErrorMessage(err, "Gagal mengubah status sematan utas.");
+      setEditError(message);
+      toast.error("Gagal mengubah sematan", message);
     } finally {
       setIsPinningThread(false);
     }
@@ -277,9 +313,12 @@ export function ThreadDetailClient() {
     setIsDeletingThread(true);
     try {
       await apiFetch(`/api/threads/${thread.id}`, { method: "DELETE" });
+      toast.success("Utas dihapus", "Utas diskusi berhasil dihapus.");
       router.replace("/");
     } catch (err) {
-      setEditError(getErrorMessage(err, "Gagal menghapus utas."));
+      const message = getErrorMessage(err, "Gagal menghapus utas.");
+      setEditError(message);
+      toast.error("Gagal menghapus utas", message);
       setIsDeletingThread(false);
       setConfirmDeleteThread(false);
     }
@@ -315,8 +354,11 @@ export function ThreadDetailClient() {
           : null,
       );
       setReplyContent("");
+      toast.success("Balasan terkirim", "Tanggapan Anda telah ditambahkan.");
     } catch (err) {
-      setReplyError(getErrorMessage(err, "Gagal mengirim balasan."));
+      const message = getErrorMessage(err, "Gagal mengirim balasan.");
+      setReplyError(message);
+      toast.error("Gagal mengirim balasan", message);
     } finally {
       setIsSubmittingReply(false);
     }
@@ -335,8 +377,11 @@ export function ThreadDetailClient() {
           ? { ...prev, replyCount: Math.max(0, getThreadReplyCount(prev) - 1) }
           : null,
       );
+      toast.success("Balasan dihapus", "Tanggapan telah dihapus dari utas.");
     } catch (err) {
-      setReplyError(getErrorMessage(err, "Gagal menghapus balasan."));
+      const message = getErrorMessage(err, "Gagal menghapus balasan.");
+      setReplyError(message);
+      toast.error("Gagal menghapus balasan", message);
     } finally {
       setDeletingReplyId(null);
     }

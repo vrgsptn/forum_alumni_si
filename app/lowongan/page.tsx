@@ -14,6 +14,7 @@ import {
 } from "@/components/home/forum-icons";
 import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
+import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -28,6 +29,7 @@ const WORK_MODES = ["Semua", "Hibrida", "Penuh Waktu", "Remote", "Magang"] as co
 
 export default function LowonganPage() {
   const { user, canAccessCommunity, hasPermission } = useAuth();
+  const toast = useToast();
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [workMode, setWorkMode] = useState<string>("Semua");
@@ -134,6 +136,17 @@ export default function LowonganPage() {
           : (res as JobPosting);
 
       setJobs((prev) => [created, ...prev]);
+      if (created?.moderationStatus === "PENDING") {
+        toast.success(
+          "Lowongan dikirim",
+          "Kiriman Anda sedang menunggu peninjauan moderator.",
+        );
+      } else {
+        toast.success(
+          "Lowongan diterbitkan",
+          `${created?.roleTitle || roleTitle.trim()} di ${created?.company || company.trim()} telah dipublikasikan.`,
+        );
+      }
       setRoleTitle("");
       setCompany("");
       setFormWorkMode("Hibrida");
@@ -142,7 +155,9 @@ export default function LowonganPage() {
       setApplicationUrl("");
       setModalOpen(false);
     } catch (err) {
-      setFormError(getErrorMessage(err, "Gagal menerbitkan lowongan."));
+      const message = getErrorMessage(err, "Gagal menerbitkan lowongan.");
+      setFormError(message);
+      toast.error("Gagal menerbitkan lowongan", message);
     } finally {
       setIsSubmitting(false);
     }
@@ -153,8 +168,11 @@ export default function LowonganPage() {
     try {
       await apiFetch(`/api/jobs/${jobId}`, { method: "DELETE" });
       setJobs((prev) => prev.filter((item) => item.id !== jobId));
+      toast.success("Lowongan dihapus", "Lowongan kerja telah dihapus.");
     } catch (err) {
-      setError(getErrorMessage(err, "Gagal menghapus lowongan."));
+      const message = getErrorMessage(err, "Gagal menghapus lowongan.");
+      setError(message);
+      toast.error("Gagal menghapus lowongan", message);
     } finally {
       setDeletingId(null);
     }

@@ -15,6 +15,7 @@ import {
 } from "@/components/home/forum-icons";
 import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
+import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { getInitials } from "@/lib/auth-session";
@@ -59,6 +60,7 @@ function ProfilContent({
   checkingStatus,
   statusFeedback,
 }: ProfilContentProps) {
+  const toast = useToast();
   const resubmitSectionRef = useRef<HTMLElement | null>(null);
 
   // 1. Biodata form state initialized from user prop
@@ -273,8 +275,11 @@ function ProfilContent({
       });
       await refreshUser();
       setProfileSuccess("Biodata profil berhasil diperbarui.");
+      toast.success("Profil diperbarui", "Biodata dan informasi karir telah disimpan.");
     } catch (err) {
-      setProfileError(getErrorMessage(err, "Gagal memperbarui biodata profil."));
+      const message = getErrorMessage(err, "Gagal memperbarui biodata profil.");
+      setProfileError(message);
+      toast.error("Gagal memperbarui profil", message);
     } finally {
       setProfileSaving(false);
     }
@@ -336,10 +341,17 @@ function ProfilContent({
       setResubmitSuccess(
         "Data dan dokumen verifikasi berhasil dikirim ulang untuk ditinjau admin.",
       );
-    } catch (err) {
-      setResubmitError(
-        getErrorMessage(err, "Gagal mengirim ulang pengajuan verifikasi."),
+      toast.success(
+        "Verifikasi dikirim ulang",
+        "Data dan dokumen Anda masuk kembali ke antrean peninjauan.",
       );
+    } catch (err) {
+      const message = getErrorMessage(
+        err,
+        "Gagal mengirim ulang pengajuan verifikasi.",
+      );
+      setResubmitError(message);
+      toast.error("Gagal mengirim ulang verifikasi", message);
     } finally {
       setResubmitSaving(false);
     }
@@ -365,10 +377,14 @@ function ProfilContent({
         await refreshUser();
       }
       setPrivacySuccess("Pengaturan privasi direktori berhasil disimpan.");
-    } catch (err) {
-      setPrivacyError(
-        getErrorMessage(err, "Gagal menyimpan pengaturan privasi."),
+      toast.success(
+        "Privasi direktori disimpan",
+        "Preferensi tampilan kontak Anda telah diperbarui.",
       );
+    } catch (err) {
+      const message = getErrorMessage(err, "Gagal menyimpan pengaturan privasi.");
+      setPrivacyError(message);
+      toast.error("Gagal menyimpan privasi", message);
     } finally {
       setPrivacySaving(false);
     }
@@ -436,8 +452,14 @@ function ProfilContent({
       setReqFormSuccess(
         "Pengajuan perubahan data berhasil dikirim untuk ditinjau admin.",
       );
+      toast.success(
+        "Pengajuan terkirim",
+        "Permintaan perubahan data Anda akan ditinjau oleh administrator.",
+      );
     } catch (err) {
-      setReqFormError(getErrorMessage(err, "Gagal mengirim pengajuan."));
+      const message = getErrorMessage(err, "Gagal mengirim pengajuan.");
+      setReqFormError(message);
+      toast.error("Gagal mengirim pengajuan", message);
     } finally {
       setReqSubmitting(false);
     }
@@ -474,8 +496,14 @@ function ProfilContent({
       setNewPassword("");
       setConfirmNewPassword("");
       setPwSuccess("Kata sandi berhasil diperbarui.");
+      toast.success(
+        "Kata sandi diperbarui",
+        "Keamanan akun Anda telah diperbarui dengan kata sandi baru.",
+      );
     } catch (err) {
-      setPwError(getErrorMessage(err, "Gagal mengubah kata sandi."));
+      const message = getErrorMessage(err, "Gagal mengubah kata sandi.");
+      setPwError(message);
+      toast.error("Gagal mengubah kata sandi", message);
     } finally {
       setPwSaving(false);
     }
@@ -1682,6 +1710,7 @@ export default function ProfilPage() {
     refreshUser,
     setUser,
   } = useAuth();
+  const toast = useToast();
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [justApproved, setJustApproved] = useState(false);
   const [statusFeedback, setStatusFeedback] = useState<string | null>(null);
@@ -1695,6 +1724,10 @@ export default function ProfilPage() {
 
     if (!updated) {
       setStatusFeedback("Gagal memeriksa status terbaru. Coba lagi sesaat.");
+      toast.error(
+        "Gagal memeriksa status",
+        "Tidak dapat memuat status verifikasi akun terbaru.",
+      );
       return;
     }
 
@@ -1703,12 +1736,20 @@ export default function ProfilPage() {
     if (!wasVerified && nowApproved) {
       setJustApproved(true);
       setStatusFeedback(null);
+      toast.success(
+        "Akun Anda telah disetujui",
+        "Akses penuh portal alumni kini sudah terbuka.",
+      );
     } else {
       const meta = getVerificationMeta(
         updated.verificationStatus,
         updated.isVerified,
       );
       setStatusFeedback(`Status verifikasi terbaru: ${meta.label}.`);
+      toast.info(
+        "Status verifikasi diperiksa",
+        `Status saat ini: ${meta.label}.`,
+      );
     }
   }
 

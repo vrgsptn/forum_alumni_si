@@ -16,6 +16,7 @@ import {
 } from "@/components/home/forum-icons";
 import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
+import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -49,6 +50,7 @@ function PengumumanContent() {
   const initialTab =
     searchParams.get("tab") === "kegiatan" ? "kegiatan" : "pengumuman";
   const { user, canAccessCommunity, hasPermission } = useAuth();
+  const toast = useToast();
 
   const [activeTab, setActiveTab] = useState<"pengumuman" | "kegiatan">(
     initialTab,
@@ -199,9 +201,12 @@ function PengumumanContent() {
         attendeeCount?: number;
       }>(`/api/events/${eventId}/rsvp`, { method: "POST" });
 
+      const nextAttending =
+        res && typeof res === "object"
+          ? (res.attending ?? res.isAttending ?? res.isRsvped ?? !wasAttending)
+          : !wasAttending;
+
       if (res && typeof res === "object") {
-        const nextAttending =
-          res.attending ?? res.isAttending ?? res.isRsvped ?? !wasAttending;
         setEvents((prev) =>
           prev.map((item) =>
             item.id === eventId
@@ -218,7 +223,19 @@ function PengumumanContent() {
           ),
         );
       }
-    } catch {
+
+      if (nextAttending) {
+        toast.success(
+          "RSVP tercatat",
+          `Minat hadir Anda pada "${target.title}" telah dicatat.`,
+        );
+      } else {
+        toast.info(
+          "RSVP dibatalkan",
+          `Catatan kehadiran Anda pada "${target.title}" dibatalkan.`,
+        );
+      }
+    } catch (err) {
       setEvents((prev) =>
         prev.map((item) =>
           item.id === eventId
@@ -230,6 +247,10 @@ function PengumumanContent() {
               }
             : item,
         ),
+      );
+      toast.error(
+        "Gagal memperbarui RSVP",
+        getErrorMessage(err, "Tidak dapat memperbarui status kehadiran acara."),
       );
     }
   }
@@ -266,12 +287,18 @@ function PengumumanContent() {
           : (res as Announcement);
 
       setAnnouncements((prev) => [created, ...prev]);
+      toast.success(
+        "Pengumuman diterbitkan",
+        "Pengumuman baru telah dipublikasikan.",
+      );
       setAnnTitle("");
       setAnnBody("");
       setAnnPinned(false);
       setAnnModalOpen(false);
     } catch (err) {
-      setAnnFormError(getErrorMessage(err, "Gagal menerbitkan pengumuman."));
+      const message = getErrorMessage(err, "Gagal menerbitkan pengumuman.");
+      setAnnFormError(message);
+      toast.error("Gagal menerbitkan pengumuman", message);
     } finally {
       setAnnSubmitting(false);
     }
@@ -282,8 +309,11 @@ function PengumumanContent() {
     try {
       await apiFetch(`/api/announcements/${id}`, { method: "DELETE" });
       setAnnouncements((prev) => prev.filter((item) => item.id !== id));
+      toast.success("Pengumuman dihapus", "Pengumuman berhasil dihapus.");
     } catch (err) {
-      setAnnError(getErrorMessage(err, "Gagal menghapus pengumuman."));
+      const message = getErrorMessage(err, "Gagal menghapus pengumuman.");
+      setAnnError(message);
+      toast.error("Gagal menghapus pengumuman", message);
     } finally {
       setDeletingId(null);
     }
@@ -329,13 +359,19 @@ function PengumumanContent() {
           : (res as EventWithAttendance);
 
       setEvents((prev) => [created, ...prev]);
+      toast.success(
+        "Agenda kegiatan dibuat",
+        "Kegiatan baru telah ditambahkan ke jadwal alumni.",
+      );
       setEvtTitle("");
       setEvtLocation("");
       setEvtDate("");
       setEvtDescription("");
       setEventModalOpen(false);
     } catch (err) {
-      setEvtFormError(getErrorMessage(err, "Gagal menambahkan agenda kegiatan."));
+      const message = getErrorMessage(err, "Gagal menambahkan agenda kegiatan.");
+      setEvtFormError(message);
+      toast.error("Gagal membuat agenda", message);
     } finally {
       setEvtSubmitting(false);
     }
@@ -346,8 +382,11 @@ function PengumumanContent() {
     try {
       await apiFetch(`/api/events/${id}`, { method: "DELETE" });
       setEvents((prev) => prev.filter((item) => item.id !== id));
+      toast.success("Agenda kegiatan dihapus", "Agenda acara telah dihapus.");
     } catch (err) {
-      setEventsError(getErrorMessage(err, "Gagal menghapus kegiatan."));
+      const message = getErrorMessage(err, "Gagal menghapus kegiatan.");
+      setEventsError(message);
+      toast.error("Gagal menghapus kegiatan", message);
     } finally {
       setDeletingId(null);
     }

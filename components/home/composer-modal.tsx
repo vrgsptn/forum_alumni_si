@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { getErrorMessage } from "@/lib/formatters";
 import type { Category, Thread } from "@/types/forum";
@@ -19,6 +20,7 @@ export function ComposerModal({
   onClose,
   onCreated,
 }: ComposerModalProps) {
+  const toast = useToast();
   const [title, setTitle] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const [body, setBody] = useState("");
@@ -81,14 +83,21 @@ export function ComposerModal({
           : (response as Thread);
 
       onCreated(createdThread);
+      toast.success(
+        "Utas diterbitkan",
+        "Diskusi Anda berhasil dipublikasikan ke forum.",
+      );
       setTitle("");
       setBody("");
       setSelectedCategoryId("");
       onClose();
     } catch (err) {
-      setError(
-        getErrorMessage(err, "Gagal menerbitkan utas diskusi. Silakan coba lagi."),
+      const message = getErrorMessage(
+        err,
+        "Gagal menerbitkan utas diskusi. Silakan coba lagi.",
       );
+      setError(message);
+      toast.error("Gagal menerbitkan utas", message);
     } finally {
       setIsSubmitting(false);
     }
