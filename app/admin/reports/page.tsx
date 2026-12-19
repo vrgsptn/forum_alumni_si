@@ -4,13 +4,16 @@ import { useCallback, useEffect, useState } from "react";
 import {
   AdminDistributionBars,
   AdminErrorState,
+  AdminIconButton,
   AdminPageHeader,
   AdminPermissionDenied,
   AdminSvgTrendChart,
+  AdminTooltip,
 } from "@/components/admin/admin-ui";
 import { DownloadIcon, RefreshIcon } from "@/components/home/forum-icons";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/toast-provider";
 import { getErrorMessage, getVerificationMeta } from "@/lib/formatters";
 import type { VerificationStatus } from "@/types/forum";
 
@@ -46,6 +49,7 @@ const PERIOD_OPTIONS: Array<{ value: AnalyticsPeriod; label: string }> = [
 
 export default function AdminReportsPage() {
   const { hasPermission, isLoading: authLoading } = useAuth();
+  const toast = useToast();
   const canReadAnalytics = hasPermission("analytics.read");
   const canExport = hasPermission("export.data");
 
@@ -119,8 +123,11 @@ export default function AdminReportsPage() {
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(objectUrl);
+      toast.success("Berkas ekspor berhasil diunduh", filename);
     } catch (err) {
-      setExportError(getErrorMessage(err, "Gagal mengunduh berkas ekspor."));
+      const msg = getErrorMessage(err, "Gagal mengunduh berkas ekspor.");
+      setExportError(msg);
+      toast.error("Gagal mengekspor data", msg);
     } finally {
       setExportingFormat(null);
     }
@@ -175,75 +182,85 @@ export default function AdminReportsPage() {
         actions={
           <>
             {canReadAnalytics ? (
-              <div
-                role="group"
-                aria-label="Filter periode analitik"
-                className="inline-flex rounded-[8px] border border-[#EAEAEA] bg-[#FFFFFF] p-1"
-              >
-                {PERIOD_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => {
-                      if (opt.value !== period) {
-                        setIsLoading(true);
-                        setPeriod(opt.value);
-                      }
-                    }}
-                    className={`rounded-[6px] px-3 py-1.5 font-mono text-[11px] font-medium transition-colors ${
-                      period === opt.value
-                        ? "bg-[#111111] text-[#FFFFFF]"
-                        : "text-[#787774] hover:text-[#111111]"
-                    }`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              <AdminIconButton
+                size="md"
+                onClick={reload}
+                label="Segarkan data laporan"
+                icon={<RefreshIcon className="h-3.5 w-3.5" />}
+              />
             ) : null}
 
             {canExport ? (
               <>
-                <button
-                  type="button"
-                  disabled={exportingFormat !== null}
-                  onClick={() => void handleExport("csv")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#111111] hover:bg-[#F7F6F3] disabled:opacity-50"
-                >
-                  <DownloadIcon className="h-3.5 w-3.5" />
-                  <span>
-                    {exportingFormat === "csv" ? "Mengunduh..." : "Ekspor CSV"}
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  disabled={exportingFormat !== null}
-                  onClick={() => void handleExport("xlsx")}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333] disabled:opacity-50"
-                >
-                  <DownloadIcon className="h-3.5 w-3.5" />
-                  <span>
-                    {exportingFormat === "xlsx"
-                      ? "Mengunduh..."
-                      : "Ekspor Excel (.xlsx)"}
-                  </span>
-                </button>
+                <AdminTooltip label="Ekspor data alumni ke format CSV">
+                  <button
+                    type="button"
+                    disabled={exportingFormat !== null}
+                    onClick={() => void handleExport("csv")}
+                    className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F7F6F3] disabled:opacity-50"
+                  >
+                    <DownloadIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {exportingFormat === "csv" ? "Mengunduh..." : "CSV"}
+                    </span>
+                  </button>
+                </AdminTooltip>
+                <AdminTooltip label="Ekspor data alumni ke format Excel (.xlsx)">
+                  <button
+                    type="button"
+                    disabled={exportingFormat !== null}
+                    onClick={() => void handleExport("xlsx")}
+                    className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-50"
+                  >
+                    <DownloadIcon className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      {exportingFormat === "xlsx" ? "Mengunduh..." : "Excel"}
+                    </span>
+                  </button>
+                </AdminTooltip>
               </>
-            ) : null}
-
-            {canReadAnalytics ? (
-              <button
-                type="button"
-                onClick={reload}
-                aria-label="Segarkan analitik"
-                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-              >
-                <RefreshIcon className="h-3.5 w-3.5" />
-              </button>
             ) : null}
           </>
         }
       />
+
+      {canReadAnalytics ? (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] px-4 py-3">
+          <div>
+            <p className="text-xs font-medium text-[#111111]">
+              Periode Analitik
+            </p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
+              Rentang statistik pendaftar &amp; verifikasi
+            </p>
+          </div>
+          <div
+            role="group"
+            aria-label="Filter periode analitik"
+            className="inline-flex h-9 items-center rounded-[7px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5"
+          >
+            {PERIOD_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => {
+                  if (opt.value !== period) {
+                    setIsLoading(true);
+                    setPeriod(opt.value);
+                  }
+                }}
+                className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3 font-mono text-[11px] font-medium transition-colors ${
+                  period === opt.value
+                    ? "bg-[#111111] text-[#FFFFFF]"
+                    : "text-[#787774] hover:text-[#111111]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       {!canExport ? (
         <div className="rounded-[8px] border border-[#EAEAEA] bg-[#F7F6F3] px-4 py-2.5 text-xs text-[#787774]">

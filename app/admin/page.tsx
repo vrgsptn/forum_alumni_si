@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   AdminEmptyState,
   AdminErrorState,
+  AdminIconButton,
   AdminPageHeader,
   AdminSvgTrendChart,
 } from "@/components/admin/admin-ui";
@@ -251,7 +252,7 @@ export default function AdminOverviewPage() {
             <div
               role="group"
               aria-label="Pilih rentang waktu statistik"
-              className="inline-flex rounded-[8px] border border-[#EAEAEA] bg-[#FFFFFF] p-1"
+              className="inline-flex h-9 items-center rounded-[7px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5"
             >
               {PERIOD_OPTIONS.map((opt) => (
                 <button
@@ -263,7 +264,7 @@ export default function AdminOverviewPage() {
                       setPeriod(opt.value);
                     }
                   }}
-                  className={`rounded-[6px] px-3 py-1.5 font-mono text-[11px] font-medium transition-colors ${period === opt.value
+                  className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-2.5 font-mono text-[11px] font-medium transition-colors ${period === opt.value
                     ? "bg-[#111111] text-[#FFFFFF]"
                     : "text-[#787774] hover:text-[#111111]"
                     }`}
@@ -272,14 +273,12 @@ export default function AdminOverviewPage() {
                 </button>
               ))}
             </div>
-            <button
-              type="button"
+            <AdminIconButton
+              size="md"
               onClick={reload}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] hover:text-[#111111]"
-            >
-              <RefreshIcon className="h-3.5 w-3.5" />
-              <span>Segarkan</span>
-            </button>
+              label="Segarkan ringkasan"
+              icon={<RefreshIcon className="h-3.5 w-3.5" />}
+            />
           </>
         }
       />

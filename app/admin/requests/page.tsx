@@ -2,22 +2,26 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  ADMIN_CONTROL_CLASS,
   AdminEmptyState,
   AdminErrorState,
+  AdminIconButton,
   AdminModal,
   AdminPageHeader,
   AdminPagination,
   AdminPermissionDenied,
   AdminTableSkeleton,
+  EyeIcon,
 } from "@/components/admin/admin-ui";
 import {
-  BriefcaseIcon,
   ExternalLinkIcon,
   RefreshIcon,
   SearchIcon,
+  SlidersIcon,
 } from "@/components/home/forum-icons";
 import { apiFetch, apiFetchEnvelope } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/toast-provider";
 import {
   formatDateTimeId,
   getChangeRequestStatusMeta,
@@ -62,6 +66,7 @@ function formatPayloadValue(value: unknown): string {
 
 export default function AdminRequestsPage() {
   const { hasPermission, isLoading: authLoading } = useAuth();
+  const toast = useToast();
   const canReadRequests = hasPermission("requests.read");
   const canReviewRequests = hasPermission("requests.review");
   const canManageContent = hasPermission("content.manage");
@@ -246,10 +251,17 @@ export default function AdminRequestsPage() {
         prev.map((item) => (item.id === updated.id ? updated : item)),
       );
       setReviewReqTarget(null);
-    } catch (err) {
-      setReviewReqError(
-        getErrorMessage(err, "Gagal memproses keputusan pengajuan."),
+      toast.success(
+        "Pengajuan perubahan ditinjau",
+        `${updated.user?.fullName ?? "Pemohon"} · ${getChangeRequestStatusMeta(updated.status).label}`,
       );
+    } catch (err) {
+      const msg = getErrorMessage(
+        err,
+        "Gagal memproses keputusan pengajuan.",
+      );
+      setReviewReqError(msg);
+      toast.error("Gagal meninjau pengajuan", msg);
     } finally {
       setSubmittingReq(false);
     }
@@ -276,8 +288,14 @@ export default function AdminRequestsPage() {
         prev.map((item) => (item.id === updated.id ? updated : item)),
       );
       setModJobTarget(null);
+      toast.success(
+        "Moderasi lowongan tersimpan",
+        `${updated.roleTitle} · ${getModerationStatusMeta(updated.moderationStatus).label}`,
+      );
     } catch (err) {
-      setModError(getErrorMessage(err, "Gagal memoderasi lowongan kerja."));
+      const msg = getErrorMessage(err, "Gagal memoderasi lowongan kerja.");
+      setModError(msg);
+      toast.error("Gagal memoderasi lowongan", msg);
     } finally {
       setSubmittingJob(false);
     }
@@ -296,14 +314,12 @@ export default function AdminRequestsPage() {
         title="Pengajuan Perubahan &amp; Moderasi Lowongan"
         description="Tinjau permintaan pembaruan biodata, koreksi akademik, atau penonaktifan akun dari alumni serta moderasi lowongan karier sebelum tampil ke publik."
         actions={
-          <button
-            type="button"
+          <AdminIconButton
+            size="md"
+            icon={<RefreshIcon className="h-4 w-4" />}
+            label="Segarkan antrean"
             onClick={reloadAll}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-          >
-            <RefreshIcon className="h-3.5 w-3.5" />
-            <span>Segarkan</span>
-          </button>
+          />
         }
       />
 
@@ -349,7 +365,7 @@ export default function AdminRequestsPage() {
       {/* TAB 1: CHANGE REQUESTS */}
       {activeTab === "requests" && canReadRequests ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
+          <div className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
             <select
               aria-label="Filter status pengajuan"
               value={reqStatusFilter}
@@ -358,7 +374,7 @@ export default function AdminRequestsPage() {
                 setReqStatusFilter(e.target.value as "" | ChangeRequestStatus);
                 setReqPage(1);
               }}
-              className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              className={`${ADMIN_CONTROL_CLASS} min-w-[160px]`}
             >
               <option value="">Semua Status</option>
               <option value="PENDING">Menunggu</option>
@@ -375,13 +391,27 @@ export default function AdminRequestsPage() {
                 setReqTypeFilter(e.target.value as "" | ChangeRequestType);
                 setReqPage(1);
               }}
-              className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              className={`${ADMIN_CONTROL_CLASS} min-w-[200px]`}
             >
               <option value="">Semua Jenis Pengajuan</option>
               <option value="PROFILE_UPDATE">Pembaruan Biodata</option>
               <option value="ACADEMIC_CORRECTION">Koreksi Data Akademik</option>
               <option value="ACCOUNT_DELETION">Permintaan Hapus Akun</option>
             </select>
+
+            <button
+              type="button"
+              disabled={!reqStatusFilter && !reqTypeFilter}
+              onClick={() => {
+                setReqLoading(true);
+                setReqStatusFilter("");
+                setReqTypeFilter("");
+                setReqPage(1);
+              }}
+              className="h-9 whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:cursor-not-allowed disabled:opacity-40 sm:ml-auto"
+            >
+              Reset Filter
+            </button>
           </div>
 
           {reqLoading ? (
@@ -458,8 +488,19 @@ export default function AdminRequestsPage() {
                             {formatDateTimeId(item.createdAt)}
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <button
-                              type="button"
+                            <AdminIconButton
+                              icon={
+                                canReviewRequests ? (
+                                  <SlidersIcon className="h-3.5 w-3.5" />
+                                ) : (
+                                  <EyeIcon className="h-3.5 w-3.5" />
+                                )
+                              }
+                              label={
+                                canReviewRequests
+                                  ? "Tinjau Pengajuan"
+                                  : "Lihat Detail Pengajuan"
+                              }
                               onClick={() => {
                                 setReviewReqTarget(item);
                                 setReviewDecision(
@@ -471,10 +512,7 @@ export default function AdminRequestsPage() {
                                 setReviewNote(item.reviewNote ?? "");
                                 setReviewReqError(null);
                               }}
-                              className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[#111111] hover:bg-[#F7F6F3]"
-                            >
-                              {canReviewRequests ? "Tinjau" : "Lihat Detail"}
-                            </button>
+                            />
                           </td>
                         </tr>
                       );
@@ -498,7 +536,7 @@ export default function AdminRequestsPage() {
       {/* TAB 2: JOB MODERATION */}
       {activeTab === "jobs" && canManageContent ? (
         <div className="space-y-4">
-          <div className="flex flex-col gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col gap-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center">
             <div className="relative flex-1">
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
               <input
@@ -506,7 +544,7 @@ export default function AdminRequestsPage() {
                 value={jobSearchInput}
                 onChange={(e) => setJobSearchInput(e.target.value)}
                 placeholder="Cari posisi, perusahaan, atau lokasi..."
-                className="w-full rounded-[6px] border border-[#EAEAEA] py-2 pl-9 pr-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                className={`${ADMIN_CONTROL_CLASS} w-full pl-9`}
               />
             </div>
 
@@ -518,7 +556,7 @@ export default function AdminRequestsPage() {
                 setJobStatusFilter(e.target.value as "" | ModerationStatus);
                 setJobPage(1);
               }}
-              className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              className={ADMIN_CONTROL_CLASS}
             >
               <option value="">Semua Status Moderasi</option>
               <option value="PENDING">Menunggu Moderasi</option>
@@ -526,6 +564,23 @@ export default function AdminRequestsPage() {
               <option value="REJECTED">Ditolak</option>
               <option value="ARCHIVED">Diarsipkan</option>
             </select>
+
+            <button
+              type="button"
+              disabled={!jobSearchInput.trim() && !jobStatusFilter}
+              onClick={() => {
+                if (debouncedJobSearch || jobStatusFilter) {
+                  setJobLoading(true);
+                }
+                setJobSearchInput("");
+                setDebouncedJobSearch("");
+                setJobStatusFilter("");
+                setJobPage(1);
+              }}
+              className="h-9 whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Reset Filter
+            </button>
           </div>
 
           {jobLoading ? (
@@ -583,8 +638,9 @@ export default function AdminRequestsPage() {
                             {formatDateTimeId(job.createdAt)}
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <button
-                              type="button"
+                            <AdminIconButton
+                              icon={<SlidersIcon className="h-3.5 w-3.5" />}
+                              label="Moderasi Lowongan"
                               onClick={() => {
                                 setModJobTarget(job);
                                 setModStatus(
@@ -596,11 +652,7 @@ export default function AdminRequestsPage() {
                                 setModNote(job.moderationNote ?? "");
                                 setModError(null);
                               }}
-                              className="inline-flex items-center gap-1 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[#111111] hover:bg-[#F7F6F3]"
-                            >
-                              <BriefcaseIcon className="h-3.5 w-3.5" />
-                              <span>Moderasi</span>
-                            </button>
+                            />
                           </td>
                         </tr>
                       );

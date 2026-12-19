@@ -1,6 +1,15 @@
 "use client";
 
-import { useEffect, useState, type ReactNode, type SVGProps } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+  type SVGProps,
+} from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
   ArrowLeftIcon,
@@ -100,6 +109,207 @@ export function AlertCircleIcon(props: IconProps) {
   );
 }
 
+export const ADMIN_CONTROL_CLASS =
+  "h-9 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none";
+
+type AdminIconTone = "default" | "info" | "warning" | "danger" | "primary";
+type AdminIconSize = "sm" | "md";
+
+const ICON_BUTTON_BASE_CLASS =
+  "inline-flex shrink-0 items-center justify-center border transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-[#111111] disabled:cursor-not-allowed disabled:opacity-40";
+
+const ICON_SIZE_CLASSES: Record<AdminIconSize, string> = {
+  sm: "h-8 w-8 rounded-[6px]",
+  md: "h-9 w-9 rounded-[6px]",
+};
+
+const ICON_TONE_CLASSES: Record<AdminIconTone, string> = {
+  default:
+    "border-[#EAEAEA] bg-[#FFFFFF] text-[#2F3437] hover:bg-[#F7F6F3] hover:text-[#111111]",
+  info: "border-[#EAEAEA] bg-[#FFFFFF] text-[#1F6C9F] hover:bg-[#E1F3FE]",
+  warning: "border-[#EAEAEA] bg-[#FFFFFF] text-[#956400] hover:bg-[#FBF3DB]",
+  danger: "border-[#EAEAEA] bg-[#FFFFFF] text-[#9F2F2D] hover:bg-[#FDEBEC]",
+  primary:
+    "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#333333]",
+};
+
+export function AdminTooltip({
+  label,
+  children,
+  side = "top",
+  className,
+}: {
+  label: string;
+  children: ReactNode;
+  side?: "top" | "bottom";
+  className?: string;
+}) {
+  const triggerRef = useRef<HTMLSpanElement>(null);
+  const tooltipRef = useRef<HTMLSpanElement>(null);
+  const [coords, setCoords] = useState<{
+    top: number;
+    left: number;
+    placement: "top" | "bottom";
+  } | null>(null);
+
+  const openTooltip = useCallback(() => {
+    if (!label) return;
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (!rect) return;
+
+    let placement: "top" | "bottom" = side;
+    if (side === "top" && rect.top < 40) {
+      placement = "bottom";
+    } else if (side === "bottom" && window.innerHeight - rect.bottom < 40) {
+      placement = "top";
+    }
+
+    const top = placement === "top" ? rect.top - 8 : rect.bottom + 8;
+    const left = Math.min(
+      window.innerWidth - 8,
+      Math.max(8, rect.left + rect.width / 2),
+    );
+    setCoords({ top, left, placement });
+  }, [label, side]);
+
+  const closeTooltip = useCallback(() => {
+    setCoords(null);
+  }, []);
+
+  useEffect(() => {
+    if (!coords) return;
+
+    const tipEl = tooltipRef.current;
+    const triggerEl = triggerRef.current;
+    if (tipEl && triggerEl) {
+      const tipWidth = tipEl.getBoundingClientRect().width;
+      const triggerRect = triggerEl.getBoundingClientRect();
+      const half = tipWidth / 2;
+      const minCenter = 8 + half;
+      const maxCenter = Math.max(minCenter, window.innerWidth - 8 - half);
+      const clampedLeft = Math.min(
+        maxCenter,
+        Math.max(minCenter, triggerRect.left + triggerRect.width / 2),
+      );
+      tipEl.style.left = `${clampedLeft}px`;
+    }
+
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setCoords(null);
+      }
+    }
+
+    window.addEventListener("scroll", closeTooltip, true);
+    window.addEventListener("resize", closeTooltip);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("scroll", closeTooltip, true);
+      window.removeEventListener("resize", closeTooltip);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [coords, closeTooltip]);
+
+  return (
+    <>
+      <span
+        ref={triggerRef}
+        className={className ?? "inline-flex"}
+        onMouseEnter={openTooltip}
+        onMouseLeave={closeTooltip}
+        onFocus={openTooltip}
+        onBlur={closeTooltip}
+      >
+        {children}
+      </span>
+      {coords !== null && typeof document !== "undefined"
+        ? createPortal(
+            <span
+              ref={tooltipRef}
+              role="tooltip"
+              style={{
+                position: "fixed",
+                top: coords.top,
+                left: coords.left,
+                transform:
+                  coords.placement === "top"
+                    ? "translate(-50%, -100%)"
+                    : "translate(-50%, 0)",
+              }}
+              className="pointer-events-none z-[110] whitespace-nowrap rounded-[6px] bg-[#141413] px-2.5 py-1.5 text-[11px] font-medium leading-none text-[#FFFFFF] shadow-[0_4px_12px_rgba(0,0,0,0.14)]"
+            >
+              {label}
+            </span>,
+            document.body,
+          )
+        : null}
+    </>
+  );
+}
+
+export interface AdminIconButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "children"> {
+  label: string;
+  icon: ReactNode;
+  tone?: AdminIconTone;
+  size?: AdminIconSize;
+  side?: "top" | "bottom";
+}
+
+export function AdminIconButton({
+  label,
+  icon,
+  tone = "default",
+  size = "sm",
+  side = "top",
+  className = "",
+  type = "button",
+  ...rest
+}: AdminIconButtonProps) {
+  return (
+    <AdminTooltip label={label} side={side}>
+      <button
+        type={type}
+        aria-label={label}
+        className={`${ICON_BUTTON_BASE_CLASS} ${ICON_SIZE_CLASSES[size]} ${ICON_TONE_CLASSES[tone]} ${className}`.trim()}
+        {...rest}
+      >
+        {icon}
+      </button>
+    </AdminTooltip>
+  );
+}
+
+export function AdminIconLink({
+  href,
+  label,
+  icon,
+  tone = "default",
+  size = "sm",
+  side = "top",
+  className = "",
+}: {
+  href: string;
+  label: string;
+  icon: ReactNode;
+  tone?: AdminIconTone;
+  size?: AdminIconSize;
+  side?: "top" | "bottom";
+  className?: string;
+}) {
+  return (
+    <AdminTooltip label={label} side={side}>
+      <Link
+        href={href}
+        aria-label={label}
+        className={`${ICON_BUTTON_BASE_CLASS} ${ICON_SIZE_CLASSES[size]} ${ICON_TONE_CLASSES[tone]} ${className}`.trim()}
+      >
+        {icon}
+      </Link>
+    </AdminTooltip>
+  );
+}
+
 export function AdminPageHeader({
   eyebrow,
   title,
@@ -112,8 +322,8 @@ export function AdminPageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <section className="flex flex-col justify-between gap-4 border-b border-[#EAEAEA] pb-6 md:flex-row md:items-end">
-      <div>
+    <section className="flex flex-col justify-between gap-4 border-b border-[#EAEAEA] pb-6 lg:flex-row lg:items-end">
+      <div className="min-w-0 flex-1">
         <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-[#787774]">
           {eyebrow}
         </p>
@@ -125,7 +335,7 @@ export function AdminPageHeader({
         </p>
       </div>
       {actions ? (
-        <div className="flex flex-wrap items-center gap-2.5">{actions}</div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>
       ) : null}
     </section>
   );

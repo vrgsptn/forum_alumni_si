@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import {
+  ADMIN_CONTROL_CLASS,
   AdminEmptyState,
   AdminErrorState,
+  AdminIconButton,
+  AdminIconLink,
   AdminModal,
   AdminPageHeader,
   AdminPagination,
@@ -24,6 +26,7 @@ import {
 } from "@/components/home/forum-icons";
 import { apiFetch, apiFetchEnvelope } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/toast-provider";
 import {
   formatDateTimeId,
   getAcademicStatusLabel,
@@ -63,6 +66,7 @@ interface UserDetailPayload {
 export default function AdminUsersPage() {
   const { user: currentUser, hasPermission, isLoading: authLoading } =
     useAuth();
+  const toast = useToast();
 
   const canRead = hasPermission("users.read");
   const canWrite = hasPermission("users.write");
@@ -321,6 +325,10 @@ export default function AdminUsersPage() {
       });
       setUsers((prev) => [res.user, ...prev]);
       setCreateOpen(false);
+      toast.success(
+        "Pengguna berhasil ditambahkan",
+        `${res.user.fullName} (${res.user.nim}) telah terdaftar.`,
+      );
       setCreateForm((prev) => ({
         ...prev,
         nim: "",
@@ -333,7 +341,9 @@ export default function AdminUsersPage() {
         city: "",
       }));
     } catch (err) {
-      setCreateError(getErrorMessage(err, "Gagal menambahkan pengguna baru."));
+      const msg = getErrorMessage(err, "Gagal menambahkan pengguna baru.");
+      setCreateError(msg);
+      toast.error("Gagal menambahkan pengguna", msg);
     } finally {
       setCreating(false);
     }
@@ -382,8 +392,14 @@ export default function AdminUsersPage() {
         prev.map((u) => (u.id === res.user.id ? res.user : u)),
       );
       setEditTarget(null);
+      toast.success(
+        "Data pengguna diperbarui",
+        `Profil ${res.user.fullName} berhasil disimpan.`,
+      );
     } catch (err) {
-      setEditError(getErrorMessage(err, "Gagal memperbarui data pengguna."));
+      const msg = getErrorMessage(err, "Gagal memperbarui data pengguna.");
+      setEditError(msg);
+      toast.error("Gagal memperbarui pengguna", msg);
     } finally {
       setSavingEdit(false);
     }
@@ -420,8 +436,14 @@ export default function AdminUsersPage() {
         prev.map((u) => (u.id === res.user.id ? res.user : u)),
       );
       setStatusTarget(null);
+      toast.success(
+        "Status akun diperbarui",
+        `${res.user.fullName} kini berstatus ${getAccountStatusMeta(res.user.accountStatus, res.user.isActive).label}.`,
+      );
     } catch (err) {
-      setStatusError(getErrorMessage(err, "Gagal mengubah status akun."));
+      const msg = getErrorMessage(err, "Gagal mengubah status akun.");
+      setStatusError(msg);
+      toast.error("Gagal mengubah status akun", msg);
     } finally {
       setSavingStatus(false);
     }
@@ -432,16 +454,44 @@ export default function AdminUsersPage() {
     setDeleting(true);
     setDeleteError(null);
     try {
+      const deletedName = deleteTarget.fullName;
       await apiFetch(`/api/admin/users/${deleteTarget.id}`, {
         method: "DELETE",
       });
       setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id));
       setDeleteTarget(null);
+      toast.success(
+        "Pengguna berhasil dihapus",
+        `Akun ${deletedName} telah dihapus permanen.`,
+      );
     } catch (err) {
-      setDeleteError(getErrorMessage(err, "Gagal menghapus pengguna."));
+      const msg = getErrorMessage(err, "Gagal menghapus pengguna.");
+      setDeleteError(msg);
+      toast.error("Gagal menghapus pengguna", msg);
     } finally {
       setDeleting(false);
     }
+  }
+
+  const hasActiveFilters = Boolean(
+    searchInput.trim() ||
+      roleFilter ||
+      verificationFilter ||
+      accountStatusFilter ||
+      academicFilter ||
+      graduationYearFilter.trim(),
+  );
+
+  function handleResetFilters() {
+    setIsLoading(true);
+    setSearchInput("");
+    setDebouncedSearch("");
+    setRoleFilter("");
+    setVerificationFilter("");
+    setAccountStatusFilter("");
+    setAcademicFilter("");
+    setGraduationYearFilter("");
+    setPage(1);
   }
 
   if (!authLoading && !canRead) {
@@ -459,22 +509,19 @@ export default function AdminUsersPage() {
         actions={
           <>
             {canManagePermissions ? (
-              <Link
+              <AdminIconLink
+                size="md"
                 href="/admin/admins?tab=rbac"
-                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#111111] hover:bg-[#F7F6F3]"
-              >
-                <ShieldCheckIcon className="h-3.5 w-3.5" />
-                <span>Matriks Role &amp; Permissions</span>
-              </Link>
+                label="Matriks Role & Permissions"
+                icon={<ShieldCheckIcon className="h-3.5 w-3.5" />}
+              />
             ) : null}
-            <button
-              type="button"
+            <AdminIconButton
+              size="md"
               onClick={reloadList}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-            >
-              <RefreshIcon className="h-3.5 w-3.5" />
-              <span>Segarkan</span>
-            </button>
+              label="Segarkan daftar pengguna"
+              icon={<RefreshIcon className="h-3.5 w-3.5" />}
+            />
             {canWrite ? (
               <button
                 type="button"
@@ -488,9 +535,9 @@ export default function AdminUsersPage() {
                   }));
                   setCreateOpen(true);
                 }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
               >
-                <PlusIcon className="h-3.5 w-3.5" />
+                <PlusIcon className="h-3.5 w-3.5 shrink-0" />
                 <span>Tambah User</span>
               </button>
             ) : null}
@@ -499,15 +546,15 @@ export default function AdminUsersPage() {
       />
 
       {/* Filter Bar */}
-      <section className="grid grid-cols-1 gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:grid-cols-2 lg:grid-cols-6 sm:p-5">
-        <div className="relative lg:col-span-2">
+      <section className="grid grid-cols-1 gap-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="relative sm:col-span-2 lg:col-span-5">
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Cari nama, NIM, email, perusahaan..."
-            className="w-full rounded-[6px] border border-[#EAEAEA] py-2 pl-9 pr-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            className={`${ADMIN_CONTROL_CLASS} w-full pl-9`}
           />
         </div>
 
@@ -518,7 +565,7 @@ export default function AdminUsersPage() {
             setRoleFilter(e.target.value as "" | UserRole);
             setPage(1);
           }}
-          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-3`}
         >
           <option value="">Semua Peran</option>
           <option value="ALUMNI">Alumni / Mahasiswa</option>
@@ -535,7 +582,7 @@ export default function AdminUsersPage() {
             setVerificationFilter(e.target.value as "" | VerificationStatus);
             setPage(1);
           }}
-          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-4`}
         >
           <option value="">Semua Verifikasi</option>
           <option value="PENDING">Pending</option>
@@ -552,7 +599,7 @@ export default function AdminUsersPage() {
             setAccountStatusFilter(e.target.value as "" | AccountStatus);
             setPage(1);
           }}
-          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-4`}
         >
           <option value="">Semua Status Akun</option>
           <option value="ACTIVE">Aktif</option>
@@ -560,31 +607,39 @@ export default function AdminUsersPage() {
           <option value="SUSPENDED">Ditangguhkan</option>
         </select>
 
-        <div className="flex gap-2">
-          <select
-            aria-label="Filter status akademik"
-            value={academicFilter}
-            onChange={(e) => {
-              setAcademicFilter(e.target.value as "" | AcademicStatus);
-              setPage(1);
-            }}
-            className="w-1/2 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-          >
-            <option value="">Semua</option>
-            <option value="ALUMNI">Alumni</option>
-            <option value="STUDENT">Mhs</option>
-          </select>
-          <input
-            type="number"
-            value={graduationYearFilter}
-            onChange={(e) => {
-              setGraduationYearFilter(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Lulus"
-            className="w-1/2 rounded-[6px] border border-[#EAEAEA] px-2.5 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
-          />
-        </div>
+        <select
+          aria-label="Filter status akademik"
+          value={academicFilter}
+          onChange={(e) => {
+            setAcademicFilter(e.target.value as "" | AcademicStatus);
+            setPage(1);
+          }}
+          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-3`}
+        >
+          <option value="">Semua Status Akademik</option>
+          <option value="ALUMNI">Alumni</option>
+          <option value="STUDENT">Mahasiswa</option>
+        </select>
+
+        <input
+          type="number"
+          value={graduationYearFilter}
+          onChange={(e) => {
+            setGraduationYearFilter(e.target.value);
+            setPage(1);
+          }}
+          placeholder="Tahun Lulus (mis. 2024)"
+          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-3`}
+        />
+
+        <button
+          type="button"
+          disabled={!hasActiveFilters}
+          onClick={handleResetFilters}
+          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:opacity-40 lg:col-span-2"
+        >
+          Reset Filter
+        </button>
       </section>
 
       {isLoading ? (
@@ -705,73 +760,53 @@ export default function AdminUsersPage() {
 
                       <td className="px-4 py-3">
                         <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
+                          <AdminIconButton
                             onClick={() => void openDetailModal(row.id)}
-                            title="Detail Pengguna"
-                            aria-label={`Detail ${row.fullName}`}
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#2F3437] hover:bg-[#F7F6F3] hover:text-[#111111]"
-                          >
-                            <EyeIcon className="h-3.5 w-3.5" />
-                          </button>
+                            label="Lihat Detail Pengguna"
+                            icon={<EyeIcon className="h-3.5 w-3.5" />}
+                          />
 
                           {canMutateTarget ? (
-                            <button
-                              type="button"
+                            <AdminIconButton
                               onClick={() => openEditModal(row)}
-                              title="Edit Informasi"
-                              aria-label={`Edit ${row.fullName}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#2F3437] hover:bg-[#F7F6F3] hover:text-[#111111]"
-                            >
-                              <EditIcon className="h-3.5 w-3.5" />
-                            </button>
+                              label="Edit Informasi Pengguna"
+                              icon={<EditIcon className="h-3.5 w-3.5" />}
+                            />
                           ) : null}
 
                           {canMutateTarget && !isSelf ? (
-                            <button
-                              type="button"
+                            <AdminIconButton
+                              tone="warning"
                               onClick={() => {
                                 setStatusTarget(row);
                                 setNextAccountStatus(row.accountStatus);
                                 setStatusReason(row.suspendReason ?? "");
                                 setStatusError(null);
                               }}
-                              title="Ubah Status Akun / Suspend"
-                              aria-label={`Ubah status akun ${row.fullName}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#956400] hover:bg-[#FBF3DB]"
-                            >
-                              <BanIcon className="h-3.5 w-3.5" />
-                            </button>
+                              label="Ubah Status Akun / Suspend"
+                              icon={<BanIcon className="h-3.5 w-3.5" />}
+                            />
                           ) : null}
 
                           {canOpenRolePermDrawer ? (
-                            <button
-                              type="button"
+                            <AdminIconButton
+                              tone="info"
                               onClick={() => setPermTarget(row)}
-                              title="Atur Role & Permissions"
-                              aria-label={`Atur Role dan Permissions ${row.fullName}`}
-                              className="inline-flex h-7 items-center gap-1 rounded-[5px] border border-[#EAEAEA] bg-[#FFFFFF] px-2 text-[11px] font-medium text-[#1F6C9F] hover:bg-[#E1F3FE]"
-                            >
-                              <ShieldCheckIcon className="h-3.5 w-3.5" />
-                              <span className="hidden xl:inline">
-                                Atur Role &amp; Permissions
-                              </span>
-                            </button>
+                              label="Atur Role & Permissions"
+                              icon={<ShieldCheckIcon className="h-3.5 w-3.5" />}
+                            />
                           ) : null}
 
                           {canDeleteTarget ? (
-                            <button
-                              type="button"
+                            <AdminIconButton
+                              tone="danger"
                               onClick={() => {
                                 setDeleteTarget(row);
                                 setDeleteError(null);
                               }}
-                              title="Hapus User"
-                              aria-label={`Hapus ${row.fullName}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#9F2F2D] hover:bg-[#FDEBEC]"
-                            >
-                              <TrashIcon className="h-3.5 w-3.5" />
-                            </button>
+                              label="Hapus Pengguna Permanen"
+                              icon={<TrashIcon className="h-3.5 w-3.5" />}
+                            />
                           ) : null}
                         </div>
                       </td>

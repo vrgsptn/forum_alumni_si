@@ -2,18 +2,17 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 import {
+  ADMIN_CONTROL_CLASS,
   AdminEmptyState,
   AdminErrorState,
+  AdminIconButton,
   AdminPageHeader,
   AdminPagination,
   AdminPermissionDenied,
   AdminTableSkeleton,
+  EyeIcon,
 } from "@/components/admin/admin-ui";
-import {
-  ChevronDownIcon,
-  RefreshIcon,
-  SearchIcon,
-} from "@/components/home/forum-icons";
+import { RefreshIcon, SearchIcon } from "@/components/home/forum-icons";
 import { apiFetchEnvelope } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import {
@@ -110,6 +109,22 @@ export default function AdminAuditPage() {
     setReloadTick((n) => n + 1);
   }, []);
 
+  const hasActiveFilters = Boolean(
+    searchInput.trim() || actionFilter.trim() || targetTypeFilter,
+  );
+
+  const handleResetFilters = useCallback(() => {
+    if (debouncedSearch || debouncedAction || targetTypeFilter) {
+      setIsLoading(true);
+    }
+    setSearchInput("");
+    setDebouncedSearch("");
+    setActionFilter("");
+    setDebouncedAction("");
+    setTargetTypeFilter("");
+    setPage(1);
+  }, [debouncedSearch, debouncedAction, targetTypeFilter]);
+
   function toggleExpand(id: string) {
     setExpandedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   }
@@ -130,27 +145,25 @@ export default function AdminAuditPage() {
         title="Audit Log Aktivitas Admin"
         description="Telusuri setiap perubahan status pendaftaran, pembaruan data user, moderasi konten, dan aksi administratif lengkap dengan aktor dan metadata."
         actions={
-          <button
-            type="button"
+          <AdminIconButton
+            size="md"
+            icon={<RefreshIcon className="h-4 w-4" />}
+            label="Segarkan audit log"
             onClick={reloadList}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-          >
-            <RefreshIcon className="h-3.5 w-3.5" />
-            <span>Segarkan</span>
-          </button>
+          />
         }
       />
 
       {/* Filter Bar */}
-      <section className="grid grid-cols-1 gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:grid-cols-3">
-        <div className="relative">
+      <section className="grid grid-cols-1 gap-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:grid-cols-2 lg:grid-cols-12">
+        <div className="relative sm:col-span-2 lg:col-span-4">
           <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
           <input
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Cari ringkasan, email aktor, aksi..."
-            className="w-full rounded-[6px] border border-[#EAEAEA] py-2 pl-9 pr-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            className={`${ADMIN_CONTROL_CLASS} w-full pl-9`}
           />
         </div>
 
@@ -159,7 +172,7 @@ export default function AdminAuditPage() {
           value={actionFilter}
           onChange={(e) => setActionFilter(e.target.value)}
           placeholder="Filter kode aksi (mis. USER_UPDATED)"
-          className="rounded-[6px] border border-[#EAEAEA] px-3 py-2 font-mono text-[11px] text-[#111111] focus:border-[#111111] focus:outline-none"
+          className={`${ADMIN_CONTROL_CLASS} w-full font-mono text-[11px] lg:col-span-3`}
         />
 
         <select
@@ -170,7 +183,7 @@ export default function AdminAuditPage() {
             setTargetTypeFilter(e.target.value);
             setPage(1);
           }}
-          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+          className={`${ADMIN_CONTROL_CLASS} w-full lg:col-span-3`}
         >
           {TARGET_TYPE_OPTIONS.map((opt) => (
             <option key={opt.label} value={opt.value}>
@@ -178,6 +191,15 @@ export default function AdminAuditPage() {
             </option>
           ))}
         </select>
+
+        <button
+          type="button"
+          disabled={!hasActiveFilters}
+          onClick={handleResetFilters}
+          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:cursor-not-allowed disabled:opacity-40 lg:col-span-2"
+        >
+          Reset Filter
+        </button>
       </section>
 
       {isLoading ? (
@@ -241,18 +263,16 @@ export default function AdminAuditPage() {
                         </td>
                         <td className="px-4 py-3 text-right">
                           {hasMetadata || log.ipAddress ? (
-                            <button
-                              type="button"
+                            <AdminIconButton
+                              icon={<EyeIcon className="h-3.5 w-3.5" />}
+                              label={
+                                isExpanded
+                                  ? "Sembunyikan Metadata JSON"
+                                  : "Lihat Metadata JSON"
+                              }
+                              aria-expanded={isExpanded}
                               onClick={() => toggleExpand(log.id)}
-                              className="inline-flex items-center gap-1 rounded-[5px] border border-[#EAEAEA] px-2 py-1 font-mono text-[10px] text-[#2F3437] hover:bg-[#F7F6F3]"
-                            >
-                              <span>{isExpanded ? "Tutup" : "Metadata"}</span>
-                              <ChevronDownIcon
-                                className={`h-3 w-3 transition-transform ${
-                                  isExpanded ? "rotate-180" : ""
-                                }`}
-                              />
-                            </button>
+                            />
                           ) : (
                             <span className="font-mono text-[10px] text-[#CFCFCF]">
                               —

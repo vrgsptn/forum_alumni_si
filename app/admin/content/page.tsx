@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  ADMIN_CONTROL_CLASS,
   AdminEmptyState,
   AdminErrorState,
+  AdminIconButton,
   AdminModal,
   AdminPageHeader,
   AdminPagination,
   AdminPermissionDenied,
   AdminTableSkeleton,
+  AdminTooltip,
 } from "@/components/admin/admin-ui";
 import {
   CalendarIcon,
@@ -22,6 +25,7 @@ import {
 } from "@/components/home/forum-icons";
 import { apiFetch, apiFetchEnvelope } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/toast-provider";
 import {
   formatDateId,
   formatDateTimeId,
@@ -78,6 +82,7 @@ function toDatetimeLocalInput(iso?: string | null): string {
 
 export default function AdminContentPage() {
   const { hasPermission, isLoading: authLoading } = useAuth();
+  const toast = useToast();
   const canManageContent = hasPermission("content.manage");
   const canReadRegistry = hasPermission("registry.read");
   const canWriteRegistry = hasPermission("registry.write");
@@ -329,6 +334,7 @@ export default function AdminContentPage() {
         setAnnouncements((prev) =>
           prev.map((a) => (a.id === updated.id ? updated : a)),
         );
+        toast.success("Pengumuman diperbarui", updated.title);
       } else {
         const created = await apiFetch<Announcement>("/api/announcements", {
           method: "POST",
@@ -340,10 +346,13 @@ export default function AdminContentPage() {
           }),
         });
         setAnnouncements((prev) => [created, ...prev]);
+        toast.success("Pengumuman diterbitkan", created.title);
       }
       setAnnModalOpen(false);
     } catch (err) {
-      setAnnFormError(getErrorMessage(err, "Gagal menyimpan pengumuman."));
+      const msg = getErrorMessage(err, "Gagal menyimpan pengumuman.");
+      setAnnFormError(msg);
+      toast.error("Gagal menyimpan pengumuman", msg);
     } finally {
       setSavingAnn(false);
     }
@@ -354,8 +363,11 @@ export default function AdminContentPage() {
     try {
       await apiFetch(`/api/announcements/${id}`, { method: "DELETE" });
       setAnnouncements((prev) => prev.filter((a) => a.id !== id));
+      toast.success("Pengumuman dihapus");
     } catch (err) {
-      setAnnError(getErrorMessage(err, "Gagal menghapus pengumuman."));
+      const msg = getErrorMessage(err, "Gagal menghapus pengumuman.");
+      setAnnError(msg);
+      toast.error("Gagal menghapus pengumuman", msg);
     } finally {
       setDeletingAnnId(null);
     }
@@ -421,6 +433,7 @@ export default function AdminContentPage() {
         setEvents((prev) =>
           prev.map((ev) => (ev.id === updated.id ? updated : ev)),
         );
+        toast.success("Kegiatan diperbarui", updated.title);
       } else {
         const created = await apiFetch<Event>("/api/events", {
           method: "POST",
@@ -433,10 +446,13 @@ export default function AdminContentPage() {
           }),
         });
         setEvents((prev) => [created, ...prev]);
+        toast.success("Kegiatan dipublikasikan", created.title);
       }
       setEvModalOpen(false);
     } catch (err) {
-      setEvFormError(getErrorMessage(err, "Gagal menyimpan kegiatan."));
+      const msg = getErrorMessage(err, "Gagal menyimpan kegiatan.");
+      setEvFormError(msg);
+      toast.error("Gagal menyimpan kegiatan", msg);
     } finally {
       setSavingEv(false);
     }
@@ -447,8 +463,11 @@ export default function AdminContentPage() {
     try {
       await apiFetch(`/api/events/${id}`, { method: "DELETE" });
       setEvents((prev) => prev.filter((ev) => ev.id !== id));
+      toast.success("Kegiatan dihapus");
     } catch (err) {
-      setEvError(getErrorMessage(err, "Gagal menghapus kegiatan."));
+      const msg = getErrorMessage(err, "Gagal menghapus kegiatan.");
+      setEvError(msg);
+      toast.error("Gagal menghapus kegiatan", msg);
     } finally {
       setDeletingEvId(null);
     }
@@ -507,6 +526,10 @@ export default function AdminContentPage() {
       );
       setRegEntries((prev) => [created, ...prev]);
       setRegModalOpen(false);
+      toast.success(
+        "Data induk ditambahkan",
+        `${created.fullName} (NIM ${created.nim})`,
+      );
       setRegForm((p) => ({
         ...p,
         nim: "",
@@ -514,9 +537,9 @@ export default function AdminContentPage() {
         graduationYear: "",
       }));
     } catch (err) {
-      setRegFormError(
-        getErrorMessage(err, "Gagal menambahkan data induk akademik."),
-      );
+      const msg = getErrorMessage(err, "Gagal menambahkan data induk akademik.");
+      setRegFormError(msg);
+      toast.error("Gagal menambahkan data induk", msg);
     } finally {
       setSavingReg(false);
     }
@@ -527,8 +550,11 @@ export default function AdminContentPage() {
     try {
       await apiFetch(`/api/admin/registry/${id}`, { method: "DELETE" });
       setRegEntries((prev) => prev.filter((item) => item.id !== id));
+      toast.success("Data induk dihapus");
     } catch (err) {
-      setRegError(getErrorMessage(err, "Gagal menghapus data induk."));
+      const msg = getErrorMessage(err, "Gagal menghapus data induk.");
+      setRegError(msg);
+      toast.error("Gagal menghapus data induk", msg);
     } finally {
       setDeletingRegId(null);
     }
@@ -547,14 +573,12 @@ export default function AdminContentPage() {
         title="Konten, Kegiatan &amp; Data Induk"
         description="Terbitkan pengumuman resmi program studi, kelola agenda kegiatan beserta daftar peserta RSVP, serta pelihara data induk NIM untuk verifikasi otomatis."
         actions={
-          <button
-            type="button"
+          <AdminIconButton
+            size="md"
+            icon={<RefreshIcon className="h-4 w-4" />}
+            label="Segarkan konten"
             onClick={reloadCurrentTab}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-          >
-            <RefreshIcon className="h-3.5 w-3.5" />
-            <span>Segarkan</span>
-          </button>
+          />
         }
       />
 
@@ -615,14 +639,14 @@ export default function AdminContentPage() {
       {/* TAB 1: PENGUMUMAN */}
       {activeTab === "announcements" && canManageContent ? (
         <section className="space-y-4">
-          <div className="flex items-center justify-between rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
+          <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
             <p className="text-xs text-[#787774]">
               Total <span className="font-mono font-medium text-[#111111]">{announcements.length}</span> pengumuman terdaftar
             </p>
             <button
               type="button"
               onClick={openNewAnnouncement}
-              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
             >
               <PlusIcon className="h-3.5 w-3.5" />
               <span>Buat Pengumuman</span>
@@ -685,25 +709,20 @@ export default function AdminContentPage() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
+                              <AdminIconButton
+                                icon={<EditIcon className="h-3.5 w-3.5" />}
+                                label="Edit Pengumuman"
                                 onClick={() => openEditAnnouncement(item)}
-                                aria-label={`Edit ${item.title}`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#2F3437] hover:bg-[#F7F6F3]"
-                              >
-                                <EditIcon className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
+                              />
+                              <AdminIconButton
+                                tone="danger"
+                                icon={<TrashIcon className="h-3.5 w-3.5" />}
+                                label="Hapus Pengumuman"
                                 disabled={deletingAnnId === item.id}
                                 onClick={() =>
                                   void handleDeleteAnnouncement(item.id)
                                 }
-                                aria-label={`Hapus ${item.title}`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#9F2F2D] hover:bg-[#FDEBEC] disabled:opacity-50"
-                              >
-                                <TrashIcon className="h-3.5 w-3.5" />
-                              </button>
+                              />
                             </div>
                           </td>
                         </tr>
@@ -720,14 +739,14 @@ export default function AdminContentPage() {
       {/* TAB 2: KEGIATAN & ACARA */}
       {activeTab === "events" && canManageContent ? (
         <section className="space-y-4">
-          <div className="flex items-center justify-between rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
+          <div className="flex items-center justify-between gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
             <p className="text-xs text-[#787774]">
               Total <span className="font-mono font-medium text-[#111111]">{events.length}</span> agenda kegiatan
             </p>
             <button
               type="button"
               onClick={openNewEvent}
-              className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
+              className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
             >
               <PlusIcon className="h-3.5 w-3.5" />
               <span>Tambah Kegiatan</span>
@@ -783,14 +802,16 @@ export default function AdminContentPage() {
                           </td>
                           <td className="px-4 py-3">
                             {canManageContent || canReadAnalytics ? (
-                              <button
-                                type="button"
-                                onClick={() => void openEventParticipants(ev)}
-                                className="inline-flex items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 py-1 font-mono text-[11px] font-medium text-[#111111] hover:bg-[#F7F6F3]"
-                              >
-                                <UsersIcon className="h-3.5 w-3.5" />
-                                <span>{count} Peserta</span>
-                              </button>
+                              <AdminTooltip label="Lihat Daftar Peserta RSVP">
+                                <button
+                                  type="button"
+                                  onClick={() => void openEventParticipants(ev)}
+                                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-2.5 font-mono text-[11px] font-medium text-[#111111] hover:bg-[#F7F6F3]"
+                                >
+                                  <UsersIcon className="h-3.5 w-3.5" />
+                                  <span>{count} Peserta</span>
+                                </button>
+                              </AdminTooltip>
                             ) : (
                               <span className="font-mono text-[11px] text-[#787774]">
                                 {count}
@@ -799,23 +820,18 @@ export default function AdminContentPage() {
                           </td>
                           <td className="px-4 py-3">
                             <div className="flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
+                              <AdminIconButton
+                                icon={<EditIcon className="h-3.5 w-3.5" />}
+                                label="Edit Kegiatan"
                                 onClick={() => openEditEvent(ev)}
-                                aria-label={`Edit ${ev.title}`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#2F3437] hover:bg-[#F7F6F3]"
-                              >
-                                <EditIcon className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
+                              />
+                              <AdminIconButton
+                                tone="danger"
+                                icon={<TrashIcon className="h-3.5 w-3.5" />}
+                                label="Hapus Kegiatan"
                                 disabled={deletingEvId === ev.id}
                                 onClick={() => void handleDeleteEvent(ev.id)}
-                                aria-label={`Hapus ${ev.title}`}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#9F2F2D] hover:bg-[#FDEBEC] disabled:opacity-50"
-                              >
-                                <TrashIcon className="h-3.5 w-3.5" />
-                              </button>
+                              />
                             </div>
                           </td>
                         </tr>
@@ -832,7 +848,7 @@ export default function AdminContentPage() {
       {/* TAB 3: DATA INDUK AKADEMIK */}
       {activeTab === "registry" && canReadRegistry ? (
         <section className="space-y-4">
-          <div className="flex flex-col justify-between gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4 sm:flex-row sm:items-center">
             <div className="relative w-full sm:w-80">
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
               <input
@@ -840,22 +856,24 @@ export default function AdminContentPage() {
                 value={regSearchInput}
                 onChange={(e) => setRegSearchInput(e.target.value)}
                 placeholder="Cari NIM, nama, atau prodi..."
-                className="w-full rounded-[6px] border border-[#EAEAEA] py-2 pl-9 pr-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                className={`${ADMIN_CONTROL_CLASS} w-full pl-9`}
               />
             </div>
 
             {canWriteRegistry ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setRegFormError(null);
-                  setRegModalOpen(true);
-                }}
-                className="inline-flex items-center gap-1.5 self-start rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333] sm:self-auto"
-              >
-                <PlusIcon className="h-3.5 w-3.5" />
-                <span>Tambah Data Induk NIM</span>
-              </button>
+              <AdminTooltip label="Tambah Data Induk NIM Akademik">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRegFormError(null);
+                    setRegModalOpen(true);
+                  }}
+                  className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
+                >
+                  <PlusIcon className="h-3.5 w-3.5" />
+                  <span>Tambah NIM</span>
+                </button>
+              </AdminTooltip>
             ) : null}
           </div>
 
@@ -918,17 +936,15 @@ export default function AdminContentPage() {
                         </td>
                         {canWriteRegistry ? (
                           <td className="px-4 py-3 text-right">
-                            <button
-                              type="button"
+                            <AdminIconButton
+                              tone="danger"
+                              icon={<TrashIcon className="h-3.5 w-3.5" />}
+                              label="Hapus Data Induk NIM"
                               disabled={deletingRegId === entry.id}
                               onClick={() =>
                                 void handleDeleteRegistry(entry.id)
                               }
-                              aria-label={`Hapus NIM ${entry.nim}`}
-                              className="inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-[#EAEAEA] text-[#9F2F2D] hover:bg-[#FDEBEC] disabled:opacity-50"
-                            >
-                              <TrashIcon className="h-3.5 w-3.5" />
-                            </button>
+                            />
                           </td>
                         ) : null}
                       </tr>

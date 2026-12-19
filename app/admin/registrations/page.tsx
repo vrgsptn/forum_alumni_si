@@ -3,8 +3,10 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
+  ADMIN_CONTROL_CLASS,
   AdminEmptyState,
   AdminErrorState,
+  AdminIconButton,
   AdminPageHeader,
   AdminPagination,
   AdminPermissionDenied,
@@ -21,6 +23,7 @@ import {
 } from "@/components/home/forum-icons";
 import { apiFetch, apiFetchEnvelope } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/toast-provider";
 import {
   formatDateId,
   formatDateTimeId,
@@ -54,6 +57,7 @@ function RegistrationsContent() {
   const searchParams = useSearchParams();
   const initialUserId = searchParams.get("userId");
   const { hasPermission, isLoading: authLoading } = useAuth();
+  const toast = useToast();
 
   const canRead = hasPermission("registrations.read");
   const canReview = hasPermission("registrations.review");
@@ -210,6 +214,45 @@ function RegistrationsContent() {
     setReloadTick((n) => n + 1);
   }, []);
 
+  const hasActiveFilters = Boolean(
+    searchInput.trim() ||
+      statusFilter ||
+      studyProgram.trim() ||
+      graduationYear.trim() ||
+      dateFrom ||
+      dateTo,
+  );
+
+  const handleResetFilters = useCallback(() => {
+    const queryChanged = Boolean(
+      debouncedSearch ||
+        statusFilter ||
+        debouncedStudyProgram ||
+        graduationYear.trim() ||
+        dateFrom ||
+        dateTo,
+    );
+    if (queryChanged) {
+      setIsLoading(true);
+    }
+    setSearchInput("");
+    setDebouncedSearch("");
+    setStatusFilter("");
+    setStudyProgram("");
+    setDebouncedStudyProgram("");
+    setGraduationYear("");
+    setDateFrom("");
+    setDateTo("");
+    setPage(1);
+  }, [
+    debouncedSearch,
+    statusFilter,
+    debouncedStudyProgram,
+    graduationYear,
+    dateFrom,
+    dateTo,
+  ]);
+
   async function handleSaveInternalNote() {
     if (!selectedUserId || !canReview) return;
     setSavingNote(true);
@@ -230,8 +273,14 @@ function RegistrationsContent() {
         prev.map((u) => (u.id === res.user.id ? res.user : u)),
       );
       setNoteFeedback("Catatan internal admin tersimpan.");
+      toast.success(
+        "Catatan internal tersimpan",
+        `Catatan untuk ${res.user.fullName} telah diperbarui.`,
+      );
     } catch (err) {
-      setActionError(getErrorMessage(err, "Gagal menyimpan catatan internal."));
+      const msg = getErrorMessage(err, "Gagal menyimpan catatan internal.");
+      setActionError(msg);
+      toast.error("Gagal menyimpan catatan internal", msg);
     } finally {
       setSavingNote(false);
     }
@@ -285,13 +334,16 @@ function RegistrationsContent() {
       setInternalNoteDraft(refreshedDetail.user.internalAdminNote ?? "");
       setStatusReason(refreshedDetail.user.verificationNote ?? "");
       setStatusInternalNote("");
-      setActionSuccess(
-        `Status pendaftaran berhasil diperbarui menjadi ${getVerificationMeta(nextStatus).label}.`,
+      const successMsg = `Status pendaftaran berhasil diperbarui menjadi ${getVerificationMeta(nextStatus).label}.`;
+      setActionSuccess(successMsg);
+      toast.success(
+        "Status verifikasi diperbarui",
+        `${res.user.fullName} · ${getVerificationMeta(nextStatus).label}`,
       );
     } catch (err) {
-      setActionError(
-        getErrorMessage(err, "Gagal memperbarui status pendaftaran."),
-      );
+      const msg = getErrorMessage(err, "Gagal memperbarui status pendaftaran.");
+      setActionError(msg);
+      toast.error("Gagal memperbarui status verifikasi", msg);
     } finally {
       setSubmittingStatus(null);
     }
@@ -318,14 +370,12 @@ function RegistrationsContent() {
         title="Manajemen Pendaftaran Alumni"
         description="Tinjau berkas KTM atau ijazah pendaftar melalui alur 5-status, simpan catatan internal tim verifikator, dan kirimkan umpan balik perbaikan secara terstruktur."
         actions={
-          <button
-            type="button"
+          <AdminIconButton
+            size="md"
+            icon={<RefreshIcon className="h-4 w-4" />}
+            label="Segarkan antrean pendaftaran"
             onClick={reloadList}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-          >
-            <RefreshIcon className="h-3.5 w-3.5" />
-            <span>Segarkan</span>
-          </button>
+          />
         }
       />
 
@@ -355,7 +405,7 @@ function RegistrationsContent() {
                   setStatusFilter(tab.value);
                   setPage(1);
                 }}
-                className={`rounded-[6px] px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex h-8 items-center whitespace-nowrap rounded-[6px] px-3 text-xs font-medium transition-colors ${
                   active
                     ? "bg-[#111111] text-[#FFFFFF]"
                     : "border border-[#EAEAEA] bg-[#FFFFFF] text-[#2F3437] hover:bg-[#F7F6F3]"
@@ -367,15 +417,15 @@ function RegistrationsContent() {
           })}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="relative lg:col-span-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
+          <div className="relative sm:col-span-2 lg:col-span-5">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#787774]" />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Cari nama, NIM, email, atau universitas..."
-              className="w-full rounded-[6px] border border-[#EAEAEA] py-2 pl-9 pr-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+              className={`${ADMIN_CONTROL_CLASS} w-full pl-9`}
             />
           </div>
 
@@ -384,7 +434,7 @@ function RegistrationsContent() {
             value={studyProgram}
             onChange={(e) => setStudyProgram(e.target.value)}
             placeholder="Filter Program Studi..."
-            className="rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            className={`${ADMIN_CONTROL_CLASS} lg:col-span-4`}
           />
 
           <input
@@ -395,31 +445,39 @@ function RegistrationsContent() {
               setPage(1);
             }}
             placeholder="Tahun Lulus (mis. 2024)"
-            className="rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            className={`${ADMIN_CONTROL_CLASS} lg:col-span-3`}
           />
 
-          <div className="flex items-center gap-2">
-            <input
-              type="date"
-              aria-label="Dari tanggal"
-              value={dateFrom}
-              onChange={(e) => {
-                setDateFrom(e.target.value);
-                setPage(1);
-              }}
-              className="w-full rounded-[6px] border border-[#EAEAEA] px-2 py-2 font-mono text-[11px] text-[#111111] focus:border-[#111111] focus:outline-none"
-            />
-            <input
-              type="date"
-              aria-label="Sampai tanggal"
-              value={dateTo}
-              onChange={(e) => {
-                setDateTo(e.target.value);
-                setPage(1);
-              }}
-              className="w-full rounded-[6px] border border-[#EAEAEA] px-2 py-2 font-mono text-[11px] text-[#111111] focus:border-[#111111] focus:outline-none"
-            />
-          </div>
+          <input
+            type="date"
+            aria-label="Dari tanggal"
+            value={dateFrom}
+            onChange={(e) => {
+              setDateFrom(e.target.value);
+              setPage(1);
+            }}
+            className={`${ADMIN_CONTROL_CLASS} w-full font-mono text-[11px] lg:col-span-4`}
+          />
+
+          <input
+            type="date"
+            aria-label="Sampai tanggal"
+            value={dateTo}
+            onChange={(e) => {
+              setDateTo(e.target.value);
+              setPage(1);
+            }}
+            className={`${ADMIN_CONTROL_CLASS} w-full font-mono text-[11px] lg:col-span-4`}
+          />
+
+          <button
+            type="button"
+            disabled={!hasActiveFilters}
+            onClick={handleResetFilters}
+            className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:cursor-not-allowed disabled:opacity-40 sm:justify-self-end lg:col-span-4 lg:justify-self-stretch"
+          >
+            Reset Filter
+          </button>
         </div>
       </section>
 
@@ -499,17 +557,14 @@ function RegistrationsContent() {
                         {formatDateId(row.createdAt)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
+                        <AdminIconButton
+                          icon={<EyeIcon className="h-3.5 w-3.5" />}
+                          label="Tinjau Berkas & Status Verifikasi"
                           onClick={(e) => {
                             e.stopPropagation();
                             openDetailDrawer(row.id);
                           }}
-                          className="inline-flex items-center gap-1 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[#111111] hover:bg-[#F7F6F3]"
-                        >
-                          <EyeIcon className="h-3.5 w-3.5" />
-                          <span>Tinjau</span>
-                        </button>
+                        />
                       </td>
                     </tr>
                   );

@@ -2,17 +2,21 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
+  ADMIN_CONTROL_CLASS,
   AdminEmptyState,
   AdminErrorState,
+  AdminIconButton,
   AdminModal,
   AdminPageHeader,
   AdminPagination,
   AdminPermissionDenied,
   AdminTableSkeleton,
+  EyeIcon,
 } from "@/components/admin/admin-ui";
-import { RefreshIcon } from "@/components/home/forum-icons";
+import { RefreshIcon, SlidersIcon } from "@/components/home/forum-icons";
 import { apiFetch, apiFetchEnvelope } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/toast-provider";
 import {
   formatDateTimeId,
   getErrorMessage,
@@ -28,6 +32,7 @@ import type {
 
 export default function AdminFeedbackPage() {
   const { hasPermission, isLoading: authLoading } = useAuth();
+  const toast = useToast();
   const canRead = hasPermission("reports.read");
   const canManage = hasPermission("reports.manage");
 
@@ -115,8 +120,14 @@ export default function AdminFeedbackPage() {
         prev.map((item) => (item.id === updated.id ? updated : item)),
       );
       setReviewTarget(null);
+      toast.success(
+        "Status laporan diperbarui",
+        `${updated.subject} · ${getReportStatusMeta(updated.status).label}`,
+      );
     } catch (err) {
-      setReviewError(getErrorMessage(err, "Gagal memperbarui status laporan."));
+      const msg = getErrorMessage(err, "Gagal memperbarui status laporan.");
+      setReviewError(msg);
+      toast.error("Gagal memperbarui laporan", msg);
     } finally {
       setSubmitting(false);
     }
@@ -135,14 +146,12 @@ export default function AdminFeedbackPage() {
         title="Masukan &amp; Laporan Pengguna"
         description="Kelola aspirasi pengembangan platform, laporan konten tidak pantas, dan pengaduan penyalahgunaan dari anggota forum alumni."
         actions={
-          <button
-            type="button"
+          <AdminIconButton
+            size="md"
+            icon={<RefreshIcon className="h-4 w-4" />}
+            label="Segarkan daftar laporan"
             onClick={reloadList}
-            className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-          >
-            <RefreshIcon className="h-3.5 w-3.5" />
-            <span>Segarkan</span>
-          </button>
+          />
         }
       />
 
@@ -155,7 +164,7 @@ export default function AdminFeedbackPage() {
       ) : null}
 
       {/* Filter Bar */}
-      <section className="flex flex-wrap gap-3 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
+      <section className="flex flex-wrap items-center gap-2.5 rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF] p-4">
         <select
           aria-label="Filter status laporan"
           value={statusFilter}
@@ -164,7 +173,7 @@ export default function AdminFeedbackPage() {
             setStatusFilter(e.target.value as "" | ReportStatus);
             setPage(1);
           }}
-          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+          className={ADMIN_CONTROL_CLASS}
         >
           <option value="">Semua Status</option>
           <option value="OPEN">Terbuka (OPEN)</option>
@@ -181,7 +190,7 @@ export default function AdminFeedbackPage() {
             setTargetTypeFilter(e.target.value as "" | ReportTargetType);
             setPage(1);
           }}
-          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+          className={ADMIN_CONTROL_CLASS}
         >
           <option value="">Semua Kategori Target</option>
           <option value="GENERAL_FEEDBACK">Masukan Umum</option>
@@ -190,6 +199,20 @@ export default function AdminFeedbackPage() {
           <option value="JOB">Lowongan Kerja</option>
           <option value="USER">Akun Pengguna</option>
         </select>
+
+        <button
+          type="button"
+          disabled={!statusFilter && !targetTypeFilter}
+          onClick={() => {
+            setIsLoading(true);
+            setStatusFilter("");
+            setTargetTypeFilter("");
+            setPage(1);
+          }}
+          className="h-9 whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:cursor-not-allowed disabled:opacity-40 sm:ml-auto"
+        >
+          Reset Filter
+        </button>
       </section>
 
       {isLoading ? (
@@ -255,8 +278,19 @@ export default function AdminFeedbackPage() {
                         {formatDateTimeId(report.createdAt)}
                       </td>
                       <td className="px-4 py-3 text-right">
-                        <button
-                          type="button"
+                        <AdminIconButton
+                          icon={
+                            canManage ? (
+                              <SlidersIcon className="h-3.5 w-3.5" />
+                            ) : (
+                              <EyeIcon className="h-3.5 w-3.5" />
+                            )
+                          }
+                          label={
+                            canManage
+                              ? "Tindak Lanjuti Laporan"
+                              : "Lihat Detail Laporan"
+                          }
                           onClick={() => {
                             setReviewTarget(report);
                             setNextStatus(
@@ -269,10 +303,7 @@ export default function AdminFeedbackPage() {
                             setResolutionNote(report.resolutionNote ?? "");
                             setReviewError(null);
                           }}
-                          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[#111111] hover:bg-[#F7F6F3]"
-                        >
-                          {canManage ? "Tindak Lanjuti" : "Lihat Detail"}
-                        </button>
+                        />
                       </td>
                     </tr>
                   );

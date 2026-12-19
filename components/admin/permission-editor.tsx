@@ -2,8 +2,10 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import {
+  ADMIN_CONTROL_CLASS,
   AdminErrorState,
   AdminSlideOver,
+  AdminTooltip,
 } from "@/components/admin/admin-ui";
 import {
   CheckIcon,
@@ -13,6 +15,7 @@ import {
 } from "@/components/home/forum-icons";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/toast-provider";
 import { getErrorMessage, getRoleMeta } from "@/lib/formatters";
 import type {
   AlumniUser,
@@ -90,6 +93,7 @@ function DrawerInner({
   onSaved?: (updatedUser?: AlumniUser) => void;
 }) {
   const { hasPermission } = useAuth();
+  const toast = useToast();
   const canChangeRole = hasPermission("users.role");
   const canManagePermissions = hasPermission("permissions.manage");
   const isCurrentSuperAdmin =
@@ -258,18 +262,22 @@ function DrawerInner({
           }),
         },
       );
+      const msg = `Role berhasil diperbarui menjadi ${getRoleMeta(res.user.role).label}.`;
       setRoleFeedback({
         type: "success",
-        text: `Role berhasil diperbarui menjadi ${getRoleMeta(res.user.role).label}.`,
+        text: msg,
       });
+      toast.success("Peran pengguna diperbarui", `${targetUser.fullName} kini berperan sebagai ${getRoleMeta(res.user.role).label}.`);
       setIsLoading(true);
       setReloadTick((n) => n + 1);
       onSaved?.(res.user);
     } catch (err) {
+      const msg = getErrorMessage(err, "Gagal memperbarui role pengguna.");
       setRoleFeedback({
         type: "error",
-        text: getErrorMessage(err, "Gagal memperbarui role pengguna."),
+        text: msg,
       });
+      toast.error("Gagal memperbarui peran", msg);
     } finally {
       setSavingRole(false);
     }
@@ -305,16 +313,20 @@ function DrawerInner({
       setDraftOverrides(nextMap);
       setSavedOverrides(nextMap);
       setOverrideReason("");
+      const msg = `Penyesuaian hak akses disimpan (${res.effectivePermissions.length} izin aktif).`;
       setPermsFeedback({
         type: "success",
-        text: `Penyesuaian hak akses disimpan (${res.effectivePermissions.length} izin aktif).`,
+        text: msg,
       });
+      toast.success("Hak akses pengguna disimpan", `${targetUser.fullName} memiliki ${res.effectivePermissions.length} izin aktif.`);
       onSaved?.(res.user);
     } catch (err) {
+      const msg = getErrorMessage(err, "Gagal menyimpan penyesuaian izin pengguna.");
       setPermsFeedback({
         type: "error",
-        text: getErrorMessage(err, "Gagal menyimpan penyesuaian izin pengguna."),
+        text: msg,
       });
+      toast.error("Gagal menyimpan izin pengguna", msg);
     } finally {
       setSavingPerms(false);
     }
@@ -422,7 +434,7 @@ function DrawerInner({
                     setSelectedRole(e.target.value as UserRole);
                     setRoleFeedback(null);
                   }}
-                  className="mt-1 w-full rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className={`${ADMIN_CONTROL_CLASS} mt-1 w-full`}
                 >
                   {assignableRoles.map((r) => (
                     <option key={r} value={r}>
@@ -455,7 +467,7 @@ function DrawerInner({
                   type="button"
                   disabled={savingRole}
                   onClick={() => void handleSaveRole()}
-                  className="rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-50"
+                  className="inline-flex h-9 items-center whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-50"
                 >
                   {savingRole ? "Menyimpan Role..." : "Simpan Role"}
                 </button>
@@ -478,17 +490,19 @@ function DrawerInner({
               </p>
             </div>
             {!detail.isSuperAdmin && Object.keys(draftOverrides).length > 0 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setDraftOverrides({});
-                  setPermsFeedback(null);
-                }}
-                className="inline-flex items-center gap-1 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 font-mono text-[11px] text-[#2F3437] hover:bg-[#F7F6F3]"
-              >
-                <RefreshIcon className="h-3 w-3" />
-                <span>Reset ke Default Role</span>
-              </button>
+              <AdminTooltip label="Hapus semua override khusus dan ikuti izin bawaan role">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftOverrides({});
+                    setPermsFeedback(null);
+                  }}
+                  className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 font-mono text-[11px] text-[#2F3437] transition-colors hover:bg-[#F7F6F3]"
+                >
+                  <RefreshIcon className="h-3 w-3 shrink-0" />
+                  <span>Reset ke Default Role</span>
+                </button>
+              </AdminTooltip>
             ) : null}
           </div>
 
@@ -528,10 +542,10 @@ function DrawerInner({
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Cari nama izin atau key (mis. threads.create)..."
-                    className="w-full rounded-[6px] border border-[#EAEAEA] py-1.5 pl-9 pr-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                    className={`${ADMIN_CONTROL_CLASS} w-full pl-9`}
                   />
                 </div>
-                <div className="inline-flex rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5">
+                <div className="inline-flex h-9 shrink-0 items-center self-start rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5 sm:self-auto">
                   {(
                     [
                       { value: "ALL", label: "Semua" },
@@ -543,7 +557,7 @@ function DrawerInner({
                       key={opt.value}
                       type="button"
                       onClick={() => setScopeFilter(opt.value)}
-                      className={`rounded-[5px] px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                      className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-2.5 text-[11px] font-medium transition-colors ${
                         scopeFilter === opt.value
                           ? "bg-[#FFFFFF] text-[#111111]"
                           : "text-[#787774] hover:text-[#111111]"
@@ -697,7 +711,7 @@ function DrawerInner({
                   value={overrideReason}
                   onChange={(e) => setOverrideReason(e.target.value)}
                   placeholder="Alasan penyesuaian hak akses untuk audit log (opsional)..."
-                  className="w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+                  className={`${ADMIN_CONTROL_CLASS} w-full`}
                 />
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-[11px] text-[#787774]">
@@ -709,7 +723,7 @@ function DrawerInner({
                     type="button"
                     disabled={savingPerms || dirtyCount === 0}
                     onClick={() => void handleSavePermissions()}
-                    className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-40"
+                    className="inline-flex h-9 items-center whitespace-nowrap rounded-[6px] bg-[#111111] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-40"
                   >
                     {savingPerms ? "Menyimpan..." : "Simpan Permissions"}
                   </button>
@@ -772,6 +786,7 @@ export function RolePermissionsMatrix({
   onCatalogUpdated?: (nextCatalog: RbacCatalogResponse) => void;
 }) {
   const { hasPermission } = useAuth();
+  const toast = useToast();
   const canManagePermissions = hasPermission("permissions.manage");
 
   const orderedRoles = useMemo(() => {
@@ -861,18 +876,22 @@ export function RolePermissionsMatrix({
         ),
       };
       onCatalogUpdated?.(updatedCatalog);
+      const msg = `Hak akses default untuk peran ${updatedRole.label} berhasil disimpan.`;
       setFeedback({
         type: "success",
-        text: `Hak akses default untuk peran ${updatedRole.label} berhasil disimpan.`,
+        text: msg,
       });
+      toast.success("Matriks hak akses disimpan", msg);
     } catch (err) {
+      const msg = getErrorMessage(
+        err,
+        `Gagal menyimpan hak akses peran ${roleSummary.label}.`,
+      );
       setFeedback({
         type: "error",
-        text: getErrorMessage(
-          err,
-          `Gagal menyimpan hak akses peran ${roleSummary.label}.`,
-        ),
+        text: msg,
       });
+      toast.error("Gagal menyimpan matriks role", msg);
     } finally {
       setSavingRole(null);
     }
@@ -901,18 +920,22 @@ export function RolePermissionsMatrix({
         ),
       };
       onCatalogUpdated?.(updatedCatalog);
+      const msg = `Peran ${updatedRole.label} dikembalikan ke konfigurasi bawaan.`;
       setFeedback({
         type: "success",
-        text: `Peran ${updatedRole.label} dikembalikan ke konfigurasi bawaan.`,
+        text: msg,
       });
+      toast.info("Matriks peran direset", msg);
     } catch (err) {
+      const msg = getErrorMessage(
+        err,
+        `Gagal mereset peran ${roleSummary.label}.`,
+      );
       setFeedback({
         type: "error",
-        text: getErrorMessage(
-          err,
-          `Gagal mereset peran ${roleSummary.label}.`,
-        ),
+        text: msg,
       });
+      toast.error("Gagal mereset matriks role", msg);
     } finally {
       setSavingRole(null);
     }
@@ -1030,7 +1053,7 @@ export function RolePermissionsMatrix({
                         type="button"
                         disabled={busy}
                         onClick={() => void handleSaveRolePermissions(r)}
-                        className="rounded-[6px] bg-[#111111] px-3 py-1.5 text-[11px] font-medium text-[#FFFFFF] hover:bg-[#333333] disabled:opacity-50"
+                        className="inline-flex h-8 items-center whitespace-nowrap rounded-[6px] bg-[#111111] px-3 text-[11px] font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-50"
                       >
                         {busy ? "Menyimpan..." : "Simpan"}
                       </button>
@@ -1043,7 +1066,7 @@ export function RolePermissionsMatrix({
                             type="button"
                             disabled={busy}
                             onClick={() => void handleResetRolePermissions(r)}
-                            className="rounded-[6px] bg-[#9F2F2D] px-2.5 py-1.5 text-[11px] font-medium text-[#FFFFFF] hover:bg-[#822624] disabled:opacity-50"
+                            className="inline-flex h-8 items-center whitespace-nowrap rounded-[6px] bg-[#9F2F2D] px-2.5 text-[11px] font-medium text-[#FFFFFF] transition-colors hover:bg-[#822624] disabled:opacity-50"
                           >
                             Ya, Reset
                           </button>
@@ -1051,20 +1074,22 @@ export function RolePermissionsMatrix({
                             type="button"
                             disabled={busy}
                             onClick={() => setConfirmResetRole(null)}
-                            className="rounded-[6px] border border-[#EAEAEA] px-2.5 py-1.5 text-[11px] text-[#2F3437] hover:bg-[#F7F6F3]"
+                            className="inline-flex h-8 items-center whitespace-nowrap rounded-[6px] border border-[#EAEAEA] px-2.5 text-[11px] text-[#2F3437] transition-colors hover:bg-[#F7F6F3]"
                           >
                             Batal
                           </button>
                         </div>
                       ) : (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => setConfirmResetRole(r.role)}
-                          className="rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[#2F3437] hover:bg-[#F7F6F3] disabled:opacity-50"
-                        >
-                          Reset Default
-                        </button>
+                        <AdminTooltip label={`Kembalikan izin ${r.label} ke konfigurasi bawaan`}>
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setConfirmResetRole(r.role)}
+                            className="inline-flex h-8 items-center whitespace-nowrap rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 text-[11px] font-medium text-[#2F3437] transition-colors hover:bg-[#F7F6F3] disabled:opacity-50"
+                          >
+                            Reset Default
+                          </button>
+                        </AdminTooltip>
                       )
                     ) : null}
                   </div>
@@ -1084,11 +1109,11 @@ export function RolePermissionsMatrix({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Cari izin, grup, atau permission key..."
-            className="w-full rounded-[6px] border border-[#EAEAEA] py-2 pl-9 pr-3 text-xs text-[#111111] focus:border-[#111111] focus:outline-none"
+            className={`${ADMIN_CONTROL_CLASS} w-full pl-9`}
           />
         </div>
 
-        <div className="inline-flex self-start rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5 sm:self-auto">
+        <div className="inline-flex h-9 shrink-0 items-center self-start rounded-[6px] border border-[#EAEAEA] bg-[#F7F6F3] p-0.5 sm:self-auto">
           {(
             [
               { value: "ALL", label: "Semua Scope" },
@@ -1100,7 +1125,7 @@ export function RolePermissionsMatrix({
               key={opt.value}
               type="button"
               onClick={() => setScopeFilter(opt.value)}
-              className={`rounded-[5px] px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3 text-xs font-medium transition-colors ${
                 scopeFilter === opt.value
                   ? "bg-[#FFFFFF] text-[#111111]"
                   : "text-[#787774] hover:text-[#111111]"
@@ -1197,12 +1222,11 @@ export function RolePermissionsMatrix({
                                 key={r.role}
                                 className="px-3 py-3 text-center"
                               >
-                                <span
-                                  title="Dikunci pada Super Admin"
-                                  className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EDF3EC] text-[#346538]"
-                                >
-                                  <CheckIcon className="h-3.5 w-3.5" />
-                                </span>
+                                <AdminTooltip label="Peran Super Admin terkunci untuk mencegah lockout sistem">
+                                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-[#EDF3EC] text-[#346538]">
+                                    <CheckIcon className="h-3.5 w-3.5" />
+                                  </span>
+                                </AdminTooltip>
                               </td>
                             );
                           }

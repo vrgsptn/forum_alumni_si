@@ -11,6 +11,7 @@ import { useSearchParams } from "next/navigation";
 import {
   AdminEmptyState,
   AdminErrorState,
+  AdminIconButton,
   AdminModal,
   AdminPageHeader,
   AdminPermissionDenied,
@@ -27,6 +28,7 @@ import {
 } from "@/components/home/forum-icons";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useToast } from "@/components/ui/toast-provider";
 import {
   formatDateTimeId,
   getAccountStatusMeta,
@@ -77,6 +79,7 @@ function AdminsManagementContent() {
 
   const { user: currentUser, hasPermission, isLoading: authLoading } =
     useAuth();
+  const toast = useToast();
   const canManageAdmins = hasPermission("admins.manage");
   const canManagePermissions = hasPermission("permissions.manage");
   const canChangeRole = hasPermission("users.role");
@@ -211,6 +214,10 @@ function AdminsManagementContent() {
       });
       setAdmins((prev) => [...prev, res.user]);
       setCreateOpen(false);
+      toast.success(
+        "Akun administrator dibuat",
+        `${res.user.fullName} ditambahkan sebagai ${getRoleMeta(res.user.role).label}.`,
+      );
       setForm({
         nim: "",
         email: "",
@@ -220,9 +227,12 @@ function AdminsManagementContent() {
         roleTitle: "",
       });
     } catch (err) {
-      setCreateError(
-        getErrorMessage(err, "Gagal membuat akun administrator baru."),
+      const msg = getErrorMessage(
+        err,
+        "Gagal membuat akun administrator baru.",
       );
+      setCreateError(msg);
+      toast.error("Gagal membuat akun admin", msg);
     } finally {
       setCreating(false);
     }
@@ -245,14 +255,12 @@ function AdminsManagementContent() {
         description="Kelola akun administrator, atur izin default setiap peran pada matriks RBAC, dan berikan penyesuaian izin per pengguna secara granular."
         actions={
           <>
-            <button
-              type="button"
+            <AdminIconButton
+              size="md"
               onClick={reloadCurrentTab}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-3 text-xs font-medium text-[#2F3437] hover:bg-[#F7F6F3]"
-            >
-              <RefreshIcon className="h-3.5 w-3.5" />
-              <span>Segarkan</span>
-            </button>
+              label="Segarkan data"
+              icon={<RefreshIcon className="h-3.5 w-3.5" />}
+            />
             {canManageAdmins && activeTab === "accounts" ? (
               <button
                 type="button"
@@ -260,9 +268,9 @@ function AdminsManagementContent() {
                   setCreateError(null);
                   setCreateOpen(true);
                 }}
-                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] hover:bg-[#333333]"
+                className="inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
               >
-                <PlusIcon className="h-3.5 w-3.5" />
+                <PlusIcon className="h-3.5 w-3.5 shrink-0" />
                 <span>Tambah Admin</span>
               </button>
             ) : null}
@@ -406,15 +414,19 @@ function AdminsManagementContent() {
                             {formatDateTimeId(admin.lastLoginAt)}
                           </td>
                           <td className="px-4 py-3 text-right">
-                            <button
-                              type="button"
+                            <AdminIconButton
+                              tone="info"
                               disabled={!canEditThisAdmin}
                               onClick={() => setDrawerTarget(admin)}
-                              className="inline-flex items-center gap-1 rounded-[6px] border border-[#EAEAEA] bg-[#FFFFFF] px-2.5 py-1.5 text-[11px] font-medium text-[#111111] hover:bg-[#F7F6F3] disabled:opacity-40"
-                            >
-                              <ShieldCheckIcon className="h-3.5 w-3.5" />
-                              <span>Atur Permissions</span>
-                            </button>
+                              label={
+                                isSelf
+                                  ? "Tidak dapat mengubah izin akun sendiri"
+                                  : !canEditThisAdmin
+                                    ? "Peran terkunci untuk akun Anda"
+                                    : "Atur Role & Permissions"
+                              }
+                              icon={<ShieldCheckIcon className="h-3.5 w-3.5" />}
+                            />
                           </td>
                         </tr>
                       );
