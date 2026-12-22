@@ -258,7 +258,7 @@ export function ThemeToggle({
               type="button"
               onClick={() => setTheme(value)}
               aria-pressed={active}
-              className={`inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-[4px] px-2 text-[11px] font-medium transition-colors ${
+              className={`inline-flex h-full flex-1 items-center justify-center gap-1 rounded-[4px] px-1.5 text-[11px] font-medium whitespace-nowrap transition-colors ${
                 active
                   ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                   : "text-[#6B6A66] hover:text-[#111111]"

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   ArrowLeftIcon,
   EditIcon,
@@ -22,6 +22,7 @@ import { getAcademicStatusLabel, getErrorMessage } from "@/lib/formatters";
 import type { PublicUserProfile } from "@/types/forum";
 
 export function PublicProfileClient() {
+  const router = useRouter();
   const params = useParams<{ id: string }>();
   const userId = typeof params?.id === "string" ? params.id : "";
 
@@ -81,6 +82,14 @@ export function PublicProfileClient() {
     setReloadTick((n) => n + 1);
   }, []);
 
+  const handleBack = useCallback(() => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+      return;
+    }
+    router.push(profile?.isSelf ? "/profil" : "/direktori");
+  }, [router, profile?.isSelf]);
+
   return (
     <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
       <TopNavbar activeNav="direktori" />
@@ -88,13 +97,14 @@ export function PublicProfileClient() {
       <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-10">
         {/* Back link */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/direktori"
+          <button
+            type="button"
+            onClick={handleBack}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B6A66] transition-colors hover:text-[#111111]"
           >
             <ArrowLeftIcon className="h-3.5 w-3.5" />
-            <span>Kembali ke Direktori Alumni</span>
-          </Link>
+            <span>Kembali</span>
+          </button>
         </div>
 
         {isLoading ? (
@@ -121,13 +131,22 @@ export function PublicProfileClient() {
               Profil ini mungkin sudah tidak tersedia, belum terverifikasi, atau
               pemilik akun mematikan visibilitas di direktori alumni.
             </p>
-            <Link
-              href="/direktori"
-              className="mt-6 inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-[#111111] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
-            >
-              <ArrowLeftIcon className="h-3.5 w-3.5" />
-              <span>Kembali ke Direktori</span>
-            </Link>
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleBack}
+                className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-[#111111] px-4 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
+              >
+                <ArrowLeftIcon className="h-3.5 w-3.5" />
+                <span>Kembali</span>
+              </button>
+              <Link
+                href="/direktori"
+                className="inline-flex h-9 items-center rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-4 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F5F5F3]"
+              >
+                Ke Direktori
+              </Link>
+            </div>
           </div>
         ) : error || !profile ? (
           <div className="bento-card rounded-[12px] p-12 text-center">
@@ -146,12 +165,13 @@ export function PublicProfileClient() {
                 <RefreshIcon className="h-3.5 w-3.5" />
                 <span>Coba Lagi</span>
               </button>
-              <Link
-                href="/direktori"
+              <button
+                type="button"
+                onClick={handleBack}
                 className="inline-flex h-9 items-center rounded-[6px] px-3 text-xs font-medium text-[#6B6A66] hover:text-[#111111]"
               >
-                Kembali ke Direktori
-              </Link>
+                Kembali
+              </button>
             </div>
           </div>
         ) : (

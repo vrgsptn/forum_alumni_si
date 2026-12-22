@@ -553,38 +553,38 @@ export function TopNavbar({
             </button>
 
             {profileOpen ? (
-              <div className="absolute right-0 mt-2 w-72 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4 shadow-[0_4px_16px_rgba(17,17,17,0.06)]">
-                <div className="border-b border-[#E6E5E0] pb-3">
-                  <p className="text-sm font-semibold text-[#111111]">
+              <div className="absolute right-0 mt-2 w-60 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-3 shadow-[0_4px_16px_rgba(17,17,17,0.06)]">
+                <div className="border-b border-[#E6E5E0] pb-2.5">
+                  <p className="truncate text-[13px] font-semibold text-[#111111]">
                     {displayName}
                   </p>
-                  <p className="mt-0.5 text-xs text-[#6B6A66]">
+                  <p className="mt-0.5 truncate text-[11px] text-[#6B6A66]">
                     {displayCompany
                       ? `${displayRoleTitle}, ${displayCompany}`
                       : displayRoleTitle}
                   </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5">
                     {displayCohort ? (
-                      <span className="rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-2 py-0.5 text-[10px] font-medium text-[#2F3437]">
+                      <span className="rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-1.5 py-0.5 text-[10px] font-medium text-[#2F3437]">
                         SI {displayCohort}
                       </span>
                     ) : null}
                     {resolvedUser?.nim ? (
-                      <span className="font-mono text-[11px] text-[#6B6A66]">
+                      <span className="font-mono text-[10px] text-[#6B6A66]">
                         NIM {resolvedUser.nim}
                       </span>
                     ) : null}
                   </div>
                 </div>
 
-                <div className="mt-2.5 space-y-1">
+                <div className="mt-2 space-y-0.5">
                   <Link
                     href="/profil"
                     onClick={() => setProfileOpen(false)}
-                    className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                    className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                   >
-                    <span>Profil &amp; Verifikasi Saya</span>
-                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-[#2F3437]">
+                    <span className="truncate">Profil &amp; Verifikasi</span>
+                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-medium text-[#2F3437]">
                       <span
                         className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationMeta.dotClass}`}
                       />
@@ -594,12 +594,25 @@ export function TopNavbar({
 
                   {!isRestrictedMember ? (
                     <Link
+                      href="/kiriman-saya"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                    >
+                      <span className="truncate">Kiriman Saya</span>
+                      <span className="shrink-0 font-mono text-[10px] text-[#6B6A66]">
+                        Semua
+                      </span>
+                    </Link>
+                  ) : null}
+
+                  {!isRestrictedMember ? (
+                    <Link
                       href="/masukan"
                       onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                      className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                     >
-                      <span>Masukan &amp; Laporan</span>
-                      <span className="font-mono text-[10px] text-[#6B6A66]">
+                      <span className="truncate">Masukan &amp; Laporan</span>
+                      <span className="shrink-0 font-mono text-[10px] text-[#6B6A66]">
                         Bantuan
                       </span>
                     </Link>
@@ -609,17 +622,17 @@ export function TopNavbar({
                     <Link
                       href="/admin"
                       onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                      className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                     >
-                      <span>Console Admin</span>
-                      <span className="rounded-[5px] border border-[#1B2A59]/20 bg-[#1B2A59]/[0.06] px-2 py-0.5 text-[10px] font-medium text-[#1B2A59]">
+                      <span className="truncate">Console Admin</span>
+                      <span className="shrink-0 rounded-[5px] border border-[#1B2A59]/20 bg-[#1B2A59]/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[#1B2A59]">
                         Admin
                       </span>
                     </Link>
                   ) : null}
 
-                  <div className="my-2 border-y border-[#E6E5E0] py-2">
-                    <p className="mb-1.5 px-1 text-[11px] font-medium text-[#6B6A66]">
+                  <div className="my-1.5 border-y border-[#E6E5E0] py-2">
+                    <p className="mb-1.5 px-1 text-[10px] font-medium text-[#6B6A66]">
                       Tema Tampilan
                     </p>
                     <ThemeToggle variant="segmented" />
@@ -629,7 +642,7 @@ export function TopNavbar({
                     type="button"
                     disabled={isLoggingOut}
                     onClick={() => void handleLogout()}
-                    className="flex w-full items-center gap-2 rounded-[6px] px-2.5 py-2 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC] disabled:opacity-60"
+                    className="flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC] disabled:opacity-60"
                   >
                     <LogOutIcon className="h-3.5 w-3.5" />
                     <span>{isLoggingOut ? "Mengeluarkan..." : "Keluar"}</span>
