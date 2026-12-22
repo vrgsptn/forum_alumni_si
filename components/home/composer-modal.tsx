@@ -86,7 +86,7 @@ export function ComposerModal({
       if (createdThread.moderationStatus === "PENDING") {
         toast.info(
           "Utas dikirim untuk moderasi",
-          "Utas Anda menunggu persetujuan admin sebelum tayang di beranda.",
+          "Pantau status persetujuannya di Pengaturan → Kiriman Saya.",
         );
       } else {
         toast.success(

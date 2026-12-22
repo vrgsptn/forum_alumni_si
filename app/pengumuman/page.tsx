@@ -435,7 +435,7 @@ function PengumumanContent() {
               <button
                 type="button"
                 onClick={() => setAnnModalOpen(true)}
-                className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[#111111] px-4 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
+                className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[#111111] px-4 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
               >
                 <PlusIcon className="h-4 w-4" />
                 <span>Terbitkan Pengumuman</span>
@@ -446,7 +446,7 @@ function PengumumanContent() {
               <button
                 type="button"
                 onClick={() => setEventModalOpen(true)}
-                className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[#111111] px-4 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
+                className="inline-flex h-10 items-center gap-2 rounded-[6px] bg-[#111111] px-4 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
               >
                 <PlusIcon className="h-4 w-4" />
                 <span>Buat Agenda Kegiatan</span>
@@ -798,7 +798,7 @@ function PengumumanContent() {
                           className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3.5 py-1.5 text-xs font-medium transition-colors ${
                             attending
                               ? "border-[#346538]/25 bg-[#EDF3EC] text-[#346538]"
-                              : "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#2F3437]"
+                              : "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#333333]"
                           }`}
                         >
                           {attending ? (
@@ -845,7 +845,7 @@ function PengumumanContent() {
                   Terbitkan Pengumuman
                 </h2>
                 <p className="mt-1 text-xs text-[#6B6A66]">
-                  Sampaikan informasi resmi kepada seluruh mahasiswa dan alumni.
+                  Sampaikan informasi resmi kepada seluruh alumni.
                 </p>
               </div>
               <button

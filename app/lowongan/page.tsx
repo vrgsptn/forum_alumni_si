@@ -204,7 +204,7 @@ export default function LowonganPage() {
             <button
               type="button"
               onClick={() => setModalOpen(true)}
-              className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437] md:self-auto"
+              className="inline-flex h-10 shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 text-sm font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] md:self-auto"
             >
               <PlusIcon className="h-4 w-4" />
               <span>Bagikan Lowongan</span>
@@ -410,7 +410,7 @@ export default function LowonganPage() {
                             href={job.applicationUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
+                            className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
                           >
                             <span>Lamar</span>
                             <ExternalLinkIcon className="h-3 w-3" />
@@ -463,7 +463,7 @@ export default function LowonganPage() {
                 </h2>
                 <p className="mt-1 text-xs text-[#6B6A66]">
                   Bagikan informasi posisi terbuka atau peluang magang untuk
-                  rekan alumni dan mahasiswa SI.
+                  rekan alumni SI.
                 </p>
               </div>
               <button

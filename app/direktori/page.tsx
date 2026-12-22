@@ -158,12 +158,12 @@ export default function DirektoriPage() {
         <section className="flex flex-col justify-between gap-3 border-b border-[#E6E5E0] pb-7 sm:flex-row sm:items-end">
           <div>
             <h1 className="font-sans text-[26px] font-semibold leading-[1.2] tracking-[-0.025em] text-[#111111] sm:text-[32px]">
-              Direktori Alumni &amp; Mahasiswa SI
+              Direktori Alumni SI
             </h1>
             <p className="mt-2 max-w-2xl text-sm leading-[1.65] text-[#6B6A66]">
-              Temukan alumni dan mahasiswa aktif Program Studi Sistem Informasi
-              Universitas Widyatama berdasarkan angkatan, konsentrasi, serta
-              bidang keahlian.
+              Temukan rekan alumni Program Studi Sistem Informasi Universitas
+              Widyatama berdasarkan angkatan, konsentrasi, serta bidang
+              keahlian.
             </p>
           </div>
           <span className="shrink-0 font-mono text-xs tabular-nums text-[#6B6A66]">

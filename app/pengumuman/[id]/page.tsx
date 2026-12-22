@@ -142,7 +142,7 @@ function PengumumanDetailContent() {
               </button>
               <Link
                 href="/pengumuman"
-                className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
+                className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
               >
                 Ke Pengumuman
               </Link>
@@ -191,13 +191,20 @@ function PengumumanDetailContent() {
                   const inner = (
                     <>
                       <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
-                          authorId
-                            ? "group-hover:border-[#D4D3CE] group-hover:bg-[#EAE9E4]"
-                            : ""
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
+                          authorId ? "group-hover:border-[#CFCFCF]" : ""
                         }`}
                       >
-                        {getInitials(announcement.author?.fullName)}
+                        {announcement.author?.avatarUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={announcement.author.avatarUrl}
+                            alt={authorName}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          getInitials(announcement.author?.fullName)
+                        )}
                       </span>
                       <div className="min-w-0">
                         <span

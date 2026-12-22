@@ -40,7 +40,7 @@ function resolveInitialTargetType(raw: string | null): ReportTargetType {
 
 function MasukanContent() {
   const searchParams = useSearchParams();
-  const { canAccessCommunity } = useAuth();
+  const { isLoading: authLoading, canAccessCommunity } = useAuth();
   const toast = useToast();
   const initialTargetType = resolveInitialTargetType(
     searchParams.get("targetType"),
@@ -136,6 +136,8 @@ function MasukanContent() {
       setSubmitting(false);
     }
   }
+
+  const showLoading = authLoading || (canAccessCommunity && isLoading);
 
   return (
     <div className="min-h-screen bg-[#FBFBFA] text-[#111111]">
@@ -304,7 +306,7 @@ function MasukanContent() {
               </button>
             </div>
 
-            {isLoading ? (
+            {showLoading ? (
               <div className="mt-5 space-y-3">
                 {[0, 1].map((idx) => (
                   <div

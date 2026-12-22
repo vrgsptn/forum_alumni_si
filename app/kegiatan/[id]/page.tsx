@@ -232,7 +232,7 @@ function KegiatanDetailContent() {
               </button>
               <Link
                 href="/pengumuman?tab=kegiatan"
-                className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
+                className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
               >
                 Ke Kegiatan
               </Link>
@@ -315,13 +315,20 @@ function KegiatanDetailContent() {
                   const inner = (
                     <>
                       <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
-                          creatorId
-                            ? "group-hover:border-[#D4D3CE] group-hover:bg-[#EAE9E4]"
-                            : ""
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
+                          creatorId ? "group-hover:border-[#CFCFCF]" : ""
                         }`}
                       >
-                        {getInitials(event.creator?.fullName)}
+                        {event.creator?.avatarUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={event.creator.avatarUrl}
+                            alt={creatorName}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          getInitials(event.creator?.fullName)
+                        )}
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
@@ -371,7 +378,7 @@ function KegiatanDetailContent() {
                     className={`inline-flex items-center gap-1.5 rounded-[6px] border px-3.5 py-2 text-xs font-medium transition-colors ${
                       attending
                         ? "border-[#346538]/25 bg-[#EDF3EC] text-[#346538]"
-                        : "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#2F3437]"
+                        : "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#333333]"
                     }`}
                   >
                     {attending ? (

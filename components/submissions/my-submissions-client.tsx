@@ -348,8 +348,8 @@ export function MySubmissionsClient() {
         >
           {[
             { label: "Total Kiriman", value: counts.total, tone: "text-[#111111]" },
-            { label: "Menunggu", value: counts.pending, tone: "text-[#B45309]" },
-            { label: "Disetujui", value: counts.approved, tone: "text-[#166534]" },
+            { label: "Menunggu", value: counts.pending, tone: "text-[#956400]" },
+            { label: "Disetujui", value: counts.approved, tone: "text-[#346538]" },
             { label: "Ditolak", value: counts.rejected, tone: "text-[#9F2F2D]" },
           ].map((stat) => (
             <div

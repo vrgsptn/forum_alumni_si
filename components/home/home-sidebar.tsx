@@ -295,9 +295,18 @@ export function HomeSidebar({
                         className="group flex items-center gap-3 rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30"
                       >
                         <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] font-mono text-xs font-semibold transition-opacity group-hover:opacity-85 ${badge.bg} ${badge.text}`}
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] font-mono text-xs font-semibold transition-opacity group-hover:opacity-85 ${badge.bg} ${badge.text}`}
                         >
-                          {getInitials(person.fullName)}
+                          {person.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={person.avatarUrl}
+                              alt={person.fullName}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            getInitials(person.fullName)
+                          )}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">
@@ -316,9 +325,18 @@ export function HomeSidebar({
                     ) : (
                       <div className="flex items-center gap-3">
                         <span
-                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] font-mono text-xs font-semibold ${badge.bg} ${badge.text}`}
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] font-mono text-xs font-semibold ${badge.bg} ${badge.text}`}
                         >
-                          {getInitials(person.fullName)}
+                          {person.avatarUrl ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={person.avatarUrl}
+                              alt={person.fullName}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            getInitials(person.fullName)
+                          )}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5">

@@ -25,7 +25,6 @@ import { SocialLinksSection } from "@/components/profile/social-links-section";
 import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { getInitials } from "@/lib/auth-session";
 import {
   formatDateTimeId,
   getAcademicStatusLabel,
@@ -85,7 +84,6 @@ function ProfilContent({
   const [concentration, setConcentration] = useState(user.concentration ?? "");
   const [city, setCity] = useState(user.city ?? "");
   const [phone, setPhone] = useState(user.phone ?? "");
-  const [linkedinUrl, setLinkedinUrl] = useState(user.linkedinUrl ?? "");
   const [bio, setBio] = useState(user.bio ?? "");
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
@@ -427,7 +425,6 @@ function ProfilContent({
           concentration: concentration.trim() || null,
           bio: bio.trim() || null,
           phone: phone.trim() || null,
-          linkedinUrl: linkedinUrl.trim() || null,
           city: city.trim() || null,
         }),
       });
@@ -937,7 +934,7 @@ function ProfilContent({
           </div>
           <Link
             href="/"
-            className="inline-flex shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437] sm:self-auto"
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] sm:self-auto"
           >
             <span>Masuk ke Beranda</span>
             <ArrowRightIcon className="h-3.5 w-3.5" />
@@ -1004,7 +1001,7 @@ function ProfilContent({
                 <button
                   type="button"
                   onClick={scrollToResubmit}
-                  className="h-9 whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
+                  className="h-9 whitespace-nowrap rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
                 >
                   Perbaiki Data &amp; Dokumen
                 </button>
@@ -1074,44 +1071,30 @@ function ProfilContent({
       <section className="bento-card rounded-[12px] p-6 sm:p-8">
         <ProfileMediaCard user={user} onUserUpdated={setUser} />
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
-          <div className="flex items-start gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-[#1B2A59]/20 bg-[#1B2A59] font-mono text-base font-semibold text-[#FFFFFF]">
-              {user.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={user.avatarUrl}
-                  alt={user.fullName}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                getInitials(user.fullName)
-              )}
-            </span>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="min-w-0 break-words [overflow-wrap:anywhere] font-sans text-[20px] font-semibold tracking-[-0.015em] text-[#111111]">
-                  {user.fullName}
-                </h2>
-                <AdminStatusDot
-                  label={verificationMeta.label}
-                  dotClass={verificationMeta.dotClass}
-                />
-                <AdminStatusDot
-                  label={`Akun ${accountMeta.label}`}
-                  dotClass={accountMeta.dotClass}
-                  muted
-                />
-              </div>
-              <p className="mt-1 break-all font-mono text-xs text-[#6B6A66]">
-                NIM {user.nim} &middot; {user.email}
-              </p>
-              <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-xs text-[#2F3437]">
-                {getAcademicStatusLabel(user.academicStatus)} &middot;{" "}
-                {user.studyProgram} (Angkatan {user.cohortYear}
-                {user.graduationYear ? `, Lulus ${user.graduationYear}` : ""})
-                &middot; {user.university}
-              </p>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="min-w-0 break-words [overflow-wrap:anywhere] font-sans text-[20px] font-semibold tracking-[-0.015em] text-[#111111]">
+                {user.fullName}
+              </h2>
+              <AdminStatusDot
+                label={verificationMeta.label}
+                dotClass={verificationMeta.dotClass}
+              />
+              <AdminStatusDot
+                label={`Akun ${accountMeta.label}`}
+                dotClass={accountMeta.dotClass}
+                muted
+              />
             </div>
+            <p className="mt-1 break-all font-mono text-xs text-[#6B6A66]">
+              NIM {user.nim} &middot; {user.email}
+            </p>
+            <p className="mt-1 min-w-0 break-words [overflow-wrap:anywhere] text-xs text-[#2F3437]">
+              {getAcademicStatusLabel(user.academicStatus)} &middot;{" "}
+              {user.studyProgram} (Angkatan {user.cohortYear}
+              {user.graduationYear ? `, Lulus ${user.graduationYear}` : ""})
+              &middot; {user.university}
+            </p>
           </div>
 
           <div className="rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] px-4 py-3 font-mono text-[11px] text-[#6B6A66]">
@@ -1393,39 +1376,25 @@ function ProfilContent({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div>
-                <label
-                  htmlFor="prof-phone"
-                  className="block text-xs font-medium text-[#111111]"
-                >
-                  Nomor Telepon
-                </label>
-                <input
-                  id="prof-phone"
-                  type="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="Contoh: +62 812 3456 7890"
-                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="prof-linkedin"
-                  className="block text-xs font-medium text-[#111111]"
-                >
-                  URL Profil LinkedIn
-                </label>
-                <input
-                  id="prof-linkedin"
-                  type="url"
-                  value={linkedinUrl}
-                  onChange={(e) => setLinkedinUrl(e.target.value)}
-                  placeholder="https://linkedin.com/in/nama-anda"
-                  className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
-                />
-              </div>
+            <div>
+              <label
+                htmlFor="prof-phone"
+                className="block text-xs font-medium text-[#111111]"
+              >
+                Nomor Telepon
+              </label>
+              <input
+                id="prof-phone"
+                type="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="Contoh: +62 812 3456 7890"
+                className="mt-1.5 w-full rounded-[6px] border border-[#EAEAEA] px-3 py-2 text-sm text-[#111111] focus:border-[#111111] focus:outline-none"
+              />
+              <p className="mt-1 text-[11px] text-[#6B6A66]">
+                Kelola tautan LinkedIn, GitHub, dan portofolio pada bagian
+                Tautan Sosial &amp; Portofolio di bawah.
+              </p>
             </div>
 
             <div>

@@ -164,7 +164,7 @@ function LowonganDetailContent() {
               </button>
               <Link
                 href="/lowongan"
-                className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
+                className="rounded-[6px] bg-[#111111] px-4 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
               >
                 Ke Lowongan
               </Link>
@@ -254,13 +254,20 @@ function LowonganDetailContent() {
                   const inner = (
                     <>
                       <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
-                          referrerId
-                            ? "group-hover:border-[#D4D3CE] group-hover:bg-[#EAE9E4]"
-                            : ""
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-medium text-[#111111] transition-colors ${
+                          referrerId ? "group-hover:border-[#CFCFCF]" : ""
                         }`}
                       >
-                        {getInitials(job.referrer?.fullName)}
+                        {job.referrer?.avatarUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={job.referrer.avatarUrl}
+                            alt={referrerName}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          getInitials(job.referrer?.fullName)
+                        )}
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
@@ -304,7 +311,7 @@ function LowonganDetailContent() {
                       href={safeApplyUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437]"
+                      className="inline-flex items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 py-2 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
                     >
                       <span>Lamar Sekarang</span>
                       <ExternalLinkIcon className="h-3.5 w-3.5" />

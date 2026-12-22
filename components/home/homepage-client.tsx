@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useToast } from "@/components/ui/toast-provider";
@@ -42,7 +41,6 @@ export function HomepageClient() {
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [debouncedSearch, setDebouncedSearch] = useState(initialQuery);
   const [activeCategorySlug, setActiveCategorySlug] = useState("all");
-  const [onlyMine, setOnlyMine] = useState(false);
   const [sortBy, setSortBy] = useState<"latest" | "popular">("latest");
   const [page, setPage] = useState(1);
 
@@ -122,9 +120,6 @@ export function HomepageClient() {
     if (activeCategorySlug !== "all") {
       params.set("category", activeCategorySlug);
     }
-    if (onlyMine) {
-      params.set("mine", "true");
-    }
     if (debouncedSearch) {
       params.set("search", debouncedSearch);
     }
@@ -168,7 +163,6 @@ export function HomepageClient() {
   }, [
     canAccessCommunity,
     activeCategorySlug,
-    onlyMine,
     debouncedSearch,
     sortBy,
     page,
@@ -379,14 +373,14 @@ export function HomepageClient() {
   }
 
   function handleThreadCreated(created: Thread) {
+    if (created.moderationStatus === "PENDING") {
+      return;
+    }
     setThreads((prev) => [created, ...prev]);
     setThreadsMeta((prev) =>
       prev ? { ...prev, total: prev.total + 1 } : prev,
     );
     setActiveCategorySlug("all");
-    if (created.moderationStatus === "PENDING") {
-      setOnlyMine(true);
-    }
     setSortBy("latest");
     setPage(1);
   }
@@ -410,7 +404,7 @@ export function HomepageClient() {
       <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8 sm:py-12">
         {/* Zone A: Cinematic Full-Bleed Background Hero (Zero Card Background) */}
         <section
-          className="relative flex min-h-[460px] lg:min-h-[520px] flex-col justify-end overflow-hidden rounded-[14px] border border-[#E6E5E0] bg-cover bg-center p-6 sm:p-10 lg:p-12 shadow-lg"
+          className="relative flex min-h-[460px] lg:min-h-[520px] flex-col justify-end overflow-hidden rounded-[14px] border border-[#E6E5E0] bg-cover bg-center p-6 sm:p-10 lg:p-12"
           style={{ backgroundImage: "url('/images/banner-widyatama.webp')" }}
         >
           {/* Cinematic Gradient Scrim: dark at bottom for text, bright and vivid at the top */}
@@ -428,25 +422,25 @@ export function HomepageClient() {
                   Forum Alumni SI
                 </span>
               )}
-              <span className="font-mono text-[11px] tabular-nums text-white/80 drop-shadow">
+              <span className="font-mono text-[11px] tabular-nums text-white/80">
                 Universitas Widyatama &middot; {totalThreadCount} utas aktif &middot; l&apos;Arc d&apos;Academia
               </span>
             </div>
 
-            <h1 className="font-sans text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] text-white sm:text-[40px] drop-shadow-md">
+            <h1 className="font-sans text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] text-white sm:text-[40px]">
               {authLoading
                 ? "Selamat datang di Forum Alumni."
                 : `Selamat datang kembali, ${firstName}.`}
             </h1>
 
-            <p className="max-w-2xl text-sm leading-[1.65] text-white/90 sm:text-[16px] drop-shadow">
+            <p className="max-w-2xl text-sm leading-[1.65] text-white/90 sm:text-[16px]">
               Ruang diskusi lintas angkatan, catatan arsitektur sistem, dan
-              rujukan karier dari rekan alumni dan mahasiswa Sistem Informasi
+              rujukan karier dari rekan alumni Sistem Informasi
               Universitas Widyatama, Bandung.
             </p>
 
             {user && verificationMeta && user.verificationStatus !== "APPROVED" ? (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-white/30 bg-black/60 px-4 py-3 text-xs backdrop-blur-md shadow-lg">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-white/30 bg-black/60 px-4 py-3 text-xs backdrop-blur-md">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-[5px] border border-white/30 bg-white/20 px-2 py-0.5 text-[11px] font-medium text-white">
                     <span
@@ -478,7 +472,7 @@ export function HomepageClient() {
                 <button
                   type="button"
                   onClick={() => setComposerOpen(true)}
-                  className="inline-flex h-11 items-center gap-2 rounded-[6px] bg-white px-5 text-sm font-semibold text-black transition-transform hover:scale-[1.02] active:scale-[0.98] shadow-xl"
+                  className="inline-flex h-11 items-center gap-2 rounded-[6px] bg-white px-5 text-sm font-semibold text-black transition-colors hover:bg-[#F5F5F3]"
                 >
                   <PlusIcon className="h-4 w-4" />
                   <span>Buat Utas Diskusi</span>
@@ -493,7 +487,7 @@ export function HomepageClient() {
               )}
               <Link
                 href="/direktori"
-                className="inline-flex h-11 items-center rounded-[6px] border border-white/30 bg-black/40 px-5 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-black/60 shadow"
+                className="inline-flex h-11 items-center rounded-[6px] border border-white/30 bg-black/40 px-5 text-sm font-medium text-white backdrop-blur-md transition-colors hover:bg-black/60"
               >
                 Jelajahi Direktori
               </Link>
@@ -584,17 +578,10 @@ export function HomepageClient() {
               onResetFilters={() => {
                 setThreadsLoading(true);
                 setActiveCategorySlug("all");
-                setOnlyMine(false);
                 setSearchQuery("");
                 setPage(1);
               }}
-              onlyMine={onlyMine}
               showMineToggle={Boolean(user)}
-              onToggleMine={() => {
-                setThreadsLoading(true);
-                setOnlyMine((prev) => !prev);
-                setPage(1);
-              }}
             />
           </div>
 

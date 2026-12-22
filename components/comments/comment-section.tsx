@@ -643,19 +643,37 @@ export function CommentSection({
               title={`Lihat profil ${authorName}`}
               aria-label={`Lihat profil ${authorName}`}
               onClick={(e) => e.stopPropagation()}
-              className={`flex shrink-0 items-center justify-center rounded-full border border-[#E6E5E0] bg-[#F5F5F3] font-mono font-semibold text-[#111111] transition-colors hover:border-[#D4D3CE] hover:bg-[#EAE9E4] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30 ${
+              className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E6E5E0] bg-[#F5F5F3] font-mono font-semibold text-[#111111] transition-colors hover:border-[#CFCFCF] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B2A59]/30 ${
                 depth === 0 ? "h-9 w-9 text-xs" : "h-7 w-7 text-[10px]"
               }`}
             >
-              {getInitials(comment.author?.fullName)}
+              {comment.author?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={comment.author.avatarUrl}
+                  alt={authorName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                getInitials(comment.author?.fullName)
+              )}
             </Link>
           ) : (
             <span
-              className={`flex shrink-0 items-center justify-center rounded-full border border-[#E6E5E0] bg-[#F5F5F3] font-mono font-semibold text-[#111111] ${
+              className={`flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E6E5E0] bg-[#F5F5F3] font-mono font-semibold text-[#111111] ${
                 depth === 0 ? "h-9 w-9 text-xs" : "h-7 w-7 text-[10px]"
               }`}
             >
-              {getInitials(comment.author?.fullName)}
+              {comment.author?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={comment.author.avatarUrl}
+                  alt={authorName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                getInitials(comment.author?.fullName)
+              )}
             </span>
           )}
 
@@ -806,7 +824,7 @@ export function CommentSection({
                   <button
                     type="submit"
                     disabled={savingEdit || !editDraft.trim()}
-                    className="rounded-full bg-[#111111] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437] disabled:opacity-40"
+                    className="rounded-full bg-[#111111] px-3.5 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-40"
                   >
                     {savingEdit ? "Menyimpan..." : "Simpan"}
                   </button>
@@ -873,8 +891,17 @@ export function CommentSection({
                 onSubmit={(e) => void handleCreateNestedReply(e)}
                 className="mt-3 flex items-start gap-2.5"
               >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1B2A59] font-mono text-[10px] font-semibold text-[#FFFFFF]">
-                  {getInitials(user?.fullName)}
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1B2A59] font-mono text-[10px] font-semibold text-[#FFFFFF]">
+                  {user?.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.fullName || "Profil Anda"}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    getInitials(user?.fullName)
+                  )}
                 </span>
                 <div className="min-w-0 flex-1 space-y-2">
                   <textarea
@@ -900,7 +927,7 @@ export function CommentSection({
                     <button
                       type="submit"
                       disabled={submittingReply || !replyContent.trim()}
-                      className="rounded-full bg-[#111111] px-3.5 py-1 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437] disabled:opacity-40"
+                      className="rounded-full bg-[#111111] px-3.5 py-1 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-40"
                     >
                       {submittingReply ? "Mengirim..." : "Balas"}
                     </button>
@@ -1021,8 +1048,17 @@ export function CommentSection({
             onSubmit={(e) => void handleCreateTopComment(e)}
             className="flex items-start gap-3"
           >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#1B2A59] font-mono text-xs font-semibold text-[#FFFFFF]">
-              {getInitials(user?.fullName)}
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#1B2A59] font-mono text-xs font-semibold text-[#FFFFFF]">
+              {user?.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatarUrl}
+                  alt={user.fullName || "Profil Anda"}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                getInitials(user?.fullName)
+              )}
             </span>
             <div className="min-w-0 flex-1 space-y-2.5">
               <label htmlFor={`comment-input-${targetId}`} className="sr-only">
@@ -1053,7 +1089,7 @@ export function CommentSection({
                   <button
                     type="submit"
                     disabled={submittingTop || !topContent.trim()}
-                    className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#2F3437] disabled:opacity-40"
+                    className="rounded-full bg-[#111111] px-4 py-1.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] disabled:opacity-40"
                   >
                     {submittingTop ? "Mengirim..." : "Komentar"}
                   </button>
