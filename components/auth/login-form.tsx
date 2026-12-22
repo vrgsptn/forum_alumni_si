@@ -219,7 +219,7 @@ export function LoginForm() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {statusMessage ? (
         <div className="space-y-2.5">
           <FormAlert
@@ -243,7 +243,7 @@ export function LoginForm() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-3.5">
         <TextField
           id="login-identifier"
           name="identifier"
@@ -363,7 +363,7 @@ export function LoginForm() {
       ) : null}
 
       {/* Register Link */}
-      <div className="border-t border-[#EAEAEA] pt-5">
+      <div className="border-t border-[#EAEAEA] pt-3.5">
         <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#787774]">
           <span>Belum terdaftar sebagai anggota forum?</span>
           <Link

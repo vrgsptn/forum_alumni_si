@@ -11,9 +11,10 @@ export const metadata: Metadata = {
 export default function RegisterPage() {
   return (
     <AuthShell
+      wide
       eyebrow="Registrasi Anggota"
       title="Daftar Akun Forum SI"
-      subtitle="Lengkapi identitas akademik Anda untuk verifikasi keanggotaan di jaringan mahasiswa dan alumni Sistem Informasi."
+      subtitle="Lengkapi identitas akademik Anda untuk verifikasi keanggotaan di jaringan alumni & mahasiswa SI."
     >
       <RegisterForm />
     </AuthShell>

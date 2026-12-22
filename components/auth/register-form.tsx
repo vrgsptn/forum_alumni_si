@@ -334,7 +334,7 @@ export function RegisterForm() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 [&_label]:text-xs [&_input]:py-1.5 [&_input]:text-xs [&_select]:py-1.5 [&_select]:text-xs [&_button[type='submit']]:py-2 [&_button[type='submit']]:text-xs">
       {submitError ? (
         <FormAlert
           variant="error"
@@ -343,57 +343,66 @@ export function RegisterForm() {
         />
       ) : null}
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-4">
-        <TextField
-          id="register-fullname"
-          name="fullName"
-          label="Nama Lengkap"
-          placeholder="Nama sesuai ijazah atau KTM"
-          autoComplete="name"
-          value={form.fullName}
-          onChange={(e) => updateField("fullName", e.target.value)}
-          error={errors.fullName}
-          disabled={isLoading}
-        />
+      <form onSubmit={handleSubmit} noValidate className="space-y-2.5">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField
+            id="register-fullname"
+            name="fullName"
+            label="Nama Lengkap"
+            placeholder="Nama sesuai ijazah atau KTM"
+            autoComplete="name"
+            value={form.fullName}
+            onChange={(e) => updateField("fullName", e.target.value)}
+            error={errors.fullName}
+            disabled={isLoading}
+          />
 
-        {/* Academic Status Segmented Control */}
-        <div className="space-y-1.5">
-          <span className="block text-sm font-medium text-[#111111]">
-            Status Keanggotaan
-          </span>
-          <div
-            role="radiogroup"
-            aria-label="Status Keanggotaan"
-            className="grid grid-cols-2 gap-2"
-          >
-            {(
-              [
-                { value: "STUDENT", label: "Mahasiswa Aktif" },
-                { value: "ALUMNI", label: "Alumni" },
-              ] as const
-            ).map((option) => {
-              const selected = form.academicStatus === option.value;
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={isLoading}
-                  onClick={() => updateField("academicStatus", option.value)}
-                  className={`rounded-[6px] border px-3 py-2 text-xs font-medium transition-colors ${selected
-                      ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
-                      : "border-[#EAEAEA] bg-[#FFFFFF] text-[#2F3437] hover:bg-[#F7F6F3]"
+          {/* Academic Status Segmented Control */}
+          <div className="space-y-1.5">
+            <span className="block text-xs font-medium text-[#111111]">
+              Status Keanggotaan
+            </span>
+            <div
+              role="radiogroup"
+              aria-label="Status Keanggotaan"
+              className="grid grid-cols-2 gap-1.5"
+            >
+              {(
+                [
+                  { value: "STUDENT", label: "Mahasiswa" },
+                  { value: "ALUMNI", label: "Alumni" },
+                ] as const
+              ).map((option) => {
+                const selected = form.academicStatus === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selected}
+                    disabled={isLoading}
+                    onClick={() => updateField("academicStatus", option.value)}
+                    className={`rounded-[6px] border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                      selected
+                        ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
+                        : "border-[#EAEAEA] bg-[#FFFFFF] text-[#2F3437] hover:bg-[#F7F6F3]"
                     }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div
+          className={`grid gap-3 ${
+            form.academicStatus === "ALUMNI"
+              ? "sm:grid-cols-3"
+              : "sm:grid-cols-2"
+          }`}
+        >
           <TextField
             id="register-nim"
             name="nim"
@@ -412,31 +421,29 @@ export function RegisterForm() {
           <SelectField
             id="register-cohort"
             name="cohortYear"
-            label="Angkatan Tahun"
-            placeholder="Pilih angkatan"
+            label="Angkatan"
             options={COHORT_YEARS}
             value={form.cohortYear}
             onChange={(e) => updateField("cohortYear", e.target.value)}
             error={errors.cohortYear}
             disabled={isLoading}
           />
+
+          {form.academicStatus === "ALUMNI" ? (
+            <SelectField
+              id="register-graduation-year"
+              name="graduationYear"
+              label="Tahun Lulus"
+              options={GRADUATION_YEARS}
+              value={form.graduationYear}
+              onChange={(e) => updateField("graduationYear", e.target.value)}
+              error={errors.graduationYear}
+              disabled={isLoading}
+            />
+          ) : null}
         </div>
 
-        {form.academicStatus === "ALUMNI" ? (
-          <SelectField
-            id="register-graduation-year"
-            name="graduationYear"
-            label="Tahun Lulus"
-            hint="Opsional"
-            options={GRADUATION_YEARS}
-            value={form.graduationYear}
-            onChange={(e) => updateField("graduationYear", e.target.value)}
-            error={errors.graduationYear}
-            disabled={isLoading}
-          />
-        ) : null}
-
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <TextField
             id="register-university"
             name="university"
@@ -458,98 +465,91 @@ export function RegisterForm() {
           />
         </div>
 
-        <SelectField
-          id="register-study-program"
-          name="studyProgram"
-          label="Program Studi"
-          options={STUDY_PROGRAM_OPTIONS}
-          value={form.studyProgram}
-          onChange={(e) => updateField("studyProgram", e.target.value)}
-          error={errors.studyProgram}
+        <div
+          className={`grid gap-3 ${
+            form.studyProgram === "Sistem Informasi"
+              ? "sm:grid-cols-2"
+              : "sm:grid-cols-1"
+          }`}
+        >
+          <SelectField
+            id="register-study-program"
+            name="studyProgram"
+            label="Program Studi"
+            options={STUDY_PROGRAM_OPTIONS}
+            value={form.studyProgram}
+            onChange={(e) => updateField("studyProgram", e.target.value)}
+            error={errors.studyProgram}
+            disabled={isLoading}
+          />
+
+          {form.studyProgram === "Sistem Informasi" ? (
+            <SelectField
+              id="register-concentration"
+              name="concentration"
+              label="Konsentrasi"
+              hint="Opsional"
+              options={CONCENTRATION_OPTIONS}
+              value={form.concentration}
+              onChange={(e) => updateField("concentration", e.target.value)}
+              error={errors.concentration}
+              disabled={isLoading}
+            />
+          ) : null}
+        </div>
+
+        <TextField
+          id="register-email"
+          name="email"
+          type="email"
+          label="Email Kampus / Institusi"
+          hint="OTP dikirim ke email ini"
+          placeholder="nama.mahasiswa@widyatama.ac.id"
+          autoComplete="email"
+          value={form.email}
+          onChange={(e) => updateField("email", e.target.value)}
+          error={errors.email}
           disabled={isLoading}
         />
 
-        {form.studyProgram === "Sistem Informasi" ? (
-          <SelectField
-            id="register-concentration"
-            name="concentration"
-            label="Konsentrasi"
-            hint="Opsional"
-            options={CONCENTRATION_OPTIONS}
-            value={form.concentration}
-            onChange={(e) => updateField("concentration", e.target.value)}
-            error={errors.concentration}
-            disabled={isLoading}
-          />
-        ) : null}
-
-        <div className="space-y-1.5">
-          <TextField
-            id="register-email"
-            name="email"
-            type="email"
-            label="Email Kampus / Institusi"
-            hint=".ac.id / @widyatama.ac.id"
-            placeholder="nama.mahasiswa@widyatama.ac.id"
-            autoComplete="email"
-            value={form.email}
-            onChange={(e) => updateField("email", e.target.value)}
-            error={errors.email}
-            disabled={isLoading}
-          />
-          <p className="text-[11px] leading-relaxed text-[#787774]">
-            Kode OTP verifikasi 6 digit akan dikirimkan ke email institusi Anda.
-          </p>
-        </div>
-
-        <div className="space-y-2">
+        <div className="grid gap-3 sm:grid-cols-2">
           <PasswordField
             id="register-password"
             name="password"
             label="Kata Sandi"
-            hint="Min. 8 karakter (A-z, 0-9)"
-            placeholder="Buat kata sandi akun"
+            hint={strength ? strength.label : "Min. 8 karakter"}
+            placeholder="Buat kata sandi"
             autoComplete="new-password"
             value={form.password}
             onChange={(e) => updateField("password", e.target.value)}
             error={errors.password}
             disabled={isLoading}
           />
-          {strength ? (
-            <div className="flex items-center justify-between text-[11px] text-[#787774]">
-              <span>Kekuatan kata sandi</span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.05em] ${strength.badgeClass}`}
-              >
-                {strength.label}
-              </span>
-            </div>
-          ) : null}
+
+          <PasswordField
+            id="register-confirm-password"
+            name="confirmPassword"
+            label="Konfirmasi Kata Sandi"
+            placeholder="Ulangi kata sandi"
+            autoComplete="new-password"
+            value={form.confirmPassword}
+            onChange={(e) => updateField("confirmPassword", e.target.value)}
+            error={errors.confirmPassword}
+            disabled={isLoading}
+          />
         </div>
 
-        <PasswordField
-          id="register-confirm-password"
-          name="confirmPassword"
-          label="Konfirmasi Kata Sandi"
-          placeholder="Ulangi kata sandi di atas"
-          autoComplete="new-password"
-          value={form.confirmPassword}
-          onChange={(e) => updateField("confirmPassword", e.target.value)}
-          error={errors.confirmPassword}
-          disabled={isLoading}
-        />
-
-        {/* Optional Verification Document (KTM / Ijazah) */}
-        <div className="space-y-1.5">
+        {/* Compact Verification Document Bar */}
+        <div className="space-y-1">
           <div className="flex items-baseline justify-between gap-2">
             <label
               htmlFor="register-verification-doc"
-              className="block text-sm font-medium text-[#111111]"
+              className="block text-xs font-medium text-[#111111]"
             >
               Dokumen Verifikasi (KTM / Ijazah)
             </label>
-            <span className="font-mono text-[11px] text-[#787774]">
-              Opsional &middot; Maks. 5 MB
+            <span className="font-mono text-[10px] text-[#787774]">
+              Opsional &middot; JPG/PNG/WEBP/PDF maks. 5 MB
             </span>
           </div>
 
@@ -565,17 +565,15 @@ export function RegisterForm() {
           />
 
           {verificationDocument ? (
-            <div className="flex items-center justify-between gap-3 rounded-[6px] border border-[#EAEAEA] bg-[#F9F9F8] px-3.5 py-2.5">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <FileIcon className="h-4 w-4 shrink-0 text-[#2F3437]" />
-                <div className="min-w-0">
-                  <p className="truncate text-xs font-medium text-[#111111]">
-                    {verificationDocument.name}
-                  </p>
-                  <p className="font-mono text-[10px] text-[#787774]">
-                    {formatFileSize(verificationDocument.size)}
-                  </p>
-                </div>
+            <div className="flex items-center justify-between gap-3 rounded-[6px] border border-[#EAEAEA] bg-[#F9F9F8] px-3 py-1.5">
+              <div className="flex min-w-0 items-center gap-2">
+                <FileIcon className="h-3.5 w-3.5 shrink-0 text-[#2F3437]" />
+                <p className="truncate text-xs font-medium text-[#111111]">
+                  {verificationDocument.name}{" "}
+                  <span className="font-mono text-[10px] font-normal text-[#787774]">
+                    ({formatFileSize(verificationDocument.size)})
+                  </span>
+                </p>
               </div>
               <button
                 type="button"
@@ -585,7 +583,7 @@ export function RegisterForm() {
                     fileInputRef.current.value = "";
                   }
                 }}
-                className="shrink-0 font-mono text-[11px] text-[#9F2F2D] hover:underline"
+                className="shrink-0 font-mono text-[10px] text-[#9F2F2D] hover:underline"
               >
                 Hapus
               </button>
@@ -595,27 +593,21 @@ export function RegisterForm() {
               type="button"
               disabled={isLoading}
               onClick={() => fileInputRef.current?.click()}
-              className="flex w-full items-center justify-center gap-2 rounded-[6px] border border-dashed border-[#CFCFCF] bg-[#FFFFFF] px-3.5 py-3 text-xs text-[#787774] transition-colors hover:border-[#111111] hover:bg-[#F9F9F8] hover:text-[#111111]"
+              className="flex w-full items-center justify-center gap-2 rounded-[6px] border border-dashed border-[#CFCFCF] bg-[#FFFFFF] px-3 py-2 text-xs text-[#787774] transition-colors hover:border-[#111111] hover:bg-[#F9F9F8] hover:text-[#111111]"
             >
-              <UploadIcon className="h-4 w-4 shrink-0" />
-              <span>
-                Unggah foto KTM atau bukti mahasiswa/alumni (JPG, PNG, WEBP, PDF)
-              </span>
+              <UploadIcon className="h-3.5 w-3.5 shrink-0" />
+              <span>Unggah foto KTM atau ijazah (opsional)</span>
             </button>
           )}
 
           {errors.verificationDocument ? (
-            <p role="alert" className="text-xs text-[#9F2F2D]">
+            <p role="alert" className="text-[11px] text-[#9F2F2D]">
               {errors.verificationDocument}
             </p>
-          ) : (
-            <p className="text-[11px] text-[#787774]">
-              Membantu verifikasi manual apabila NIM Anda belum tercatat otomatis di pangkalan data akademik.
-            </p>
-          )}
+          ) : null}
         </div>
 
-        <div className="pt-2">
+        <div className="pt-1">
           <SubmitButton
             label="Daftarkan Akun"
             loadingLabel="Memproses pendaftaran..."
@@ -625,7 +617,7 @@ export function RegisterForm() {
       </form>
 
       {/* Login Link */}
-      <div className="border-t border-[#EAEAEA] pt-5">
+      <div className="border-t border-[#EAEAEA] pt-2.5">
         <p className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#787774]">
           <span>Sudah memiliki akun Forum Alumni SI?</span>
           <Link
