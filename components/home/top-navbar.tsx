@@ -596,61 +596,27 @@ export function TopNavbar({
                     className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                   >
                     <span className="truncate">Profil &amp; Verifikasi</span>
-                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px] font-medium text-[#2F3437]">
-                      <span
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationMeta.dotClass}`}
-                      />
-                      <span>{verificationMeta.label}</span>
-                    </span>
+                    <span
+                      title={verificationMeta.label}
+                      className={`h-1.5 w-1.5 shrink-0 rounded-full ${verificationMeta.dotClass}`}
+                    />
                   </Link>
-
-                  {!isRestrictedMember ? (
-                    <Link
-                      href="/kiriman-saya"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
-                    >
-                      <span className="truncate">Kiriman Saya</span>
-                      <span className="shrink-0 font-mono text-[10px] text-[#6B6A66]">
-                        Semua
-                      </span>
-                    </Link>
-                  ) : null}
-
-                  {!isRestrictedMember ? (
-                    <Link
-                      href="/settings?tab=tersimpan"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
-                    >
-                      <span className="truncate">Tersimpan</span>
-                      <span className="shrink-0 font-mono text-[10px] text-[#6B6A66]">
-                        Arsip
-                      </span>
-                    </Link>
-                  ) : null}
 
                   <Link
                     href="/settings"
                     onClick={() => setProfileOpen(false)}
-                    className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                    className="flex w-full items-center rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                   >
                     <span className="truncate">Pengaturan</span>
-                    <span className="shrink-0 font-mono text-[10px] text-[#6B6A66]">
-                      Akun
-                    </span>
                   </Link>
 
                   {!isRestrictedMember ? (
                     <Link
                       href="/masukan"
                       onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                      className="flex w-full items-center rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                     >
                       <span className="truncate">Masukan &amp; Laporan</span>
-                      <span className="shrink-0 font-mono text-[10px] text-[#6B6A66]">
-                        Bantuan
-                      </span>
                     </Link>
                   ) : null}
 
@@ -658,21 +624,13 @@ export function TopNavbar({
                     <Link
                       href="/admin"
                       onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                      className="flex w-full items-center rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
                     >
                       <span className="truncate">Console Admin</span>
-                      <span className="shrink-0 rounded-[5px] border border-[#1B2A59]/20 bg-[#1B2A59]/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-[#1B2A59]">
-                        Admin
-                      </span>
                     </Link>
                   ) : null}
 
-                  <div className="my-1.5 border-y border-[#E6E5E0] py-2">
-                    <p className="mb-1.5 px-1 text-[10px] font-medium text-[#6B6A66]">
-                      Tema Tampilan
-                    </p>
-                    <ThemeToggle variant="segmented" />
-                  </div>
+                  <div className="my-1.5 border-t border-[#E6E5E0]" />
 
                   <button
                     type="button"

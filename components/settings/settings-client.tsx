@@ -34,18 +34,21 @@ import {
   formatDateTimeId,
   formatRelativeTime,
   getErrorMessage,
+  getModerationStatusMeta,
   getThreadReplyCount,
   getThreadSupportCount,
   getVerificationMeta,
   unwrapItems,
+  type EventWithAttendance,
 } from "@/lib/formatters";
-import type { AlumniUser, Thread } from "@/types/forum";
+import type { AlumniUser, JobPosting, Thread } from "@/types/forum";
 
 type SettingsTab =
   | "umum"
   | "keamanan"
   | "privasi"
   | "tampilan"
+  | "kiriman"
   | "tersimpan"
   | "aktivitas"
   | "sesi";
@@ -95,6 +98,13 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Aktivitas Anda",
     items: [
       {
+        id: "kiriman",
+        label: "Kiriman Saya",
+        description: "Utas, lowongan & kegiatan",
+        Icon: FileTextIcon,
+        restrictedHidden: true,
+      },
+      {
         id: "tersimpan",
         label: "Tersimpan",
         description: "Utas yang dibookmark",
@@ -103,8 +113,8 @@ const NAV_GROUPS: NavGroup[] = [
       },
       {
         id: "aktivitas",
-        label: "Aktivitas & Bantuan",
-        description: "Kiriman, notifikasi, laporan",
+        label: "Bantuan & Notifikasi",
+        description: "Laporan & tandai terbaca",
         Icon: ActivityIcon,
         restrictedHidden: true,
       },
@@ -129,6 +139,7 @@ function parseTab(raw: string | null): SettingsTab {
     raw === "keamanan" ||
     raw === "privasi" ||
     raw === "tampilan" ||
+    raw === "kiriman" ||
     raw === "tersimpan" ||
     raw === "aktivitas" ||
     raw === "sesi"
@@ -148,7 +159,8 @@ export function SettingsClient() {
 
   const urlTab = parseTab(searchParams.get("tab"));
   const activeTab: SettingsTab =
-    !canAccessCommunity && (urlTab === "tersimpan" || urlTab === "aktivitas")
+    !canAccessCommunity &&
+    (urlTab === "kiriman" || urlTab === "tersimpan" || urlTab === "aktivitas")
       ? "umum"
       : urlTab;
 
@@ -168,6 +180,17 @@ export function SettingsClient() {
   const [savedSearch, setSavedSearch] = useState("");
   const [savedReloadTick, setSavedReloadTick] = useState(0);
 
+  // My submissions state
+  const [myThreads, setMyThreads] = useState<Thread[]>([]);
+  const [myJobs, setMyJobs] = useState<JobPosting[]>([]);
+  const [myEvents, setMyEvents] = useState<EventWithAttendance[]>([]);
+  const [myTypeFilter, setMyTypeFilter] = useState<
+    "ALL" | "THREAD" | "JOB" | "EVENT"
+  >("ALL");
+  const [myLoading, setMyLoading] = useState(activeTab === "kiriman");
+  const [myError, setMyError] = useState<string | null>(null);
+  const [myReloadTick, setMyReloadTick] = useState(0);
+
   // Notifications action state
   const [markingRead, setMarkingRead] = useState(false);
 
@@ -184,6 +207,9 @@ export function SettingsClient() {
       if (next === "tersimpan") {
         setSavedLoading(true);
         setSavedError(null);
+      } else if (next === "kiriman") {
+        setMyLoading(true);
+        setMyError(null);
       }
       const target =
         next === "umum" ? "/settings" : `/settings?tab=${next}`;
@@ -217,6 +243,84 @@ export function SettingsClient() {
       cancelled = true;
     };
   }, [activeTab, canAccessCommunity, savedReloadTick]);
+
+  useEffect(() => {
+    if (activeTab !== "kiriman" || !canAccessCommunity) return;
+    let cancelled = false;
+
+    Promise.all([
+      apiFetch<Thread[] | { items?: Thread[]; threads?: Thread[] }>(
+        "/api/threads?mine=true&limit=50",
+      ),
+      apiFetch<JobPosting[] | { items?: JobPosting[]; jobs?: JobPosting[] }>(
+        "/api/jobs?mine=true&limit=50",
+      ),
+      apiFetch<
+        | EventWithAttendance[]
+        | { items?: EventWithAttendance[]; events?: EventWithAttendance[] }
+      >("/api/events?mine=true"),
+    ])
+      .then(([threadRes, jobRes, eventRes]) => {
+        if (cancelled) return;
+        setMyThreads(unwrapItems<Thread>(threadRes, ["threads"]));
+        setMyJobs(unwrapItems<JobPosting>(jobRes, ["jobs"]));
+        setMyEvents(unwrapItems<EventWithAttendance>(eventRes, ["events"]));
+        setMyError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setMyError(getErrorMessage(err, "Gagal memuat kiriman Anda."));
+      })
+      .finally(() => {
+        if (!cancelled) setMyLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, canAccessCommunity, myReloadTick]);
+
+  const myUnifiedItems = useMemo(() => {
+    const items = [
+      ...myThreads.map((t) => ({
+        key: `THREAD:${t.id}`,
+        type: "THREAD" as const,
+        typeLabel: "Utas Diskusi",
+        title: t.title,
+        meta: t.category?.name ?? "Diskusi",
+        status: t.moderationStatus ?? "APPROVED",
+        href: `/threads/${t.id}`,
+        createdAt: t.createdAt,
+        createdAtMs: Date.parse(t.createdAt) || 0,
+      })),
+      ...myJobs.map((j) => ({
+        key: `JOB:${j.id}`,
+        type: "JOB" as const,
+        typeLabel: "Lowongan",
+        title: j.roleTitle,
+        meta: `${j.company} · ${j.workMode}`,
+        status: j.moderationStatus ?? "APPROVED",
+        href: `/lowongan/${j.id}`,
+        createdAt: j.createdAt,
+        createdAtMs: Date.parse(j.createdAt) || 0,
+      })),
+      ...myEvents.map((ev) => ({
+        key: `EVENT:${ev.id}`,
+        type: "EVENT" as const,
+        typeLabel: "Kegiatan",
+        title: ev.title,
+        meta: `${ev.format} · ${ev.location}`,
+        status: ev.moderationStatus ?? "APPROVED",
+        href: `/kegiatan/${ev.id}`,
+        createdAt: ev.createdAt,
+        createdAtMs: Date.parse(ev.createdAt) || 0,
+      })),
+    ].sort((a, b) => b.createdAtMs - a.createdAtMs);
+
+    return myTypeFilter === "ALL"
+      ? items
+      : items.filter((item) => item.type === myTypeFilter);
+  }, [myThreads, myJobs, myEvents, myTypeFilter]);
 
   const filteredSavedThreads = useMemo(() => {
     const q = savedSearch.trim().toLowerCase();
@@ -721,6 +825,126 @@ export function SettingsClient() {
                   </p>
                 </div>
               </div>
+            ) : activeTab === "kiriman" ? (
+              <div className="bento-card rounded-[12px] p-6 sm:p-7">
+                <div className="flex flex-col justify-between gap-3 border-b border-[#E6E5E0] pb-4 sm:flex-row sm:items-center">
+                  <div>
+                    <h2 className="font-sans text-[20px] font-semibold tracking-[-0.015em] text-[#111111]">
+                      Kiriman Saya
+                    </h2>
+                    <p className="mt-1 text-xs text-[#6B6A66]">
+                      Seluruh utas diskusi, lowongan kerja, dan kegiatan yang
+                      pernah Anda kirim.
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMyLoading(true);
+                        setMyError(null);
+                        setMyReloadTick((n) => n + 1);
+                      }}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F5F5F3]"
+                    >
+                      <RefreshIcon className="h-3.5 w-3.5" />
+                      <span>Muat Ulang</span>
+                    </button>
+                    <Link
+                      href="/kiriman-saya"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-[6px] bg-[#111111] px-3 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
+                    >
+                      <span>Kelola Lengkap</span>
+                      <ExternalLinkIcon className="h-3 w-3" />
+                    </Link>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: "ALL", label: "Semua" },
+                      { id: "THREAD", label: "Utas Diskusi" },
+                      { id: "JOB", label: "Lowongan" },
+                      { id: "EVENT", label: "Kegiatan" },
+                    ] as const
+                  ).map((filter) => {
+                    const active = myTypeFilter === filter.id;
+                    return (
+                      <button
+                        key={filter.id}
+                        type="button"
+                        onClick={() => setMyTypeFilter(filter.id)}
+                        className={`rounded-[6px] border px-3 py-1 text-xs font-medium transition-colors ${
+                          active
+                            ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
+                            : "border-[#E6E5E0] bg-[#FFFFFF] text-[#5C5C58] hover:text-[#111111]"
+                        }`}
+                      >
+                        {filter.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-5 space-y-3">
+                  {myLoading ? (
+                    [0, 1, 2].map((idx) => (
+                      <div
+                        key={idx}
+                        className="h-24 animate-pulse rounded-[10px] border border-[#E6E5E0] bg-[#FBFBFA]"
+                      />
+                    ))
+                  ) : myError ? (
+                    <div className="rounded-[10px] border border-[#E6E5E0] bg-[#FBFBFA] p-6 text-center text-xs text-[#6B6A66]">
+                      {myError}
+                    </div>
+                  ) : myUnifiedItems.length === 0 ? (
+                    <div className="rounded-[10px] border border-dashed border-[#E6E5E0] bg-[#FBFBFA] p-10 text-center">
+                      <FileTextIcon className="mx-auto h-6 w-6 text-[#6B6A66]" />
+                      <p className="mt-2.5 text-sm font-semibold text-[#111111]">
+                        Belum ada kiriman pada kategori ini
+                      </p>
+                      <p className="mt-1 text-xs text-[#6B6A66]">
+                        Utas diskusi, lowongan, dan kegiatan yang Anda buat akan
+                        tampil di sini.
+                      </p>
+                    </div>
+                  ) : (
+                    myUnifiedItems.map((item) => {
+                      const modMeta = getModerationStatusMeta(item.status);
+                      return (
+                        <Link
+                          key={item.key}
+                          href={item.href}
+                          className="block rounded-[10px] border border-[#E6E5E0] bg-[#FBFBFA] p-4 transition-colors hover:border-[#111111]"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B6A66]">
+                            <div className="flex items-center gap-2">
+                              <span className="rounded-[4px] border border-[#E6E5E0] bg-[#FFFFFF] px-1.5 py-0.5 font-medium text-[#2F3437]">
+                                {item.typeLabel}
+                              </span>
+                              <span className="truncate">{item.meta}</span>
+                            </div>
+                            <div className="flex items-center gap-2.5">
+                              <AdminStatusDot
+                                label={modMeta.label}
+                                dotClass={modMeta.dotClass}
+                              />
+                              <span className="font-mono">
+                                {formatRelativeTime(item.createdAt)}
+                              </span>
+                            </div>
+                          </div>
+                          <h3 className="mt-2 min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#111111]">
+                            {item.title}
+                          </h3>
+                        </Link>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
             ) : activeTab === "tersimpan" ? (
               <div className="bento-card rounded-[12px] p-6 sm:p-7">
                 <div className="flex flex-col justify-between gap-3 border-b border-[#E6E5E0] pb-4 sm:flex-row sm:items-center">
@@ -795,7 +1019,16 @@ export function SettingsClient() {
                     filteredSavedThreads.map((thread) => (
                       <article
                         key={thread.id}
-                        className="rounded-[10px] border border-[#E6E5E0] bg-[#FBFBFA] p-4 transition-colors hover:border-[#D4D3CE]"
+                        role="link"
+                        tabIndex={0}
+                        onClick={() => router.push(`/threads/${thread.id}`)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" || e.key === " ") {
+                            e.preventDefault();
+                            router.push(`/threads/${thread.id}`);
+                          }
+                        }}
+                        className="cursor-pointer rounded-[10px] border border-[#E6E5E0] bg-[#FBFBFA] p-4 transition-colors hover:border-[#111111]"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6B6A66]">
                           <span className="font-medium text-[#2F3437]">
@@ -808,6 +1041,7 @@ export function SettingsClient() {
                         <h3 className="mt-1.5 min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#111111]">
                           <Link
                             href={`/threads/${thread.id}`}
+                            onClick={(e) => e.stopPropagation()}
                             className="hover:underline hover:underline-offset-4"
                           >
                             {thread.title}
@@ -820,6 +1054,7 @@ export function SettingsClient() {
                           <div className="flex items-center gap-3 text-[11px] text-[#6B6A66]">
                             <Link
                               href={`/alumni/${thread.author?.id || thread.authorId}`}
+                              onClick={(e) => e.stopPropagation()}
                               className="font-medium text-[#2F3437] hover:underline"
                             >
                               {thread.author?.fullName ?? "Alumni SI"}
@@ -831,7 +1066,10 @@ export function SettingsClient() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => void handleRemoveBookmark(thread)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void handleRemoveBookmark(thread);
+                            }}
                             className="inline-flex h-7 items-center gap-1 rounded-[5px] border border-[#E6E5E0] bg-[#FFFFFF] px-2.5 text-[11px] font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC]"
                           >
                             <TrashIcon className="h-3 w-3" />
