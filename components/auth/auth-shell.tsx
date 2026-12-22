@@ -88,7 +88,7 @@ export function AuthShell({
         </aside>
 
         {/* Right Form Column — scrollable when tall (e.g. register) with hidden scrollbar */}
-        <main className="no-scrollbar flex min-h-screen flex-col justify-between bg-[#FFFFFF] px-6 py-5 sm:px-10 lg:col-span-6 lg:h-screen lg:overflow-y-auto lg:px-12 lg:py-5 xl:px-14">
+        <main className="no-scrollbar flex min-h-screen flex-col justify-between bg-[#FFFFFF] px-6 py-8 sm:px-10 lg:col-span-6 lg:h-screen lg:overflow-y-auto lg:px-14 lg:py-8 xl:px-16">
           {/* Mobile Brand Header */}
           <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-4 lg:hidden">
             <Link
@@ -122,22 +122,22 @@ export function AuthShell({
 
           {/* Form Container */}
           <div
-            className={`mx-auto my-auto w-full py-4 lg:py-2 ${wide ? "max-w-[600px]" : "max-w-[420px]"
+            className={`mx-auto my-auto w-full py-8 lg:py-8 ${wide ? "max-w-[480px]" : "max-w-[420px]"
               }`}
           >
-            <div className="reveal-entry space-y-1">
+            <div className="reveal-entry space-y-1.5">
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#1B2A59]">
                 {eyebrow}
               </p>
-              <h2 className="font-sans text-[22px] font-semibold leading-[1.18] tracking-[-0.025em] text-[#111111] sm:text-[24px]">
+              <h2 className="font-sans text-[24px] font-semibold leading-[1.18] tracking-[-0.025em] text-[#111111] sm:text-[26px]">
                 {title}
               </h2>
-              <p className="text-xs leading-[1.5] text-[#6B6A66] sm:text-[13px]">
+              <p className="text-sm leading-[1.55] text-[#6B6A66]">
                 {subtitle}
               </p>
             </div>
 
-            <div className={`reveal-entry ${wide ? "mt-3.5" : "mt-5"}`}>
+            <div className="reveal-entry mt-7">
               {children}
             </div>
           </div>
