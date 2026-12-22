@@ -19,6 +19,7 @@ import {
   CloseIcon,
   RefreshIcon,
 } from "@/components/home/forum-icons";
+import { getInitials } from "@/lib/auth-session";
 import type { PaginationMeta } from "@/types/forum";
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -132,12 +133,59 @@ const ICON_SIZE_CLASSES: Record<AdminIconSize, string> = {
 const ICON_TONE_CLASSES: Record<AdminIconTone, string> = {
   default:
     "border-[#E6E5E0] bg-[#FFFFFF] text-[#2F3437] hover:bg-[#F5F5F3] hover:text-[#111111]",
-  info: "border-[#E6E5E0] bg-[#FFFFFF] text-[#1B2A59] hover:bg-[#1B2A59]/[0.06]",
-  warning: "border-[#E6E5E0] bg-[#FFFFFF] text-[#92400E] hover:bg-[#FEF3C7]/60",
+  info: "border-[#E6E5E0] bg-[#FFFFFF] text-[#1B2A59] hover:bg-[#1B2A59]/[0.06] dark:hover:bg-[#93B0F0]/15",
+  warning:
+    "border-[#E6E5E0] bg-[#FFFFFF] text-[#92400E] hover:bg-[#FEF3C7]/60 dark:hover:bg-[#F59E0B]/20",
   danger: "border-[#E6E5E0] bg-[#FFFFFF] text-[#9F2F2D] hover:bg-[#FDEBEC]",
   primary:
     "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#2A2A28]",
 };
+
+const AVATAR_SIZE_CLASSES: Record<"xs" | "sm" | "md" | "lg", string> = {
+  xs: "h-6 w-6 rounded-[4px] text-[10px]",
+  sm: "h-8 w-8 rounded-full text-[11px]",
+  md: "h-10 w-10 rounded-full text-xs",
+  lg: "h-12 w-12 rounded-full text-sm",
+};
+
+export function AdminUserAvatar({
+  fullName,
+  avatarUrl,
+  size = "sm",
+  variant = "subtle",
+  className = "",
+}: {
+  fullName?: string | null;
+  avatarUrl?: string | null;
+  size?: "xs" | "sm" | "md" | "lg";
+  variant?: "subtle" | "obsidian";
+  className?: string;
+}) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showImage = Boolean(avatarUrl) && failedUrl !== avatarUrl;
+  const fallbackTone =
+    variant === "obsidian"
+      ? "bg-[#18181B] text-[#FFFFFF]"
+      : "border border-[#E6E5E0] bg-[#F5F5F3] text-[#2F3437]";
+
+  return (
+    <span
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden font-mono font-medium select-none ${AVATAR_SIZE_CLASSES[size]} ${showImage ? "border border-[#E6E5E0] bg-[#F5F5F3]" : fallbackTone} ${className}`.trim()}
+    >
+      {showImage && avatarUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={avatarUrl}
+          alt={fullName ? `Foto ${fullName}` : "Foto profil"}
+          onError={() => setFailedUrl(avatarUrl)}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <span>{getInitials(fullName)}</span>
+      )}
+    </span>
+  );
+}
 
 export function AdminStatusDot({
   label,
@@ -543,7 +591,7 @@ export function AdminModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/30 p-4 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#111111]/30 p-4 backdrop-blur-[2px] dark:bg-black/60"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -552,12 +600,14 @@ export function AdminModal({
         className={`max-h-[90vh] w-full overflow-y-auto rounded-[12px] border border-[#E6E5E0] bg-[#FFFFFF] p-6 shadow-[0_4px_16px_rgba(17,17,17,0.06)] ${maxWidthClass}`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[#E6E5E0] pb-3.5">
-          <div>
-            <h3 className="font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
+          <div className="min-w-0 flex-1">
+            <h3 className="break-words [overflow-wrap:anywhere] font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
               {title}
             </h3>
             {subtitle ? (
-              <p className="mt-0.5 text-xs text-[#6B6A66]">{subtitle}</p>
+              <p className="mt-0.5 break-words [overflow-wrap:anywhere] text-xs text-[#6B6A66]">
+                {subtitle}
+              </p>
             ) : null}
           </div>
           <button
@@ -605,7 +655,7 @@ export function AdminSlideOver({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex justify-end bg-[#111111]/30 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex justify-end bg-[#111111]/30 backdrop-blur-[1px] dark:bg-black/60"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -727,14 +777,14 @@ export function AdminSvgTrendChart({
     <div className="relative w-full">
       <svg
         viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-        className="h-auto w-full overflow-visible"
+        className="h-auto w-full overflow-visible text-[#111111]"
         role="img"
         aria-label="Grafik tren pendaftaran"
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#111111" stopOpacity={0.07} />
-            <stop offset="100%" stopColor="#111111" stopOpacity={0} />
+            <stop offset="0%" stopColor="currentColor" stopOpacity={0.08} />
+            <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
           </linearGradient>
         </defs>
 
@@ -831,10 +881,8 @@ export function AdminSvgTrendChart({
             cx={activePoint.cx}
             cy={activePoint.cy}
             r={4}
-            fill="#18181B"
-            stroke="#FFFFFF"
             strokeWidth={2}
-            className="pointer-events-none"
+            className="pointer-events-none fill-[#18181B] stroke-[#FFFFFF] dark:fill-[#F3F3F0] dark:stroke-[#1C1C19]"
           />
         ) : null}
 
@@ -925,7 +973,7 @@ export function AdminDistributionBars({
             </div>
             <div className="h-2 w-full overflow-hidden rounded-[3px] bg-[#F5F5F3]">
               <div
-                className="h-full rounded-[3px] bg-[#18181B] transition-all duration-300"
+                className="h-full rounded-[3px] bg-[#111111] transition-all duration-300"
                 style={{ width: `${Math.max(pct, item.count > 0 ? 4 : 0)}%` }}
               />
             </div>

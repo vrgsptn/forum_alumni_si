@@ -13,6 +13,7 @@ import {
   AdminSlideOver,
   AdminStatusDot,
   AdminTableSkeleton,
+  AdminUserAvatar,
   EyeIcon,
 } from "@/components/admin/admin-ui";
 import {
@@ -401,6 +402,7 @@ function RegistrationsContent() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => {
+                  if (tab.value === statusFilter && page === 1) return;
                   setIsLoading(true);
                   setStatusFilter(tab.value);
                   setPage(1);
@@ -516,13 +518,22 @@ function RegistrationsContent() {
                       onClick={() => openDetailDrawer(row.id)}
                       className="cursor-pointer transition-colors hover:bg-[#F9F9F8]"
                     >
-                      <td className="max-w-[240px] px-4 py-3">
-                        <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
-                          {row.fullName}
-                        </p>
-                        <p className="min-w-0 break-all font-mono text-[11px] text-[#787774]">
-                          {row.nim} &middot; {row.email}
-                        </p>
+                      <td className="max-w-[260px] px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <AdminUserAvatar
+                            fullName={row.fullName}
+                            avatarUrl={row.avatarUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
+                              {row.fullName}
+                            </p>
+                            <p className="min-w-0 break-all font-mono text-[11px] text-[#787774]">
+                              {row.nim} &middot; {row.email}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="max-w-[210px] px-4 py-3">
                         <p className="min-w-0 break-words [overflow-wrap:anywhere] text-[#111111]">
@@ -610,28 +621,35 @@ function RegistrationsContent() {
           <div className="space-y-6">
             {/* Current Status Banner */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#E6E5E0] bg-[#FBFBFA] p-4">
-              <div>
-                <p className="text-[11px] font-medium text-[#6B6A66]">
-                  Status Verifikasi Saat Ini
-                </p>
-                <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
-                  <AdminStatusDot
-                    label={
-                      getVerificationMeta(
-                        drawerUser.verificationStatus,
-                        drawerUser.isVerified,
-                      ).label
-                    }
-                    dotClass={
-                      getVerificationMeta(
-                        drawerUser.verificationStatus,
-                        drawerUser.isVerified,
-                      ).dotClass
-                    }
-                  />
-                  <span className="font-mono text-[11px] text-[#6B6A66]">
-                    Terdaftar {formatDateTimeId(drawerUser.createdAt)}
-                  </span>
+              <div className="flex min-w-0 items-center gap-3">
+                <AdminUserAvatar
+                  fullName={drawerUser.fullName}
+                  avatarUrl={drawerUser.avatarUrl}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium text-[#6B6A66]">
+                    Status Verifikasi Saat Ini
+                  </p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                    <AdminStatusDot
+                      label={
+                        getVerificationMeta(
+                          drawerUser.verificationStatus,
+                          drawerUser.isVerified,
+                        ).label
+                      }
+                      dotClass={
+                        getVerificationMeta(
+                          drawerUser.verificationStatus,
+                          drawerUser.isVerified,
+                        ).dotClass
+                      }
+                    />
+                    <span className="font-mono text-[11px] text-[#6B6A66]">
+                      Terdaftar {formatDateTimeId(drawerUser.createdAt)}
+                    </span>
+                  </div>
                 </div>
               </div>
               {drawerUser.verificationNote ? (
@@ -851,7 +869,7 @@ function RegistrationsContent() {
                       type="button"
                       disabled={submittingStatus !== null}
                       onClick={() => void handleStatusTransition("UNDER_REVIEW")}
-                      className="rounded-[6px] border border-[#1F6C9F]/30 bg-[#E1F3FE] px-3 py-2 text-xs font-medium text-[#1F6C9F] transition-colors hover:bg-[#d2ecfc] disabled:opacity-50"
+                      className="rounded-[6px] border border-[#1F6C9F]/30 bg-[#E1F3FE] px-3 py-2 text-xs font-medium text-[#1F6C9F] transition-colors hover:bg-[#d2ecfc] dark:border-[#60A5FA]/35 dark:hover:bg-[#3B82F6]/25 disabled:opacity-50"
                     >
                       {submittingStatus === "UNDER_REVIEW"
                         ? "Memproses..."
@@ -878,7 +896,7 @@ function RegistrationsContent() {
                       onClick={() =>
                         void handleStatusTransition("NEEDS_REVISION")
                       }
-                      className="rounded-[6px] border border-[#956400]/30 bg-[#FBF3DB] px-3 py-2 text-xs font-medium text-[#956400] transition-colors hover:bg-[#f7ebc7] disabled:opacity-50"
+                      className="rounded-[6px] border border-[#956400]/30 bg-[#FBF3DB] px-3 py-2 text-xs font-medium text-[#956400] transition-colors hover:bg-[#f7ebc7] dark:border-[#FBBF24]/35 dark:hover:bg-[#F59E0B]/25 disabled:opacity-50"
                     >
                       {submittingStatus === "NEEDS_REVISION"
                         ? "Memproses..."
@@ -889,7 +907,7 @@ function RegistrationsContent() {
                       type="button"
                       disabled={submittingStatus !== null}
                       onClick={() => void handleStatusTransition("REJECTED")}
-                      className="rounded-[6px] border border-[#9F2F2D]/30 bg-[#FDEBEC] px-3 py-2 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#fadadd] disabled:opacity-50"
+                      className="rounded-[6px] border border-[#9F2F2D]/30 bg-[#FDEBEC] px-3 py-2 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#fadadd] dark:border-[#F87171]/35 dark:hover:bg-[#EF4444]/25 disabled:opacity-50"
                     >
                       {submittingStatus === "REJECTED"
                         ? "Memproses..."

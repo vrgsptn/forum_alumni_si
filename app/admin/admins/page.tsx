@@ -19,6 +19,7 @@ import {
   AdminSelect,
   AdminStatusDot,
   AdminTableSkeleton,
+  AdminUserAvatar,
 } from "@/components/admin/admin-ui";
 import {
   RolePermissionsMatrix,
@@ -370,18 +371,27 @@ function AdminsManagementContent() {
                           key={admin.id}
                           className="transition-colors hover:bg-[#F9F9F8]"
                         >
-                          <td className="max-w-[240px] px-4 py-3">
-                            <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
-                              {admin.fullName}
-                              {isSelf ? (
-                                <span className="ml-1.5 font-mono text-[10px] text-[#787774]">
-                                  (Anda)
-                                </span>
-                              ) : null}
-                            </p>
-                            <p className="min-w-0 break-all font-mono text-[11px] text-[#787774]">
-                              {admin.nim} &middot; {admin.email}
-                            </p>
+                          <td className="max-w-[260px] px-4 py-3">
+                            <div className="flex min-w-0 items-center gap-2.5">
+                              <AdminUserAvatar
+                                fullName={admin.fullName}
+                                avatarUrl={admin.avatarUrl}
+                                size="sm"
+                              />
+                              <div className="min-w-0">
+                                <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
+                                  {admin.fullName}
+                                  {isSelf ? (
+                                    <span className="ml-1.5 font-mono text-[10px] text-[#787774]">
+                                      (Anda)
+                                    </span>
+                                  ) : null}
+                                </p>
+                                <p className="min-w-0 break-all font-mono text-[11px] text-[#787774]">
+                                  {admin.nim} &middot; {admin.email}
+                                </p>
+                              </div>
+                            </div>
                           </td>
                           <td className="max-w-[200px] px-4 py-3 text-[#2F3437]">
                             <span className="block min-w-0 break-words [overflow-wrap:anywhere]">

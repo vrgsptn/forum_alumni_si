@@ -31,11 +31,11 @@ import {
   SlidersIcon,
   UsersIcon,
 } from "@/components/home/forum-icons";
+import { AdminUserAvatar } from "@/components/admin/admin-ui";
 import { ThemeToggle } from "@/components/ui/theme-provider";
 import { useToast } from "@/components/ui/toast-provider";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { getInitials } from "@/lib/auth-session";
 import { getRoleMeta } from "@/lib/formatters";
 import type { AdminOverviewData, AdminOverviewPendingCounts } from "@/types/forum";
 
@@ -286,15 +286,21 @@ function AdminShellInner({ children }: { children: ReactNode }) {
   }
 
   const roleMeta = getRoleMeta(user?.role);
+  const canReadRegistrations = hasPermission("registrations.read");
+  const canModerateOrRequests =
+    hasPermission("requests.read") || hasPermission("content.manage");
+  const canReadReports = hasPermission("reports.read");
+  const hasAnyPendingQueue =
+    canReadRegistrations || canModerateOrRequests || canReadReports;
   const totalModerationPending =
     pendingCounts.changeRequests +
     pendingCounts.pendingJobs +
     (pendingCounts.pendingThreads ?? 0) +
     (pendingCounts.pendingEvents ?? 0);
   const totalPendingActions =
-    pendingCounts.registrations +
-    totalModerationPending +
-    pendingCounts.openReports;
+    (canReadRegistrations ? pendingCounts.registrations : 0) +
+    (canModerateOrRequests ? totalModerationPending : 0) +
+    (canReadReports ? pendingCounts.openReports : 0);
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-[#141413] text-[#FBFBFA]">
@@ -402,7 +408,7 @@ function AdminShellInner({ children }: { children: ReactNode }) {
       {mobileMenuOpen ? (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
-            className="fixed inset-0 bg-[#111111]/40 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-[#111111]/40 backdrop-blur-[1px] dark:bg-black/60"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
@@ -440,68 +446,76 @@ function AdminShellInner({ children }: { children: ReactNode }) {
             <ThemeToggle />
 
             {/* Pending Actions Quick Dropdown */}
-            <div ref={pendingRef} className="relative">
-              <button
-                type="button"
-                onClick={() => {
-                  setPendingOpen((prev) => !prev);
-                  setProfileOpen(false);
-                }}
-                aria-label="Antrean tindakan admin"
-                aria-expanded={pendingOpen}
-                className="relative inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-2.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3]"
-              >
-                <BellIcon className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">Antrean</span>
-                {totalPendingActions > 0 ? (
-                  <span className="rounded-[5px] bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none tabular-nums text-[#92400E]">
-                    {totalPendingActions}
-                  </span>
-                ) : null}
-              </button>
+            {hasAnyPendingQueue ? (
+              <div ref={pendingRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingOpen((prev) => !prev);
+                    setProfileOpen(false);
+                  }}
+                  aria-label="Antrean tindakan admin"
+                  aria-expanded={pendingOpen}
+                  className="relative inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-2.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3]"
+                >
+                  <BellIcon className="h-3.5 w-3.5" />
+                  <span className="hidden sm:inline">Antrean</span>
+                  {totalPendingActions > 0 ? (
+                    <span className="rounded-[5px] bg-[#FEF3C7] px-1.5 py-0.5 font-mono text-[10px] font-medium leading-none tabular-nums text-[#92400E]">
+                      {totalPendingActions}
+                    </span>
+                  ) : null}
+                </button>
 
-              {pendingOpen ? (
-                <div className="absolute right-0 mt-2 w-72 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4 shadow-[0_4px_16px_rgba(17,17,17,0.06)]">
-                  <div className="border-b border-[#E6E5E0] pb-2.5">
-                    <p className="text-xs font-semibold text-[#111111]">
-                      Tindakan Menunggu Tinjauan
-                    </p>
+                {pendingOpen ? (
+                  <div className="absolute right-0 mt-2 w-72 rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF] p-4 shadow-[0_4px_16px_rgba(17,17,17,0.06)]">
+                    <div className="border-b border-[#E6E5E0] pb-2.5">
+                      <p className="text-xs font-semibold text-[#111111]">
+                        Tindakan Menunggu Tinjauan
+                      </p>
+                    </div>
+                    <div className="mt-2.5 space-y-1.5">
+                      {canReadRegistrations ? (
+                        <Link
+                          href="/admin/registrations"
+                          onClick={() => setPendingOpen(false)}
+                          className="flex items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] hover:bg-[#F5F5F3] hover:text-[#111111]"
+                        >
+                          <span>Pendaftaran Alumni</span>
+                          <span className="rounded-[5px] bg-[#FEF3C7] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#92400E]">
+                            {pendingCounts.registrations}
+                          </span>
+                        </Link>
+                      ) : null}
+                      {canModerateOrRequests ? (
+                        <Link
+                          href="/admin/requests"
+                          onClick={() => setPendingOpen(false)}
+                          className="flex items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] hover:bg-[#F5F5F3] hover:text-[#111111]"
+                        >
+                          <span>Pengajuan &amp; Moderasi</span>
+                          <span className="rounded-[5px] bg-[#F5F5F3] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#111111]">
+                            {totalModerationPending}
+                          </span>
+                        </Link>
+                      ) : null}
+                      {canReadReports ? (
+                        <Link
+                          href="/admin/feedback"
+                          onClick={() => setPendingOpen(false)}
+                          className="flex items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] hover:bg-[#F5F5F3] hover:text-[#111111]"
+                        >
+                          <span>Masukan &amp; Laporan</span>
+                          <span className="rounded-[5px] bg-[#FDEBEC] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#9F2F2D]">
+                            {pendingCounts.openReports}
+                          </span>
+                        </Link>
+                      ) : null}
+                    </div>
                   </div>
-                  <div className="mt-2.5 space-y-1.5">
-                    <Link
-                      href="/admin/registrations"
-                      onClick={() => setPendingOpen(false)}
-                      className="flex items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] hover:bg-[#F5F5F3] hover:text-[#111111]"
-                    >
-                      <span>Pendaftaran Alumni</span>
-                      <span className="rounded-[5px] bg-[#FEF3C7] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#92400E]">
-                        {pendingCounts.registrations}
-                      </span>
-                    </Link>
-                    <Link
-                      href="/admin/requests"
-                      onClick={() => setPendingOpen(false)}
-                      className="flex items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] hover:bg-[#F5F5F3] hover:text-[#111111]"
-                    >
-                      <span>Pengajuan &amp; Moderasi</span>
-                      <span className="rounded-[5px] bg-[#F5F5F3] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#111111]">
-                        {totalModerationPending}
-                      </span>
-                    </Link>
-                    <Link
-                      href="/admin/feedback"
-                      onClick={() => setPendingOpen(false)}
-                      className="flex items-center justify-between rounded-[6px] px-2.5 py-2 text-xs text-[#2F3437] hover:bg-[#F5F5F3] hover:text-[#111111]"
-                    >
-                      <span>Masukan &amp; Laporan</span>
-                      <span className="rounded-[5px] bg-[#FDEBEC] px-2 py-0.5 font-mono text-[10px] tabular-nums text-[#9F2F2D]">
-                        {pendingCounts.openReports}
-                      </span>
-                    </Link>
-                  </div>
-                </div>
-              ) : null}
-            </div>
+                ) : null}
+              </div>
+            ) : null}
 
             {/* Admin Profile Dropdown */}
             <div ref={profileRef} className="relative">
@@ -514,9 +528,12 @@ function AdminShellInner({ children }: { children: ReactNode }) {
                 aria-expanded={profileOpen}
                 className="flex items-center gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] py-1 pl-1.5 pr-2.5 text-left transition-colors hover:bg-[#F5F5F3]"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#18181B] font-mono text-[10px] font-medium text-[#FFFFFF]">
-                  {getInitials(user?.fullName)}
-                </span>
+                <AdminUserAvatar
+                  fullName={user?.fullName}
+                  avatarUrl={user?.avatarUrl}
+                  size="xs"
+                  variant="obsidian"
+                />
                 <span className="hidden text-xs font-medium text-[#111111] sm:inline">
                   {user?.fullName ?? "Administrator"}
                 </span>

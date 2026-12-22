@@ -209,7 +209,7 @@ export default function AdminFeedbackPage() {
             setTargetTypeFilter("");
             setPage(1);
           }}
-          className="h-9 whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#ECEBE7] disabled:cursor-not-allowed disabled:opacity-40 sm:ml-auto"
+          className="h-9 whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F5F5F3] disabled:cursor-not-allowed disabled:opacity-40 sm:ml-auto"
         >
           Reset Filter
         </button>

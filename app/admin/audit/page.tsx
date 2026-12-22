@@ -27,10 +27,12 @@ const TARGET_TYPE_OPTIONS = [
   { value: "", label: "Semua Target" },
   { value: "USER", label: "USER" },
   { value: "CHANGE_REQUEST", label: "CHANGE_REQUEST" },
+  { value: "THREAD", label: "THREAD" },
   { value: "JOB", label: "JOB" },
-  { value: "REPORT", label: "REPORT" },
-  { value: "ANNOUNCEMENT", label: "ANNOUNCEMENT" },
   { value: "EVENT", label: "EVENT" },
+  { value: "ANNOUNCEMENT", label: "ANNOUNCEMENT" },
+  { value: "COMMENT", label: "COMMENT" },
+  { value: "REPORT", label: "REPORT" },
   { value: "REGISTRY", label: "REGISTRY" },
 ];
 
@@ -196,7 +198,7 @@ export default function AdminAuditPage() {
           type="button"
           disabled={!hasActiveFilters}
           onClick={handleResetFilters}
-          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#ECEBE7] disabled:cursor-not-allowed disabled:opacity-40 lg:col-span-2"
+          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F5F5F3] disabled:cursor-not-allowed disabled:opacity-40 lg:col-span-2"
         >
           Reset Filter
         </button>

@@ -92,10 +92,12 @@ function SubmissionActivityBadge({
   isEdited,
   lastEditedAt,
   isPending,
+  alwaysShowCreated = false,
 }: {
   isEdited?: boolean;
   lastEditedAt?: string | null;
   isPending: boolean;
+  alwaysShowCreated?: boolean;
 }) {
   if (isEdited || lastEditedAt) {
     return (
@@ -111,7 +113,7 @@ function SubmissionActivityBadge({
       </span>
     );
   }
-  if (isPending) {
+  if (isPending || alwaysShowCreated) {
     return (
       <span className="inline-flex items-center whitespace-nowrap rounded-[4px] border border-[#B45309]/25 bg-[#FEF3C7]/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#92400E] dark:border-[#FBBF24]/35 dark:bg-[#FBBF24]/15 dark:text-[#FCD34D]">
         Baru Dibuat
@@ -119,6 +121,58 @@ function SubmissionActivityBadge({
     );
   }
   return null;
+}
+
+function ModerationSubmissionMeta({
+  moderationStatus,
+  isEdited,
+  createdAt,
+  lastEditedAt,
+  moderatedAt,
+}: {
+  moderationStatus?: ModerationStatus;
+  isEdited?: boolean;
+  createdAt: string;
+  lastEditedAt?: string | null;
+  moderatedAt?: string | null;
+}) {
+  const statusMeta = getModerationStatusMeta(moderationStatus);
+  return (
+    <div className="flex flex-col gap-2 rounded-[8px] border border-[#E6E5E0] bg-[#FFFFFF] px-3.5 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <AdminStatusDot
+            label={statusMeta.label}
+            dotClass={statusMeta.dotClass}
+            muted={moderationStatus === "ARCHIVED"}
+          />
+          <SubmissionActivityBadge
+            isEdited={isEdited}
+            lastEditedAt={lastEditedAt}
+            isPending={moderationStatus === "PENDING"}
+            alwaysShowCreated
+          />
+        </div>
+        <span className="font-mono text-[10px] tabular-nums text-[#6B6A66]">
+          Dibuat {formatDateTimeId(createdAt)}
+        </span>
+      </div>
+      {lastEditedAt || moderatedAt ? (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[#EFEFED] pt-2 font-mono text-[10px] tabular-nums">
+          {lastEditedAt ? (
+            <span className="font-medium text-[#1B2A59] dark:text-[#93B0F0]">
+              Terakhir diedit: {formatDateTimeId(lastEditedAt)}
+            </span>
+          ) : null}
+          {moderatedAt ? (
+            <span className="text-[#6B6A66]">
+              Dimoderasi: {formatDateTimeId(moderatedAt)}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
 }
 
 interface ModerationFilterBarProps {
@@ -1532,6 +1586,14 @@ function AdminRequestsContent() {
             onSubmit={(e) => void handleModerateJob(e)}
             className="space-y-4 text-xs"
           >
+            <ModerationSubmissionMeta
+              moderationStatus={modJobTarget.moderationStatus}
+              isEdited={modJobTarget.isEdited}
+              createdAt={modJobTarget.createdAt}
+              lastEditedAt={modJobTarget.lastEditedAt}
+              moderatedAt={modJobTarget.moderatedAt}
+            />
+
             <div className="space-y-2 rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="min-w-0 break-words [overflow-wrap:anywhere] font-mono text-[11px] text-[#787774]">
@@ -1633,6 +1695,14 @@ function AdminRequestsContent() {
             onSubmit={(e) => void handleModerateThread(e)}
             className="space-y-4 text-xs"
           >
+            <ModerationSubmissionMeta
+              moderationStatus={modThreadTarget.moderationStatus}
+              isEdited={modThreadTarget.isEdited}
+              createdAt={modThreadTarget.createdAt}
+              lastEditedAt={modThreadTarget.lastEditedAt}
+              moderatedAt={modThreadTarget.moderatedAt}
+            />
+
             <div className="space-y-2 rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#111111]">
@@ -1732,6 +1802,14 @@ function AdminRequestsContent() {
             onSubmit={(e) => void handleModerateEvent(e)}
             className="space-y-4 text-xs"
           >
+            <ModerationSubmissionMeta
+              moderationStatus={modEventTarget.moderationStatus}
+              isEdited={modEventTarget.isEdited}
+              createdAt={modEventTarget.createdAt}
+              lastEditedAt={modEventTarget.lastEditedAt}
+              moderatedAt={modEventTarget.moderatedAt}
+            />
+
             <div className="space-y-2 rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-4">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <p className="min-w-0 flex-1 break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#111111]">

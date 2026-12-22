@@ -76,7 +76,7 @@ export default function AdminLoginPage() {
               <p className="text-sm leading-[1.65] text-[#A1A09A]">
                 Akses konsol administratif terpisah dengan pemisahan wewenang
                 berbasis peran, pencatatan audit log menyeluruh, serta tinjauan
-                dokumen akademik mahasiswa dan alumni.
+                dokumen akademik alumni.
               </p>
             </div>
 

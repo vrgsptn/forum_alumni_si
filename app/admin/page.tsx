@@ -168,7 +168,7 @@ export default function AdminOverviewPage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="flex flex-col justify-between rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-4 transition-colors hover:border-[#111111]/25 hover:bg-[#F5F5F3]"
+                  className="flex flex-col justify-between rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-4 transition-colors hover:border-[#111111]/25 hover:bg-[#F5F5F3] dark:hover:border-[#F3F3F0]/30"
                 >
                   <div>
                     <p className="text-xs font-semibold text-[#111111]">

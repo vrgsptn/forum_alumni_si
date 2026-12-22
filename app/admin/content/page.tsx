@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import Link from "next/link";
 import {
   ADMIN_CONTROL_CLASS,
   AdminEmptyState,
@@ -18,6 +19,7 @@ import {
 import {
   CalendarIcon,
   EditIcon,
+  ExternalLinkIcon,
   PinIcon,
   PlusIcon,
   RefreshIcon,
@@ -97,7 +99,9 @@ export default function AdminContentPage() {
     !canManageContent &&
     canReadRegistry
       ? "registry"
-      : activeTabState;
+      : activeTabState === "registry" && !canReadRegistry && canManageContent
+        ? "announcements"
+        : activeTabState;
 
   // 1. Announcements state
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -165,7 +169,7 @@ export default function AdminContentPage() {
     studyProgram: "Sistem Informasi",
     cohortYear: "2024",
     graduationYear: "",
-    academicStatus: "STUDENT" as AcademicStatus,
+    academicStatus: "ALUMNI" as AcademicStatus,
   });
   const [regFormError, setRegFormError] = useState<string | null>(null);
   const [savingReg, setSavingReg] = useState(false);
@@ -587,7 +591,7 @@ export default function AdminContentPage() {
       <div
         role="tablist"
         aria-label="Submenu konten dan data induk"
-        className="inline-flex h-9 flex-wrap items-center gap-0.5 rounded-[7px] border border-[#E6E5E0] bg-[#F5F5F3] p-0.5"
+        className="inline-flex min-h-9 max-w-full flex-wrap items-center gap-0.5 rounded-[7px] border border-[#E6E5E0] bg-[#F5F5F3] p-0.5"
       >
         {canManageContent ? (
           <>
@@ -596,7 +600,7 @@ export default function AdminContentPage() {
               role="tab"
               aria-selected={activeTab === "announcements"}
               onClick={() => setActiveTabState("announcements")}
-              className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
+              className={`inline-flex h-8 items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
                 activeTab === "announcements"
                   ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                   : "text-[#6B6A66] hover:text-[#111111]"
@@ -609,7 +613,7 @@ export default function AdminContentPage() {
               role="tab"
               aria-selected={activeTab === "events"}
               onClick={() => setActiveTabState("events")}
-              className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
+              className={`inline-flex h-8 items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
                 activeTab === "events"
                   ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                   : "text-[#6B6A66] hover:text-[#111111]"
@@ -626,7 +630,7 @@ export default function AdminContentPage() {
             role="tab"
             aria-selected={activeTab === "registry"}
             onClick={() => setActiveTabState("registry")}
-            className={`inline-flex h-full items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
+            className={`inline-flex h-8 items-center whitespace-nowrap rounded-[5px] px-3.5 text-xs font-medium transition-colors ${
               activeTab === "registry"
                 ? "bg-[#FFFFFF] text-[#111111] shadow-[0_1px_2px_rgba(0,0,0,0.04)]"
                 : "text-[#6B6A66] hover:text-[#111111]"
@@ -661,7 +665,7 @@ export default function AdminContentPage() {
           ) : announcements.length === 0 ? (
             <AdminEmptyState
               title="Belum ada pengumuman"
-              description="Buat pengumuman resmi untuk disampaikan kepada seluruh mahasiswa dan alumni."
+              description="Buat pengumuman resmi untuk disampaikan kepada seluruh alumni."
             />
           ) : (
             <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
@@ -690,9 +694,17 @@ export default function AdminContentPage() {
                               {item.isPinned ? (
                                 <PinIcon className="h-3.5 w-3.5 shrink-0 text-[#956400]" />
                               ) : null}
-                              <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
-                                {item.title}
-                              </p>
+                              <Link
+                                href={`/pengumuman/${item.id}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium text-[#111111] hover:underline"
+                              >
+                                <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                                  {item.title}
+                                </span>
+                                <ExternalLinkIcon className="h-3 w-3 shrink-0 text-[#6B6A66]" />
+                              </Link>
                             </div>
                             <p className="mt-0.5 line-clamp-1 min-w-0 break-words [overflow-wrap:anywhere] text-[#787774]">
                               {item.body}
@@ -785,9 +797,17 @@ export default function AdminContentPage() {
                           className="transition-colors hover:bg-[#F9F9F8]"
                         >
                           <td className="max-w-md px-4 py-3">
-                            <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
-                              {ev.title}
-                            </p>
+                            <Link
+                              href={`/kegiatan/${ev.id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex min-w-0 max-w-full items-center gap-1.5 font-medium text-[#111111] hover:underline"
+                            >
+                              <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                                {ev.title}
+                              </span>
+                              <ExternalLinkIcon className="h-3 w-3 shrink-0 text-[#6B6A66]" />
+                            </Link>
                             <p className="mt-0.5 line-clamp-1 min-w-0 break-words [overflow-wrap:anywhere] text-[#787774]">
                               {ev.description}
                             </p>
@@ -887,25 +907,25 @@ export default function AdminContentPage() {
           ) : regEntries.length === 0 ? (
             <AdminEmptyState
               title="Data induk akademik kosong"
-              description="Tambahkan entri NIM mahasiswa atau alumni agar pendaftaran dapat terverifikasi otomatis."
+              description="Tambahkan entri NIM alumni agar pendaftaran dapat terverifikasi otomatis."
             />
           ) : (
-            <div className="overflow-hidden rounded-[10px] border border-[#EAEAEA] bg-[#FFFFFF]">
+            <div className="overflow-hidden rounded-[10px] border border-[#E6E5E0] bg-[#FFFFFF]">
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-left text-xs">
                   <thead>
-                    <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase tracking-[0.06em] text-[#787774]">
-                      <th className="px-4 py-3 font-medium">NIM</th>
-                      <th className="px-4 py-3 font-medium">Nama Lengkap</th>
-                      <th className="px-4 py-3 font-medium">Program Studi</th>
-                      <th className="px-4 py-3 font-medium">Angkatan / Lulus</th>
-                      <th className="px-4 py-3 font-medium">Status</th>
+                    <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                      <th className="px-4 py-3 font-semibold">NIM</th>
+                      <th className="px-4 py-3 font-semibold">Nama Lengkap</th>
+                      <th className="px-4 py-3 font-semibold">Program Studi</th>
+                      <th className="px-4 py-3 font-semibold">Angkatan / Lulus</th>
+                      <th className="px-4 py-3 font-semibold">Status</th>
                       {canWriteRegistry ? (
-                        <th className="px-4 py-3 text-right font-medium">Aksi</th>
+                        <th className="px-4 py-3 text-right font-semibold">Aksi</th>
                       ) : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EAEAEA]">
+                  <tbody className="divide-y divide-[#EFEFED]">
                     {regEntries.map((entry) => (
                       <tr
                         key={entry.id}
@@ -1222,17 +1242,17 @@ export default function AdminContentPage() {
                 Total {participantsData.participants.length} peserta terkonfirmasi
               </span>
             </div>
-            <div className="overflow-hidden rounded-[8px] border border-[#EAEAEA]">
+            <div className="overflow-hidden rounded-[8px] border border-[#E6E5E0]">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#EAEAEA] bg-[#F7F6F3] font-mono text-[10px] uppercase text-[#787774]">
-                    <th className="px-3 py-2 font-medium">Peserta</th>
-                    <th className="px-3 py-2 font-medium">Prodi / Angkatan</th>
-                    <th className="px-3 py-2 font-medium">Verifikasi</th>
-                    <th className="px-3 py-2 font-medium">Waktu RSVP</th>
+                  <tr className="border-b border-[#E6E5E0] bg-[#F5F5F3] font-sans text-[11px] font-semibold text-[#5C5C58]">
+                    <th className="px-3 py-2 font-semibold">Peserta</th>
+                    <th className="px-3 py-2 font-semibold">Prodi / Angkatan</th>
+                    <th className="px-3 py-2 font-semibold">Verifikasi</th>
+                    <th className="px-3 py-2 font-semibold">Waktu RSVP</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EAEAEA]">
+                <tbody className="divide-y divide-[#EFEFED]">
                   {participantsData.participants.map((p) => {
                     const vMeta = getVerificationMeta(p.user.verificationStatus);
                     return (
@@ -1389,8 +1409,8 @@ export default function AdminContentPage() {
                   }))
                 }
               >
-                <option value="STUDENT">Mahasiswa</option>
                 <option value="ALUMNI">Alumni</option>
+                <option value="STUDENT">Mahasiswa</option>
               </AdminSelect>
             </div>
           </div>

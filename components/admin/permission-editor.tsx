@@ -719,7 +719,7 @@ function DrawerSlideOver({
                                         muted={!isEffective}
                                       />
                                       {overrideEffect === "GRANT" ? (
-                                        <span className="rounded-[5px] border border-[#111111]/15 bg-[#111111]/[0.05] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#111111]">
+                                        <span className="rounded-[5px] border border-[#111111]/15 bg-[#111111]/[0.05] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#111111] dark:border-[#F3F3F0]/20 dark:bg-[#F3F3F0]/10">
                                           +Khusus
                                         </span>
                                       ) : overrideEffect === "REVOKE" ? (
@@ -1250,7 +1250,7 @@ export function RolePermissionsMatrix({
                             <span
                               className={`rounded-[4px] border px-1.5 py-0.5 font-mono text-[9px] font-medium uppercase ${
                                 item.scope === "ADMIN"
-                                  ? "border-[#111111]/15 bg-[#111111]/[0.05] text-[#111111]"
+                                  ? "border-[#111111]/15 bg-[#111111]/[0.05] text-[#111111] dark:border-[#F3F3F0]/20 dark:bg-[#F3F3F0]/10"
                                   : "border-[#E6E5E0] bg-[#F5F5F3] text-[#5C5C58]"
                               }`}
                             >
@@ -1292,7 +1292,7 @@ export function RolePermissionsMatrix({
                                 className="px-3 py-3 text-center"
                               >
                                 {checked ? (
-                                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] border border-[#111111]/15 bg-[#111111]/[0.06] text-[#111111]">
+                                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-[6px] border border-[#111111]/15 bg-[#111111]/[0.06] text-[#111111] dark:border-[#F3F3F0]/20 dark:bg-[#F3F3F0]/12">
                                     <CheckIcon className="h-3.5 w-3.5" />
                                   </span>
                                 ) : (
@@ -1317,8 +1317,8 @@ export function RolePermissionsMatrix({
                                 }
                                 className={`inline-flex h-6 w-6 items-center justify-center rounded-[6px] border transition-colors disabled:opacity-50 ${
                                   checked
-                                    ? "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#2F3437]"
-                                    : "border-[#E6E5E0] bg-[#FFFFFF] text-transparent hover:border-[#111111]/40"
+                                    ? "border-[#111111] bg-[#111111] text-[#FFFFFF] hover:bg-[#333333]"
+                                    : "border-[#E6E5E0] bg-[#FFFFFF] text-transparent hover:border-[#111111]/40 dark:hover:border-[#F3F3F0]/45"
                                 }`}
                               >
                                 <CheckIcon className="h-3.5 w-3.5" />

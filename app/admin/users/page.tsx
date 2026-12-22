@@ -14,6 +14,7 @@ import {
   AdminSelect,
   AdminStatusDot,
   AdminTableSkeleton,
+  AdminUserAvatar,
   BanIcon,
   EyeIcon,
 } from "@/components/admin/admin-ui";
@@ -485,7 +486,18 @@ export default function AdminUsersPage() {
   );
 
   function handleResetFilters() {
-    setIsLoading(true);
+    const queryChanged = Boolean(
+      debouncedSearch ||
+        roleFilter ||
+        verificationFilter ||
+        accountStatusFilter ||
+        academicFilter ||
+        graduationYearFilter.trim() ||
+        page !== 1,
+    );
+    if (queryChanged) {
+      setIsLoading(true);
+    }
     setSearchInput("");
     setDebouncedSearch("");
     setRoleFilter("");
@@ -569,7 +581,7 @@ export default function AdminUsersPage() {
           className="lg:col-span-3"
         >
           <option value="">Semua Peran</option>
-          <option value="ALUMNI">Alumni / Mahasiswa</option>
+          <option value="ALUMNI">Alumni</option>
           <option value="SUPER_ADMIN">Super Admin</option>
           <option value="ADMIN_VERIFIKATOR">Admin Verifikator</option>
           <option value="ADMIN_OPERATOR">Admin Operator</option>
@@ -637,7 +649,7 @@ export default function AdminUsersPage() {
           type="button"
           disabled={!hasActiveFilters}
           onClick={handleResetFilters}
-          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#ECEBE7] disabled:opacity-40 lg:col-span-2"
+          className="h-9 w-full whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#FBFBFA] px-3 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F5F5F3] disabled:cursor-not-allowed disabled:opacity-40 lg:col-span-2"
         >
           Reset Filter
         </button>
@@ -698,18 +710,27 @@ export default function AdminUsersPage() {
                       key={row.id}
                       className="transition-colors hover:bg-[#F9F9F8]"
                     >
-                      <td className="max-w-[240px] px-4 py-3">
-                        <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
-                          {row.fullName}
-                          {isSelf ? (
-                            <span className="ml-1.5 font-mono text-[10px] text-[#787774]">
-                              (Anda)
-                            </span>
-                          ) : null}
-                        </p>
-                        <p className="min-w-0 break-all font-mono text-[11px] text-[#787774]">
-                          {row.nim} &middot; {row.email}
-                        </p>
+                      <td className="max-w-[260px] px-4 py-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <AdminUserAvatar
+                            fullName={row.fullName}
+                            avatarUrl={row.avatarUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="min-w-0 break-words [overflow-wrap:anywhere] font-medium text-[#111111]">
+                              {row.fullName}
+                              {isSelf ? (
+                                <span className="ml-1.5 font-mono text-[10px] text-[#787774]">
+                                  (Anda)
+                                </span>
+                              ) : null}
+                            </p>
+                            <p className="min-w-0 break-all font-mono text-[11px] text-[#787774]">
+                              {row.nim} &middot; {row.email}
+                            </p>
+                          </div>
+                        </div>
                       </td>
 
                       <td className="max-w-[210px] px-4 py-3">
@@ -850,6 +871,55 @@ export default function AdminUsersPage() {
           <AdminErrorState message={detailError} />
         ) : detailData ? (
           <div className="space-y-5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA] p-3.5">
+              <div className="flex min-w-0 items-center gap-3">
+                <AdminUserAvatar
+                  fullName={detailData.user.fullName}
+                  avatarUrl={detailData.user.avatarUrl}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <p className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#111111]">
+                    {detailData.user.fullName}
+                  </p>
+                  <p className="min-w-0 break-all font-mono text-[11px] text-[#6B6A66]">
+                    NIM {detailData.user.nim} &middot; {detailData.user.email}
+                  </p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <AdminStatusDot
+                  label={
+                    getVerificationMeta(
+                      detailData.user.verificationStatus,
+                      detailData.user.isVerified,
+                    ).label
+                  }
+                  dotClass={
+                    getVerificationMeta(
+                      detailData.user.verificationStatus,
+                      detailData.user.isVerified,
+                    ).dotClass
+                  }
+                />
+                <AdminStatusDot
+                  label={
+                    getAccountStatusMeta(
+                      detailData.user.accountStatus,
+                      detailData.user.isActive,
+                    ).label
+                  }
+                  dotClass={
+                    getAccountStatusMeta(
+                      detailData.user.accountStatus,
+                      detailData.user.isActive,
+                    ).dotClass
+                  }
+                  muted={detailData.user.accountStatus === "INACTIVE"}
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
               {[
                 { label: "Utas", value: detailData.counts.threads },
@@ -1042,7 +1112,7 @@ export default function AdminUsersPage() {
       <AdminModal
         open={createOpen}
         title="Tambah Pengguna Baru"
-        subtitle="Buat akun alumni, mahasiswa, atau pengguna secara langsung."
+        subtitle="Buat akun alumni atau pengguna secara langsung."
         maxWidthClass="max-w-xl"
         onClose={() => {
           if (!creating) setCreateOpen(false);
