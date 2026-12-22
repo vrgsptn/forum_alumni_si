@@ -322,6 +322,8 @@ export interface Thread {
   moderationStatus?: ModerationStatus;
   moderationNote?: string | null;
   moderatedAt?: string | null;
+  lastEditedAt?: string | null;
+  isEdited?: boolean;
   createdAt: string;
   updatedAt: string;
   author: AuthorSummary;
@@ -349,6 +351,8 @@ export interface Event {
   moderationStatus?: ModerationStatus;
   moderationNote?: string | null;
   moderatedAt?: string | null;
+  lastEditedAt?: string | null;
+  isEdited?: boolean;
   commentCount?: number;
   createdAt: string;
   updatedAt: string;
@@ -374,6 +378,8 @@ export interface JobPosting {
   moderationNote?: string | null;
   moderatedById?: string | null;
   moderatedAt?: string | null;
+  lastEditedAt?: string | null;
+  isEdited?: boolean;
   commentCount?: number;
   createdAt: string;
   updatedAt: string;

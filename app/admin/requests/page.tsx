@@ -88,6 +88,39 @@ function formatPayloadValue(value: unknown): string {
   return String(value);
 }
 
+function SubmissionActivityBadge({
+  isEdited,
+  lastEditedAt,
+  isPending,
+}: {
+  isEdited?: boolean;
+  lastEditedAt?: string | null;
+  isPending: boolean;
+}) {
+  if (isEdited || lastEditedAt) {
+    return (
+      <span
+        title={
+          lastEditedAt
+            ? `Terakhir diedit: ${formatDateTimeId(lastEditedAt)}`
+            : "Data telah diedit oleh pengguna"
+        }
+        className="inline-flex items-center whitespace-nowrap rounded-[4px] border border-[#1B2A59]/25 bg-[#1B2A59]/[0.08] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#1B2A59]"
+      >
+        Baru Diedit
+      </span>
+    );
+  }
+  if (isPending) {
+    return (
+      <span className="inline-flex items-center whitespace-nowrap rounded-[4px] border border-[#B45309]/25 bg-[#FEF3C7]/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#92400E]">
+        Baru Dibuat
+      </span>
+    );
+  }
+  return null;
+}
+
 interface ModerationFilterBarProps {
   searchValue: string;
   onSearchChange: (value: string) => void;
@@ -841,10 +874,15 @@ function AdminRequestsContent() {
                             </p>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
-                            <AdminStatusDot
-                              label={sMeta.label}
-                              dotClass={sMeta.dotClass}
-                            />
+                            <div className="flex flex-col items-start gap-1">
+                              <AdminStatusDot
+                                label={sMeta.label}
+                                dotClass={sMeta.dotClass}
+                              />
+                              <SubmissionActivityBadge
+                                isPending={item.status === "PENDING"}
+                              />
+                            </div>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#787774]">
                             {formatDateTimeId(item.createdAt)}
@@ -981,14 +1019,26 @@ function AdminRequestsContent() {
                             </span>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
-                            <AdminStatusDot
-                              label={mMeta.label}
-                              dotClass={mMeta.dotClass}
-                              muted={job.moderationStatus === "ARCHIVED"}
-                            />
+                            <div className="flex flex-col items-start gap-1">
+                              <AdminStatusDot
+                                label={mMeta.label}
+                                dotClass={mMeta.dotClass}
+                                muted={job.moderationStatus === "ARCHIVED"}
+                              />
+                              <SubmissionActivityBadge
+                                isEdited={job.isEdited}
+                                lastEditedAt={job.lastEditedAt}
+                                isPending={job.moderationStatus === "PENDING"}
+                              />
+                            </div>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#787774]">
-                            {formatDateTimeId(job.createdAt)}
+                            <div>{formatDateTimeId(job.createdAt)}</div>
+                            {job.lastEditedAt ? (
+                              <div className="mt-0.5 text-[10px] text-[#1B2A59]">
+                                Diedit {formatDateTimeId(job.lastEditedAt)}
+                              </div>
+                            ) : null}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <AdminIconButton
@@ -1118,14 +1168,26 @@ function AdminRequestsContent() {
                             ) : null}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
-                            <AdminStatusDot
-                              label={mMeta.label}
-                              dotClass={mMeta.dotClass}
-                              muted={thread.moderationStatus === "ARCHIVED"}
-                            />
+                            <div className="flex flex-col items-start gap-1">
+                              <AdminStatusDot
+                                label={mMeta.label}
+                                dotClass={mMeta.dotClass}
+                                muted={thread.moderationStatus === "ARCHIVED"}
+                              />
+                              <SubmissionActivityBadge
+                                isEdited={thread.isEdited}
+                                lastEditedAt={thread.lastEditedAt}
+                                isPending={thread.moderationStatus === "PENDING"}
+                              />
+                            </div>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#787774]">
-                            {formatDateTimeId(thread.createdAt)}
+                            <div>{formatDateTimeId(thread.createdAt)}</div>
+                            {thread.lastEditedAt ? (
+                              <div className="mt-0.5 text-[10px] text-[#1B2A59]">
+                                Diedit {formatDateTimeId(thread.lastEditedAt)}
+                              </div>
+                            ) : null}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <AdminIconButton
@@ -1257,14 +1319,26 @@ function AdminRequestsContent() {
                             </span>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3">
-                            <AdminStatusDot
-                              label={mMeta.label}
-                              dotClass={mMeta.dotClass}
-                              muted={evt.moderationStatus === "ARCHIVED"}
-                            />
+                            <div className="flex flex-col items-start gap-1">
+                              <AdminStatusDot
+                                label={mMeta.label}
+                                dotClass={mMeta.dotClass}
+                                muted={evt.moderationStatus === "ARCHIVED"}
+                              />
+                              <SubmissionActivityBadge
+                                isEdited={evt.isEdited}
+                                lastEditedAt={evt.lastEditedAt}
+                                isPending={evt.moderationStatus === "PENDING"}
+                              />
+                            </div>
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#787774]">
-                            {formatDateTimeId(evt.createdAt)}
+                            <div>{formatDateTimeId(evt.createdAt)}</div>
+                            {evt.lastEditedAt ? (
+                              <div className="mt-0.5 text-[10px] text-[#1B2A59]">
+                                Diedit {formatDateTimeId(evt.lastEditedAt)}
+                              </div>
+                            ) : null}
                           </td>
                           <td className="px-4 py-3 text-right">
                             <AdminIconButton
