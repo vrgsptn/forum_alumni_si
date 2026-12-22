@@ -1047,13 +1047,21 @@ function ProfilContent({
           </p>
         </div>
         {isVerifiedMember && canAccessCommunity ? (
-          <Link
-            href={`/alumni/${user.id}`}
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 self-start rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333] sm:self-auto"
-          >
-            <span>Lihat Profil Publik Saya</span>
-            <ExternalLinkIcon className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <Link
+              href="/kiriman-saya"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3.5 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F5F5F3]"
+            >
+              <span>Kiriman Saya</span>
+            </Link>
+            <Link
+              href={`/alumni/${user.id}`}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-[6px] bg-[#111111] px-3.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#333333]"
+            >
+              <span>Lihat Profil Publik Saya</span>
+              <ExternalLinkIcon className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         ) : (
           <span className="inline-flex h-8 shrink-0 items-center self-start rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] px-3 font-mono text-[10px] text-[#6B6A66] sm:self-auto">
             Menunggu verifikasi

@@ -75,7 +75,6 @@ function PengumumanContent() {
 
   // Events state
   const [events, setEvents] = useState<EventWithAttendance[]>([]);
-  const [eventsOnlyMine, setEventsOnlyMine] = useState(false);
   const [eventsLoading, setEventsLoading] = useState(true);
   const [eventsError, setEventsError] = useState<string | null>(null);
 
@@ -146,10 +145,8 @@ function PengumumanContent() {
     if (!canAccessCommunity) return;
     let cancelled = false;
 
-    const endpoint = eventsOnlyMine ? "/api/events?mine=true" : "/api/events";
-
     apiFetch<EventWithAttendance[] | { items?: EventWithAttendance[] }>(
-      endpoint,
+      "/api/events",
     )
       .then((res) => {
         if (cancelled) return;
@@ -169,7 +166,7 @@ function PengumumanContent() {
     return () => {
       cancelled = true;
     };
-  }, [canAccessCommunity, eventsOnlyMine, eventsReloadTick]);
+  }, [canAccessCommunity, eventsReloadTick]);
 
   const reloadAnnouncements = useCallback(() => {
     setAnnLoading(true);
@@ -368,14 +365,13 @@ function PengumumanContent() {
           ? res.event
           : (res as EventWithAttendance);
 
-      setEvents((prev) => [created, ...prev]);
       if (created?.moderationStatus === "PENDING") {
-        setEventsOnlyMine(true);
         toast.info(
           "Agenda dikirim untuk moderasi",
-          "Agenda kegiatan Anda menunggu persetujuan admin sebelum tayang.",
+          "Pantau status persetujuannya di halaman Kiriman Saya.",
         );
       } else {
+        setEvents((prev) => [created, ...prev]);
         toast.success(
           "Agenda kegiatan dibuat",
           "Kegiatan baru telah ditambahkan ke jadwal alumni.",
@@ -646,43 +642,13 @@ function PengumumanContent() {
           /* Tab 2: Kegiatan & Acara Alumni */
           <section className="mt-7 space-y-6">
             {user ? (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    aria-pressed={!eventsOnlyMine}
-                    onClick={() => {
-                      if (eventsOnlyMine) {
-                        setEventsLoading(true);
-                        setEventsOnlyMine(false);
-                      }
-                    }}
-                    className={`whitespace-nowrap rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      !eventsOnlyMine
-                        ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
-                        : "border-[#E6E5E0] bg-[#FFFFFF] text-[#5C5C58] hover:border-[#D4D3CE] hover:text-[#111111]"
-                    }`}
-                  >
-                    Semua Kegiatan
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={eventsOnlyMine}
-                    onClick={() => {
-                      if (!eventsOnlyMine) {
-                        setEventsLoading(true);
-                        setEventsOnlyMine(true);
-                      }
-                    }}
-                    className={`whitespace-nowrap rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      eventsOnlyMine
-                        ? "border-[#1B2A59]/30 bg-[#1B2A59]/[0.08] text-[#1B2A59]"
-                        : "border-[#E6E5E0] bg-[#FFFFFF] text-[#5C5C58] hover:border-[#D4D3CE] hover:text-[#111111]"
-                    }`}
-                  >
-                    Kiriman Saya
-                  </button>
-                </div>
+              <div className="flex flex-wrap items-center justify-end gap-3">
+                <Link
+                  href="/kiriman-saya?type=event"
+                  className="inline-flex items-center whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#5C5C58] transition-colors hover:border-[#D4D3CE] hover:text-[#111111]"
+                >
+                  Kiriman Saya
+                </Link>
               </div>
             ) : null}
 

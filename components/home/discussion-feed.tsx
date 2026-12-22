@@ -95,9 +95,7 @@ export function DiscussionFeed({
   onPageChange,
   searchQuery,
   onResetFilters,
-  onlyMine = false,
   showMineToggle = false,
-  onToggleMine,
 }: DiscussionFeedProps) {
   return (
     <section aria-label="Daftar utas diskusi" className="space-y-6">
@@ -150,19 +148,13 @@ export function DiscussionFeed({
             );
           })}
 
-          {showMineToggle && onToggleMine ? (
-            <button
-              type="button"
-              aria-pressed={onlyMine}
-              onClick={onToggleMine}
-              className={`inline-flex items-center whitespace-nowrap rounded-[6px] border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                onlyMine
-                  ? "border-[#1B2A59]/30 bg-[#1B2A59]/[0.08] text-[#1B2A59]"
-                  : "border-[#E6E5E0] bg-[#FFFFFF] text-[#5C5C58] hover:border-[#D4D3CE] hover:text-[#111111]"
-              }`}
+          {showMineToggle ? (
+            <Link
+              href="/kiriman-saya?type=thread"
+              className="inline-flex items-center whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-2.5 py-1.5 text-xs font-medium text-[#5C5C58] transition-colors hover:border-[#D4D3CE] hover:text-[#111111]"
             >
               Kiriman Saya
-            </button>
+            </Link>
           ) : null}
         </div>
 

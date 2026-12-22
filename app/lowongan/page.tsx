@@ -39,7 +39,6 @@ export default function LowonganPage() {
   const [searchInput, setSearchInput] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [workMode, setWorkMode] = useState<string>("Semua");
-  const [onlyMine, setOnlyMine] = useState(false);
 
   const [jobs, setJobs] = useState<JobPosting[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -71,7 +70,6 @@ export default function LowonganPage() {
     const params = new URLSearchParams();
     if (debouncedSearch) params.set("search", debouncedSearch);
     if (workMode && workMode !== "Semua") params.set("workMode", workMode);
-    if (onlyMine) params.set("mine", "true");
     const query = params.toString();
 
     apiFetch<JobPosting[] | { items?: JobPosting[] }>(
@@ -95,7 +93,7 @@ export default function LowonganPage() {
     return () => {
       cancelled = true;
     };
-  }, [canAccessCommunity, debouncedSearch, workMode, onlyMine, reloadTick]);
+  }, [canAccessCommunity, debouncedSearch, workMode, reloadTick]);
 
   const reloadJobs = useCallback(() => {
     setIsLoading(true);
@@ -141,14 +139,13 @@ export default function LowonganPage() {
           ? res.job
           : (res as JobPosting);
 
-      setJobs((prev) => [created, ...prev]);
       if (created?.moderationStatus === "PENDING") {
-        setOnlyMine(true);
         toast.info(
           "Lowongan dikirim untuk moderasi",
-          "Kiriman Anda menunggu persetujuan admin sebelum tayang ke publik.",
+          "Pantau status persetujuannya di halaman Kiriman Saya.",
         );
       } else {
+        setJobs((prev) => [created, ...prev]);
         toast.success(
           "Lowongan diterbitkan",
           `${created?.roleTitle || roleTitle.trim()} di ${created?.company || company.trim()} telah dipublikasikan.`,
@@ -248,21 +245,12 @@ export default function LowonganPage() {
               })}
             </div>
             {user ? (
-              <button
-                type="button"
-                aria-pressed={onlyMine}
-                onClick={() => {
-                  setIsLoading(true);
-                  setOnlyMine((prev) => !prev);
-                }}
-                className={`whitespace-nowrap rounded-[6px] border px-3 py-1.5 text-xs font-medium transition-colors ${
-                  onlyMine
-                    ? "border-[#1B2A59]/30 bg-[#1B2A59]/[0.06] text-[#1B2A59]"
-                    : "border-[#E6E5E0] bg-[#FFFFFF] text-[#5C5C58] hover:text-[#111111]"
-                }`}
+              <Link
+                href="/kiriman-saya?type=job"
+                className="inline-flex items-center whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#5C5C58] transition-colors hover:border-[#D4D3CE] hover:text-[#111111]"
               >
                 Kiriman Saya
-              </button>
+              </Link>
             ) : null}
           </div>
 
