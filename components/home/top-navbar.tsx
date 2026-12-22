@@ -36,6 +36,7 @@ interface LegacyUserLike {
   role?: string;
   roleTitle?: string | null;
   company?: string | null;
+  avatarUrl?: string | null;
   verificationStatus?: VerificationStatus;
   isVerified?: boolean;
 }
@@ -482,7 +483,7 @@ export function TopNavbar({
                     Belum ada notifikasi baru.
                   </p>
                 ) : (
-                  <ul className="max-h-80 divide-y divide-[#EAEAEA] overflow-y-auto">
+                  <ul className="no-scrollbar max-h-80 divide-y divide-[#EAEAEA] overflow-y-auto">
                     {normalizedNotifications.map((notif) => (
                       <li key={notif.id} className="py-3 first:pt-2.5 last:pb-0.5">
                         {notif.linkUrl ? (
@@ -543,8 +544,19 @@ export function TopNavbar({
               aria-expanded={profileOpen}
               className="flex items-center gap-2 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] py-1 pl-1.5 pr-2.5 text-left transition-colors hover:bg-[#F5F5F3]"
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-[4px] bg-[#1B2A59] font-mono text-[10px] font-medium text-[#FFFFFF]">
-                {displayInitials}
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-[4px] bg-[#1B2A59] font-mono text-[10px] font-medium text-[#FFFFFF]">
+                {resolvedUser &&
+                "avatarUrl" in resolvedUser &&
+                resolvedUser.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={resolvedUser.avatarUrl}
+                    alt={displayName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  displayInitials
+                )}
               </span>
               <span className="hidden text-xs font-medium text-[#111111] lg:inline">
                 {displayName}
@@ -604,6 +616,30 @@ export function TopNavbar({
                       </span>
                     </Link>
                   ) : null}
+
+                  {!isRestrictedMember ? (
+                    <Link
+                      href="/settings?tab=tersimpan"
+                      onClick={() => setProfileOpen(false)}
+                      className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                    >
+                      <span className="truncate">Tersimpan</span>
+                      <span className="shrink-0 font-mono text-[10px] text-[#6B6A66]">
+                        Arsip
+                      </span>
+                    </Link>
+                  ) : null}
+
+                  <Link
+                    href="/settings"
+                    onClick={() => setProfileOpen(false)}
+                    className="flex w-full items-center justify-between gap-2 rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                  >
+                    <span className="truncate">Pengaturan</span>
+                    <span className="shrink-0 font-mono text-[10px] text-[#6B6A66]">
+                      Akun
+                    </span>
+                  </Link>
 
                   {!isRestrictedMember ? (
                     <Link

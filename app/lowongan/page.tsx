@@ -244,14 +244,6 @@ export default function LowonganPage() {
                 );
               })}
             </div>
-            {user ? (
-              <Link
-                href="/kiriman-saya?type=job"
-                className="inline-flex items-center whitespace-nowrap rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 py-1.5 text-xs font-medium text-[#5C5C58] transition-colors hover:border-[#D4D3CE] hover:text-[#111111]"
-              >
-                Kiriman Saya
-              </Link>
-            ) : null}
           </div>
 
           <div className="relative w-full sm:w-72">

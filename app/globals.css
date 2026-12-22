@@ -54,6 +54,16 @@ h3 {
   word-break: break-word;
 }
 
+/* Hide scrollbars cleanly while keeping scroll functional */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Subtle tactile press feedback on interactive buttons */
 button:not(:disabled):active {
   transform: scale(0.985);
