@@ -66,14 +66,6 @@ export function AuthShell({
 
           {/* Bottom Content directly over background scrim */}
           <div className="relative z-10 max-w-xl space-y-5">
-            <span className="inline-block rounded-[5px] border border-white/30 bg-black/40 px-2.5 py-1 font-mono text-[10px] font-medium uppercase tracking-[0.06em] text-white backdrop-blur-md">
-              Jejaring Lintas Angkatan
-            </span>
-
-            <h1 className="font-sans text-[30px] font-semibold leading-[1.15] tracking-[-0.03em] text-white drop-shadow-md xl:text-[36px]">
-              Ruang bertukar gagasan, arsip riset, dan peluang karir alumni
-              Sistem Informasi Widyatama.
-            </h1>
 
             <p className="text-sm leading-[1.6] text-white/90 drop-shadow">
               Terhubung langsung dengan praktisi produk, arsitek data, auditor
@@ -95,8 +87,8 @@ export function AuthShell({
           </div>
         </aside>
 
-        {/* Right Form Column — locked to 1 viewport height on desktop */}
-        <main className="flex min-h-screen flex-col justify-between bg-[#FFFFFF] px-6 py-5 sm:px-10 lg:col-span-6 lg:h-screen lg:overflow-hidden lg:px-12 lg:py-5 xl:px-14">
+        {/* Right Form Column — scrollable when tall (e.g. register) with hidden scrollbar */}
+        <main className="no-scrollbar flex min-h-screen flex-col justify-between bg-[#FFFFFF] px-6 py-5 sm:px-10 lg:col-span-6 lg:h-screen lg:overflow-y-auto lg:px-12 lg:py-5 xl:px-14">
           {/* Mobile Brand Header */}
           <div className="flex items-center justify-between border-b border-[#E6E5E0] pb-4 lg:hidden">
             <Link
@@ -130,9 +122,8 @@ export function AuthShell({
 
           {/* Form Container */}
           <div
-            className={`mx-auto my-auto w-full py-4 lg:py-2 ${
-              wide ? "max-w-[600px]" : "max-w-[420px]"
-            }`}
+            className={`mx-auto my-auto w-full py-4 lg:py-2 ${wide ? "max-w-[600px]" : "max-w-[420px]"
+              }`}
           >
             <div className="reveal-entry space-y-1">
               <p className="font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#1B2A59]">
