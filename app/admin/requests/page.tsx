@@ -105,7 +105,7 @@ function SubmissionActivityBadge({
             ? `Terakhir diedit: ${formatDateTimeId(lastEditedAt)}`
             : "Data telah diedit oleh pengguna"
         }
-        className="inline-flex items-center whitespace-nowrap rounded-[4px] border border-[#1B2A59]/25 bg-[#1B2A59]/[0.08] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#1B2A59]"
+        className="inline-flex items-center whitespace-nowrap rounded-[4px] border border-[#1B2A59]/25 bg-[#1B2A59]/[0.08] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#1B2A59] dark:border-[#93B0F0]/35 dark:bg-[#93B0F0]/15 dark:text-[#B4C8F6]"
       >
         Baru Diedit
       </span>
@@ -113,7 +113,7 @@ function SubmissionActivityBadge({
   }
   if (isPending) {
     return (
-      <span className="inline-flex items-center whitespace-nowrap rounded-[4px] border border-[#B45309]/25 bg-[#FEF3C7]/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#92400E]">
+      <span className="inline-flex items-center whitespace-nowrap rounded-[4px] border border-[#B45309]/25 bg-[#FEF3C7]/70 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#92400E] dark:border-[#FBBF24]/35 dark:bg-[#FBBF24]/15 dark:text-[#FCD34D]">
         Baru Dibuat
       </span>
     );
@@ -1035,7 +1035,7 @@ function AdminRequestsContent() {
                           <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#787774]">
                             <div>{formatDateTimeId(job.createdAt)}</div>
                             {job.lastEditedAt ? (
-                              <div className="mt-0.5 text-[10px] text-[#1B2A59]">
+                              <div className="mt-0.5 text-[10px] text-[#1B2A59] dark:text-[#93B0F0]">
                                 Diedit {formatDateTimeId(job.lastEditedAt)}
                               </div>
                             ) : null}
@@ -1184,7 +1184,7 @@ function AdminRequestsContent() {
                           <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#787774]">
                             <div>{formatDateTimeId(thread.createdAt)}</div>
                             {thread.lastEditedAt ? (
-                              <div className="mt-0.5 text-[10px] text-[#1B2A59]">
+                              <div className="mt-0.5 text-[10px] text-[#1B2A59] dark:text-[#93B0F0]">
                                 Diedit {formatDateTimeId(thread.lastEditedAt)}
                               </div>
                             ) : null}
@@ -1335,7 +1335,7 @@ function AdminRequestsContent() {
                           <td className="whitespace-nowrap px-4 py-3 font-mono text-[11px] text-[#787774]">
                             <div>{formatDateTimeId(evt.createdAt)}</div>
                             {evt.lastEditedAt ? (
-                              <div className="mt-0.5 text-[10px] text-[#1B2A59]">
+                              <div className="mt-0.5 text-[10px] text-[#1B2A59] dark:text-[#93B0F0]">
                                 Diedit {formatDateTimeId(evt.lastEditedAt)}
                               </div>
                             ) : null}
