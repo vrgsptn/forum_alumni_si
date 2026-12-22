@@ -395,11 +395,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               </span>
 
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold leading-snug text-[#111111]">
+                <p className="break-words text-[13px] font-semibold leading-snug text-[#111111] [overflow-wrap:anywhere]">
                   {item.title}
                 </p>
                 {item.description ? (
-                  <p className="mt-0.5 text-xs leading-relaxed text-[#787774]">
+                  <p className="mt-0.5 break-words text-xs leading-relaxed text-[#787774] [overflow-wrap:anywhere]">
                     {item.description}
                   </p>
                 ) : null}

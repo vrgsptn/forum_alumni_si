@@ -10,10 +10,19 @@ interface AuthShellProps {
   children: React.ReactNode;
 }
 
-const COMMUNITY_METRICS = [
-  { value: "2.480+", label: "Alumni Terverifikasi" },
-  { value: "18", label: "Angkatan (2008–2025)" },
-  { value: "340+", label: "Utas Karir & Riset" },
+const COMMUNITY_PILLARS = [
+  {
+    title: "Direktori Terverifikasi",
+    detail: "Jejaring lintas angkatan SI Widyatama",
+  },
+  {
+    title: "Diskusi & Karier",
+    detail: "Utas industri, riset, dan rujukan loker",
+  },
+  {
+    title: "Agenda & Pengumuman",
+    detail: "Informasi resmi prodi dan kegiatan alumni",
+  },
 ];
 
 export function AuthShell({
@@ -73,14 +82,16 @@ export function AuthShell({
               satu direktori terverifikasi.
             </p>
 
-            {/* Community Metrics */}
+            {/* Editorial Community Pillars */}
             <div className="grid grid-cols-3 gap-4 border-t border-white/25 pt-4">
-              {COMMUNITY_METRICS.map((metric) => (
-                <div key={metric.label} className="space-y-0.5">
-                  <p className="font-mono text-xl font-semibold tracking-tight text-white drop-shadow">
-                    {metric.value}
+              {COMMUNITY_PILLARS.map((pillar) => (
+                <div key={pillar.title} className="space-y-1">
+                  <p className="font-mono text-[11px] font-medium uppercase tracking-[0.04em] text-white drop-shadow">
+                    {pillar.title}
                   </p>
-                  <p className="text-[11px] text-white/80">{metric.label}</p>
+                  <p className="text-[11px] leading-[1.45] text-white/80">
+                    {pillar.detail}
+                  </p>
                 </div>
               ))}
             </div>

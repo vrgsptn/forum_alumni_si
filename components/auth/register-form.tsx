@@ -458,7 +458,7 @@ export function RegisterForm() {
               type="email"
               label="Email Kampus / Institusi"
               hint=".ac.id / @widyatama.ac.id"
-              placeholder="nama.mahasiswa@widyatama.ac.id"
+              placeholder="nama.alumni@widyatama.ac.id"
               autoComplete="email"
               value={form.email}
               onChange={(e) => updateField("email", e.target.value)}
@@ -515,7 +515,7 @@ export function RegisterForm() {
               htmlFor="register-verification-doc"
               className="block text-sm font-medium text-[#111111]"
             >
-              Dokumen Verifikasi (KTM / Ijazah)
+              Dokumen Verifikasi (Ijazah / KTM)
             </label>
             <span className="font-mono text-[11px] text-[#787774]">
               Opsional &middot; Maks. 5 MB
@@ -568,7 +568,7 @@ export function RegisterForm() {
             >
               <UploadIcon className="h-4 w-4 shrink-0" />
               <span>
-                Unggah foto KTM atau bukti mahasiswa/alumni (JPG, PNG, WEBP, PDF)
+                Unggah foto ijazah, KTM, atau bukti alumni (JPG, PNG, WEBP, PDF)
               </span>
             </button>
           )}

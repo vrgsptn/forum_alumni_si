@@ -220,7 +220,7 @@ export function VerifyEmailForm() {
             <p className="text-sm font-semibold text-[#111111]">
               Email Anda telah berhasil dikonfirmasi
             </p>
-            <p className="text-xs leading-relaxed text-[#2F3437]">
+            <p className="break-words text-xs leading-relaxed text-[#2F3437] [overflow-wrap:anywhere]">
               {isFullyVerified
                 ? `Identitas akademik atas nama ${verifiedResult.user.fullName} cocok dengan Pangkalan Data Akademik (${verifiedResult.user.university}). Akun Anda kini berstatus disetujui dan terverifikasi penuh.`
                 : `Alamat email ${verifiedResult.user.email} kini aktif. Anda dapat masuk untuk membuka Halaman Profil & Verifikasi guna memantau status persetujuan dan memperbarui data atau dokumen pendukung. Akses ke forum utama akan terbuka setelah administrator menyetujui pendaftaran Anda.`}
@@ -271,7 +271,7 @@ export function VerifyEmailForm() {
           name="email"
           type="email"
           label="Email Kampus Terdaftar"
-          placeholder="nama.mahasiswa@widyatama.ac.id"
+          placeholder="nama.alumni@widyatama.ac.id"
           autoComplete="email"
           value={email}
           onChange={(e) => {

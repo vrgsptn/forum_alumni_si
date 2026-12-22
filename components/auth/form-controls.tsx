@@ -233,9 +233,9 @@ export function FormAlert({ variant, title, message }: FormAlertProps) {
       ) : (
         <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
       )}
-      <div className="space-y-0.5">
-        <p className="font-semibold">{title}</p>
-        <p className="opacity-90">{message}</p>
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="break-words font-semibold [overflow-wrap:anywhere]">{title}</p>
+        <p className="break-words opacity-90 [overflow-wrap:anywhere]">{message}</p>
       </div>
     </div>
   );

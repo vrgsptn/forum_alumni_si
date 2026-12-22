@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 function ResetPasswordFallback() {
   return (
-    <div className="space-y-4 rounded-[8px] border border-[#EAEAEA] bg-[#F9F9F8] p-6">
+    <div className="animate-pulse space-y-4 rounded-[8px] border border-[#E6E5E0] bg-[#F9F9F8] p-6">
       <div className="h-10 w-full rounded bg-[#EAEAEA]" />
       <div className="h-10 w-full rounded bg-[#EAEAEA]" />
     </div>

@@ -12,7 +12,6 @@ import { getInitials } from "@/lib/auth-session";
 import { getVerificationMeta, isAdminRole } from "@/lib/formatters";
 import type {
   AlumniUser,
-  ForumNotification,
   NavSection,
   Notification,
   VerificationStatus,
@@ -47,7 +46,7 @@ export interface TopNavbarProps {
   onSelectNav?: (section: NavSection) => void;
   searchQuery?: string;
   onSearchChange?: (value: string) => void;
-  notifications?: Array<Notification | ForumNotification>;
+  notifications?: Notification[];
   onMarkAllRead?: () => void;
 }
 
@@ -179,30 +178,8 @@ export function TopNavbar({
   }, [authUser, propNotifications]);
 
   const normalizedNotifications = useMemo(() => {
-    if (propNotifications !== undefined) {
-      return propNotifications.map((item) => {
-        if ("isRead" in item) {
-          return {
-            id: item.id,
-            title: item.title,
-            detail: item.detail,
-            linkUrl: item.linkUrl ?? null,
-            unread: !item.isRead,
-            timeLabel: formatRelativeTime(item.createdAt),
-          };
-        }
-        return {
-          id: item.id,
-          title: item.title,
-          detail: item.detail,
-          linkUrl: null,
-          unread: item.unread,
-          timeLabel: item.timeLabel,
-        };
-      });
-    }
-
-    return apiNotifications.map((item) => ({
+    const source = propNotifications ?? apiNotifications;
+    return source.map((item) => ({
       id: item.id,
       title: item.title,
       detail: item.detail,
@@ -316,11 +293,7 @@ export function TopNavbar({
     (resolvedUser && "roleTitle" in resolvedUser
       ? resolvedUser.roleTitle
       : undefined) ||
-    (isAdmin
-      ? "Administrator Forum"
-      : resolvedUser && "academicStatus" in resolvedUser && resolvedUser.academicStatus === "STUDENT"
-        ? "Mahasiswa Sistem Informasi"
-        : "Alumni Sistem Informasi");
+    (isAdmin ? "Administrator Forum" : "Alumni Sistem Informasi");
   const displayCompany =
     resolvedUser && "company" in resolvedUser ? resolvedUser.company : null;
   const verificationMeta = getVerificationMeta(
@@ -467,23 +440,23 @@ export function TopNavbar({
                     <button
                       type="button"
                       onClick={() => void handleMarkAllRead()}
-                      className="font-mono text-[11px] text-[#787774] hover:text-[#111111]"
+                      className="font-mono text-[11px] text-[#6B6A66] hover:text-[#111111]"
                     >
                       Tandai dibaca
                     </button>
                   ) : (
-                    <span className="font-mono text-[11px] text-[#787774]">
+                    <span className="font-mono text-[11px] text-[#6B6A66]">
                       Semua terbaca
                     </span>
                   )}
                 </div>
 
                 {normalizedNotifications.length === 0 ? (
-                  <p className="py-6 text-center text-xs text-[#787774]">
+                  <p className="py-6 text-center text-xs text-[#6B6A66]">
                     Belum ada notifikasi baru.
                   </p>
                 ) : (
-                  <ul className="no-scrollbar max-h-80 divide-y divide-[#EAEAEA] overflow-y-auto">
+                  <ul className="no-scrollbar max-h-80 divide-y divide-[#E6E5E0] overflow-y-auto">
                     {normalizedNotifications.map((notif) => (
                       <li key={notif.id} className="py-3 first:pt-2.5 last:pb-0.5">
                         {notif.linkUrl ? (
@@ -493,34 +466,34 @@ export function TopNavbar({
                             className="block rounded-[4px] transition-opacity hover:opacity-80"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-xs font-medium text-[#111111]">
+                              <p className="min-w-0 flex-1 break-words text-xs font-medium text-[#111111] [overflow-wrap:anywhere]">
                                 {notif.title}
                               </p>
                               {notif.unread ? (
                                 <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1F6C9F]" />
                               ) : null}
                             </div>
-                            <p className="mt-1 text-xs leading-relaxed text-[#787774]">
+                            <p className="mt-1 break-words text-xs leading-relaxed text-[#6B6A66] [overflow-wrap:anywhere]">
                               {notif.detail}
                             </p>
-                            <p className="mt-1.5 font-mono text-[10px] text-[#787774]">
+                            <p className="mt-1.5 font-mono text-[10px] text-[#6B6A66]">
                               {notif.timeLabel}
                             </p>
                           </Link>
                         ) : (
                           <>
                             <div className="flex items-start justify-between gap-2">
-                              <p className="text-xs font-medium text-[#111111]">
+                              <p className="min-w-0 flex-1 break-words text-xs font-medium text-[#111111] [overflow-wrap:anywhere]">
                                 {notif.title}
                               </p>
                               {notif.unread ? (
                                 <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#1F6C9F]" />
                               ) : null}
                             </div>
-                            <p className="mt-1 text-xs leading-relaxed text-[#787774]">
+                            <p className="mt-1 break-words text-xs leading-relaxed text-[#6B6A66] [overflow-wrap:anywhere]">
                               {notif.detail}
                             </p>
-                            <p className="mt-1.5 font-mono text-[10px] text-[#787774]">
+                            <p className="mt-1.5 font-mono text-[10px] text-[#6B6A66]">
                               {notif.timeLabel}
                             </p>
                           </>
@@ -602,22 +575,24 @@ export function TopNavbar({
                     />
                   </Link>
 
-                  <Link
-                    href="/settings"
-                    onClick={() => setProfileOpen(false)}
-                    className="flex w-full items-center rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
-                  >
-                    <span className="truncate">Pengaturan</span>
-                  </Link>
-
                   {!isRestrictedMember ? (
-                    <Link
-                      href="/masukan"
-                      onClick={() => setProfileOpen(false)}
-                      className="flex w-full items-center rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
-                    >
-                      <span className="truncate">Masukan &amp; Laporan</span>
-                    </Link>
+                    <>
+                      <Link
+                        href="/settings"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex w-full items-center rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                      >
+                        <span className="truncate">Pengaturan</span>
+                      </Link>
+
+                      <Link
+                        href="/masukan"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex w-full items-center rounded-[6px] px-2 py-1.5 text-xs text-[#2F3437] transition-colors hover:bg-[#F5F5F3] hover:text-[#111111]"
+                      >
+                        <span className="truncate">Masukan &amp; Laporan</span>
+                      </Link>
+                    </>
                   ) : null}
 
                   {isAdmin ? (

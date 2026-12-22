@@ -249,7 +249,7 @@ export function LoginForm() {
           name="identifier"
           label="Email atau NIM"
           hint="NIM 8–14 digit"
-          placeholder="nama.mahasiswa@widyatama.ac.id atau NIM"
+          placeholder="nama.alumni@widyatama.ac.id atau NIM"
           autoComplete="username"
           value={identifier}
           onChange={(e) => {
