@@ -183,6 +183,8 @@ export interface PublicUserProfile {
   headline?: string | null;
   bio?: string | null;
   linkedinUrl?: string | null;
+  avatarUrl?: string | null;
+  bannerUrl?: string | null;
   city?: string | null;
   email?: string | null;
   phone?: string | null;
@@ -228,6 +230,8 @@ export interface AlumniUser {
   phone?: string | null;
   linkedinUrl?: string | null;
   city?: string | null;
+  avatarUrl?: string | null;
+  bannerUrl?: string | null;
   emailVerifiedAt?: string | null;
   isVerified: boolean;
   verificationStatus: VerificationStatus;
@@ -258,6 +262,7 @@ export interface AuthorSummary {
   concentration?: string | null;
   roleTitle?: string | null;
   company?: string | null;
+  avatarUrl?: string | null;
   isVerified?: boolean;
   verificationStatus?: VerificationStatus;
 }

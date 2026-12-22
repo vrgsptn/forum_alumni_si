@@ -201,7 +201,12 @@ export function PublicProfileClient() {
             ) : null}
 
             {/* Top Hero Card */}
-            <ProfileHeaderCard profile={profile} />
+            <ProfileHeaderCard
+              profile={profile}
+              onMediaChange={(media) =>
+                setProfile((prev) => (prev ? { ...prev, ...media } : prev))
+              }
+            />
 
             {/* Two-column editorial grid */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">

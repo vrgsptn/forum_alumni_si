@@ -431,8 +431,17 @@ export default function DirektoriPage() {
                             href={`/alumni/${person.id}`}
                             className="group flex min-w-0 flex-1 items-center gap-3"
                           >
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-semibold text-[#111111] transition-colors group-hover:border-[#111111]">
-                              {getInitials(person.fullName)}
+                            <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[6px] border border-[#E6E5E0] bg-[#F5F5F3] font-mono text-xs font-semibold text-[#111111] transition-colors group-hover:border-[#111111]">
+                              {person.avatarUrl ? (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={person.avatarUrl}
+                                  alt={person.fullName}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                getInitials(person.fullName)
+                              )}
                             </span>
                             <div className="min-w-0">
                               <h2 className="min-w-0 break-words [overflow-wrap:anywhere] text-sm font-semibold text-[#111111] group-hover:underline group-hover:underline-offset-4">

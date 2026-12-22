@@ -19,6 +19,7 @@ import { PageFooter } from "@/components/home/page-footer";
 import { TopNavbar } from "@/components/home/top-navbar";
 import { CertificatesSection } from "@/components/profile/certificates-section";
 import { ExperiencesSection } from "@/components/profile/experiences-section";
+import { ProfileMediaCard } from "@/components/profile/profile-media-card";
 import { SkillsSection } from "@/components/profile/skills-section";
 import { SocialLinksSection } from "@/components/profile/social-links-section";
 import { useToast } from "@/components/ui/toast-provider";
@@ -1071,10 +1072,20 @@ function ProfilContent({
 
       {/* 1. Academic & Verification Identity Card + Timeline */}
       <section className="bento-card rounded-[12px] p-6 sm:p-8">
+        <ProfileMediaCard user={user} onUserUpdated={setUser} />
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
           <div className="flex items-start gap-4">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[8px] border border-[#1B2A59]/20 bg-[#1B2A59] font-mono text-base font-semibold text-[#FFFFFF]">
-              {getInitials(user.fullName)}
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-[8px] border border-[#1B2A59]/20 bg-[#1B2A59] font-mono text-base font-semibold text-[#FFFFFF]">
+              {user.avatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={user.avatarUrl}
+                  alt={user.fullName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                getInitials(user.fullName)
+              )}
             </span>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
