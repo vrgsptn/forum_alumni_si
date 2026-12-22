@@ -350,50 +350,13 @@ export function RegisterForm() {
             id="register-fullname"
             name="fullName"
             label="Nama Lengkap"
-            placeholder="Nama sesuai ijazah atau KTM"
+            placeholder="Nama sesuai ijazah"
             autoComplete="name"
             value={form.fullName}
             onChange={(e) => updateField("fullName", e.target.value)}
             error={errors.fullName}
             disabled={isLoading}
           />
-
-          <div className="space-y-1.5">
-            <span className="block text-sm font-medium text-[#111111]">
-              Status Keanggotaan
-            </span>
-            <div
-              role="radiogroup"
-              aria-label="Status Keanggotaan"
-              className="grid grid-cols-2 gap-2.5"
-            >
-              {(
-                [
-                  { value: "STUDENT", label: "Mahasiswa Aktif" },
-                  { value: "ALUMNI", label: "Alumni" },
-                ] as const
-              ).map((option) => {
-                const selected = form.academicStatus === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    disabled={isLoading}
-                    onClick={() => updateField("academicStatus", option.value)}
-                    className={`rounded-[6px] border px-3 py-2.5 text-xs font-medium transition-colors ${
-                      selected
-                        ? "border-[#111111] bg-[#111111] text-[#FFFFFF]"
-                        : "border-[#EAEAEA] bg-[#FFFFFF] text-[#2F3437] hover:bg-[#F7F6F3]"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
@@ -423,19 +386,17 @@ export function RegisterForm() {
             />
           </div>
 
-          {form.academicStatus === "ALUMNI" ? (
-            <SelectField
-              id="register-graduation-year"
-              name="graduationYear"
-              label="Tahun Lulus"
-              hint="Opsional"
-              options={GRADUATION_YEARS}
-              value={form.graduationYear}
-              onChange={(e) => updateField("graduationYear", e.target.value)}
-              error={errors.graduationYear}
-              disabled={isLoading}
-            />
-          ) : null}
+          <SelectField
+            id="register-graduation-year"
+            name="graduationYear"
+            label="Tahun Lulus"
+            hint="Opsional"
+            options={GRADUATION_YEARS}
+            value={form.graduationYear}
+            onChange={(e) => updateField("graduationYear", e.target.value)}
+            error={errors.graduationYear}
+            disabled={isLoading}
+          />
         </div>
 
         {/* 2. Data Akademik */}
