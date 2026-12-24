@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { LoginForm } from "@/components/auth/login-form";
@@ -15,7 +16,9 @@ export default function LoginPage() {
       title="Masuk ke Forum Alumni"
       subtitle="Gunakan email terdaftar atau NIM Anda untuk melanjutkan diskusi dan mengakses direktori lintas angkatan."
     >
-      <LoginForm />
+      <Suspense fallback={null}>
+        <LoginForm />
+      </Suspense>
     </AuthShell>
   );
 }

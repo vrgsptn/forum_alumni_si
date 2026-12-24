@@ -12,12 +12,15 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ApiError, apiFetch } from "@/lib/api";
+import { SessionTimeoutModal } from "@/components/auth/session-timeout-modal";
+import { useToast } from "@/components/ui/toast-provider";
+import { ApiError, SESSION_EXPIRED_EVENT, apiFetch } from "@/lib/api";
 import { clearClientSessionCookie } from "@/lib/auth-session";
-import type { AlumniUser } from "@/types/forum";
+import type { AlumniUser, SessionInfo } from "@/types/forum";
 
 interface AuthContextValue {
   user: AlumniUser | null;
+  sessionInfo: SessionInfo | null;
   isLoading: boolean;
   isAdmin: boolean;
   isVerifiedMember: boolean;
@@ -29,6 +32,14 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+const LAST_ACTIVITY_STORAGE_KEY = "forum-alumni-last-activity";
+const FORCE_LOGOUT_STORAGE_KEY = "forum-alumni-force-logout";
+const WARNING_LEAD_MS = 2 * 60 * 1000;
+const ACTIVITY_THROTTLE_MS = 15 * 1000;
+const KEEP_ALIVE_INTERVAL_MS = 5 * 60 * 1000;
+const DEFAULT_ALUMNI_IDLE_MS = 30 * 60 * 1000;
+const DEFAULT_ADMIN_IDLE_MS = 15 * 60 * 1000;
 
 const PUBLIC_AUTH_ROUTES = [
   "/login",
@@ -50,13 +61,16 @@ function isProfileRoute(pathname: string | null): boolean {
   return pathname === "/profil" || pathname.startsWith("/profil/");
 }
 
-function unwrapUserResponse(
-  response: { user: AlumniUser } | AlumniUser,
-): AlumniUser {
+function unwrapAuthResponse(
+  response: { user: AlumniUser; session?: SessionInfo } | AlumniUser,
+): { user: AlumniUser; session: SessionInfo | null } {
   if (response && typeof response === "object" && "user" in response) {
-    return response.user;
+    return {
+      user: response.user,
+      session: response.session ?? null,
+    };
   }
-  return response as AlumniUser;
+  return { user: response as AlumniUser, session: null };
 }
 
 function AuthPathnameListener({
@@ -74,62 +88,134 @@ function AuthPathnameListener({
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [pathname, setPathname] = useState<string | null>(null);
   const router = useRouter();
+  const toast = useToast();
   const isPublic = isPublicAuthRoute(pathname);
   const [user, setUserState] = useState<AlumniUser | null>(null);
+  const [sessionInfo, setSessionInfo] = useState<SessionInfo | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [warningOpen, setWarningOpen] = useState(false);
+  const [remainingSeconds, setRemainingSeconds] = useState(120);
+  const [isExtending, setIsExtending] = useState(false);
+
   const userRef = useRef<AlumniUser | null>(null);
   const inFlightRef = useRef(false);
   const mountedRef = useRef(true);
+  const lastActivityRef = useRef<number>(0);
+  const lastKeepAliveRef = useRef<number>(0);
+  const warningOpenRef = useRef(false);
+  const autoLoggingOutRef = useRef(false);
 
   useEffect(() => {
     mountedRef.current = true;
+    lastActivityRef.current = Date.now();
+    lastKeepAliveRef.current = Date.now();
     return () => {
       mountedRef.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    warningOpenRef.current = warningOpen;
+  }, [warningOpen]);
 
   const setUser = useCallback((nextUser: AlumniUser | null) => {
     userRef.current = nextUser;
     setUserState(nextUser);
     if (nextUser !== null) {
       setIsLoading(false);
+      autoLoggingOutRef.current = false;
+      const now = Date.now();
+      lastActivityRef.current = now;
+      lastKeepAliveRef.current = now;
+      try {
+        window.localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, String(now));
+      } catch {
+        // Ignore storage errors
+      }
+    } else {
+      setSessionInfo(null);
+      setWarningOpen(false);
     }
   }, []);
 
-  const handleUnauthorized = useCallback(() => {
-    clearClientSessionCookie();
-    fetch("/api/auth/logout", {
-      method: "POST",
-      credentials: "include",
-    }).catch(() => {});
+  const handleUnauthorized = useCallback(
+    (reason?: "idle") => {
+      clearClientSessionCookie();
+      fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      }).catch(() => {});
 
-    const currentPath =
-      pathname ??
-      (typeof window !== "undefined" ? window.location.pathname : null);
-    if (!isPublicAuthRoute(currentPath)) {
-      if (currentPath && currentPath.startsWith("/admin")) {
-        router.replace("/admin/login");
-      } else {
-        router.replace("/login");
+      const currentPath =
+        pathname ??
+        (typeof window !== "undefined" ? window.location.pathname : null);
+      if (!isPublicAuthRoute(currentPath)) {
+        const query = reason === "idle" ? "?reason=idle" : "";
+        if (currentPath && currentPath.startsWith("/admin")) {
+          router.replace(`/admin/login${query}`);
+        } else {
+          router.replace(`/login${query}`);
+        }
       }
+    },
+    [pathname, router],
+  );
+
+  const performIdleLogout = useCallback(async () => {
+    if (autoLoggingOutRef.current) return;
+    autoLoggingOutRef.current = true;
+    setWarningOpen(false);
+    warningOpenRef.current = false;
+
+    try {
+      window.localStorage.setItem(FORCE_LOGOUT_STORAGE_KEY, String(Date.now()));
+    } catch {
+      // Ignore storage errors
     }
-  }, [pathname, router]);
+
+    try {
+      await apiFetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // Ignore already-expired session error
+    } finally {
+      clearClientSessionCookie();
+      if (mountedRef.current) {
+        setUser(null);
+        toast.info(
+          "Sesi berakhir otomatis",
+          "Anda dikeluarkan karena tidak ada aktivitas demi keamanan akun.",
+        );
+      }
+      const currentPath =
+        pathname ??
+        (typeof window !== "undefined" ? window.location.pathname : null);
+      const target =
+        currentPath && currentPath.startsWith("/admin")
+          ? "/admin/login?reason=idle"
+          : "/login?reason=idle";
+      router.replace(target);
+      router.refresh();
+    }
+  }, [pathname, router, setUser, toast]);
 
   const refreshUser = useCallback(async (): Promise<AlumniUser | null> => {
     try {
-      const response = await apiFetch<{ user: AlumniUser } | AlumniUser>(
-        "/api/auth/me",
-      );
-      const resolvedUser = unwrapUserResponse(response);
+      const response = await apiFetch<
+        { user: AlumniUser; session?: SessionInfo } | AlumniUser
+      >("/api/auth/me");
+      const { user: resolvedUser, session } = unwrapAuthResponse(response);
       if (mountedRef.current) {
         setUser(resolvedUser);
+        setSessionInfo(session);
       }
       return resolvedUser;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         if (mountedRef.current) {
           setUser(null);
-          handleUnauthorized();
+          handleUnauthorized(
+            error.code === "SESSION_IDLE_TIMEOUT" ? "idle" : undefined,
+          );
         }
         return null;
       }
@@ -157,16 +243,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     inFlightRef.current = true;
 
-    apiFetch<{ user: AlumniUser } | AlumniUser>("/api/auth/me")
+    apiFetch<{ user: AlumniUser; session?: SessionInfo } | AlumniUser>(
+      "/api/auth/me",
+    )
       .then((response) => {
         if (!mountedRef.current) return;
-        setUser(unwrapUserResponse(response));
+        const { user: resolvedUser, session } = unwrapAuthResponse(response);
+        setUser(resolvedUser);
+        setSessionInfo(session);
       })
       .catch((error) => {
         if (!mountedRef.current) return;
         if (error instanceof ApiError && error.status === 401) {
           setUser(null);
-          handleUnauthorized();
+          handleUnauthorized(
+            error.code === "SESSION_IDLE_TIMEOUT" ? "idle" : undefined,
+          );
         } else if (error instanceof ApiError && error.status === 403) {
           setUser(null);
         }
@@ -181,6 +273,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(
     async (redirectTo?: string) => {
+      try {
+        window.localStorage.setItem(
+          FORCE_LOGOUT_STORAGE_KEY,
+          String(Date.now()),
+        );
+      } catch {
+        // Ignore storage errors
+      }
       try {
         await apiFetch("/api/auth/logout", { method: "POST" });
       } catch {
@@ -209,6 +309,185 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const isAdmin = useMemo(() => hasPermission("admin.access"), [hasPermission]);
+
+  const idleTimeoutMs =
+    sessionInfo?.idleTimeoutMs ??
+    (isAdmin ? DEFAULT_ADMIN_IDLE_MS : DEFAULT_ALUMNI_IDLE_MS);
+  const idleMinutes = Math.max(1, Math.round(idleTimeoutMs / 60_000));
+
+  const handleExtendSession = useCallback(async () => {
+    setIsExtending(true);
+    try {
+      const res = await apiFetch<{ session?: SessionInfo }>(
+        "/api/auth/keep-alive",
+        { method: "POST" },
+      );
+      const now = Date.now();
+      lastActivityRef.current = now;
+      lastKeepAliveRef.current = now;
+      try {
+        window.localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, String(now));
+      } catch {
+        // Ignore storage errors
+      }
+      if (mountedRef.current) {
+        if (res?.session) {
+          setSessionInfo(res.session);
+        }
+        setWarningOpen(false);
+        warningOpenRef.current = false;
+        toast.success("Sesi diperpanjang", "Aktivitas Anda telah dicatat.");
+      }
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        void performIdleLogout();
+      } else if (mountedRef.current) {
+        toast.error(
+          "Gagal memperpanjang sesi",
+          "Periksa koneksi Anda lalu coba lagi.",
+        );
+      }
+    } finally {
+      if (mountedRef.current) {
+        setIsExtending(false);
+      }
+    }
+  }, [performIdleLogout, toast]);
+
+  // Listen for 401 session-expired events dispatched by apiFetch
+  useEffect(() => {
+    function onSessionExpired(event: Event) {
+      if (isPublicAuthRoute(pathname) || !userRef.current) return;
+      const custom = event as CustomEvent<{ code?: string }>;
+      const isIdle = custom.detail?.code === "SESSION_IDLE_TIMEOUT";
+      if (isIdle) {
+        void performIdleLogout();
+      } else {
+        setUser(null);
+        handleUnauthorized();
+      }
+    }
+
+    window.addEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    return () => {
+      window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
+    };
+  }, [handleUnauthorized, pathname, performIdleLogout, setUser]);
+
+  // Idle timeout tracker with multi-tab sync and wall-clock safety
+  useEffect(() => {
+    if (!user || isPublic) {
+      return;
+    }
+
+    const syncStoredActivity = () => {
+      try {
+        const stored = Number(
+          window.localStorage.getItem(LAST_ACTIVITY_STORAGE_KEY),
+        );
+        if (Number.isFinite(stored) && stored > lastActivityRef.current) {
+          lastActivityRef.current = stored;
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const recordActivity = () => {
+      if (warningOpenRef.current || autoLoggingOutRef.current) return;
+      const now = Date.now();
+      if (now - lastActivityRef.current < ACTIVITY_THROTTLE_MS) return;
+
+      lastActivityRef.current = now;
+      try {
+        window.localStorage.setItem(LAST_ACTIVITY_STORAGE_KEY, String(now));
+      } catch {
+        // Ignore storage errors
+      }
+
+      if (now - lastKeepAliveRef.current >= KEEP_ALIVE_INTERVAL_MS) {
+        lastKeepAliveRef.current = now;
+        apiFetch<{ session?: SessionInfo }>("/api/auth/keep-alive", {
+          method: "POST",
+        })
+          .then((res) => {
+            if (mountedRef.current && res?.session) {
+              setSessionInfo(res.session);
+            }
+          })
+          .catch(() => {
+            // 401 handler event will take care of expired sessions
+          });
+      }
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === FORCE_LOGOUT_STORAGE_KEY && event.newValue) {
+        clearClientSessionCookie();
+        setUser(null);
+        const currentPath =
+          pathname ??
+          (typeof window !== "undefined" ? window.location.pathname : null);
+        router.replace(
+          currentPath && currentPath.startsWith("/admin")
+            ? "/admin/login?reason=idle"
+            : "/login?reason=idle",
+        );
+      } else if (event.key === LAST_ACTIVITY_STORAGE_KEY && event.newValue) {
+        const nextTs = Number(event.newValue);
+        if (Number.isFinite(nextTs) && nextTs > lastActivityRef.current) {
+          lastActivityRef.current = nextTs;
+          if (warningOpenRef.current) {
+            setWarningOpen(false);
+            warningOpenRef.current = false;
+          }
+        }
+      }
+    };
+
+    const activityEvents: Array<keyof WindowEventMap> = [
+      "pointerdown",
+      "keydown",
+      "scroll",
+      "touchstart",
+      "mousemove",
+    ];
+    for (const evt of activityEvents) {
+      window.addEventListener(evt, recordActivity, { passive: true });
+    }
+    window.addEventListener("storage", onStorage);
+
+    const intervalId = window.setInterval(() => {
+      if (autoLoggingOutRef.current) return;
+      syncStoredActivity();
+      const elapsed = Date.now() - lastActivityRef.current;
+      const remainingMs = idleTimeoutMs - elapsed;
+
+      if (remainingMs <= 0) {
+        void performIdleLogout();
+        return;
+      }
+
+      if (remainingMs <= WARNING_LEAD_MS) {
+        setRemainingSeconds(Math.ceil(remainingMs / 1000));
+        if (!warningOpenRef.current) {
+          warningOpenRef.current = true;
+          setWarningOpen(true);
+        }
+      } else if (warningOpenRef.current) {
+        warningOpenRef.current = false;
+        setWarningOpen(false);
+      }
+    }, 1000);
+
+    return () => {
+      for (const evt of activityEvents) {
+        window.removeEventListener(evt, recordActivity);
+      }
+      window.removeEventListener("storage", onStorage);
+      window.clearInterval(intervalId);
+    };
+  }, [idleTimeoutMs, isPublic, pathname, performIdleLogout, router, setUser, user]);
 
   const isVerifiedStatus = Boolean(
     user && user.verificationStatus === "APPROVED" && user.isVerified === true,
@@ -258,6 +537,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
+      sessionInfo,
       isLoading: effectiveIsLoading,
       isAdmin,
       isVerifiedMember,
@@ -269,6 +549,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }),
     [
       user,
+      sessionInfo,
       effectiveIsLoading,
       isAdmin,
       isVerifiedMember,
@@ -302,6 +583,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ) : (
         children
       )}
+      <SessionTimeoutModal
+        open={Boolean(user && !isPublic && warningOpen)}
+        remainingSeconds={remainingSeconds}
+        idleMinutes={idleMinutes}
+        isExtending={isExtending}
+        onExtend={() => void handleExtendSession()}
+        onLogoutNow={() => void logout(isAdmin ? "/admin/login" : "/login")}
+      />
     </AuthContext.Provider>
   );
 }

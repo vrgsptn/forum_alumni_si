@@ -1,5 +1,16 @@
 import type { PaginationMeta } from "@/types/forum";
 
+export const SESSION_EXPIRED_EVENT = "forum-alumni-session-expired";
+
+const SESSION_EVENT_SKIP_PATHS = [
+  "/api/auth/login",
+  "/api/auth/admin-login",
+  "/api/auth/register",
+  "/api/auth/verify-email",
+  "/api/auth/reset-password",
+  "/api/auth/me",
+];
+
 export interface ApiSuccessEnvelope<T> {
   success: true;
   data: T;
@@ -120,6 +131,17 @@ export async function apiFetchEnvelope<T>(
       errorPayload.message ||
       response.statusText ||
       "Terjadi kesalahan saat memproses permintaan.";
+
+    const resolvedPath = resolveApiUrl(path);
+    if (
+      response.status === 401 &&
+      typeof window !== "undefined" &&
+      !SESSION_EVENT_SKIP_PATHS.some((skip) => resolvedPath.startsWith(skip))
+    ) {
+      window.dispatchEvent(
+        new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { code } }),
+      );
+    }
 
     throw new ApiError(
       code,

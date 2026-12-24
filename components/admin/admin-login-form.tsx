@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowRightIcon,
   ShieldCheckIcon,
@@ -23,6 +23,8 @@ const NIM_PATTERN = /^\d{8,14}$/;
 
 export function AdminLoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const isIdleExpired = searchParams.get("reason") === "idle";
   const { refreshUser, setUser } = useAuth();
   const toast = useToast();
 
@@ -141,6 +143,14 @@ export function AdminLoginForm() {
           Sesi terpisah dengan audit trail &amp; otorisasi peran administratif.
         </span>
       </div>
+
+      {isIdleExpired && !statusError ? (
+        <FormAlert
+          variant="info"
+          title="Sesi admin berakhir otomatis"
+          message="Anda dikeluarkan karena tidak ada aktivitas demi keamanan Console Admin. Silakan masuk kembali."
+        />
+      ) : null}
 
       {statusError ? (
         <FormAlert

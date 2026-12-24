@@ -64,13 +64,27 @@ export async function proxy(request: NextRequest) {
     });
 
     if (meResponse.status === 401) {
+      let isIdleTimeout = false;
+      try {
+        const errBody = (await meResponse.json()) as {
+          error?: { code?: string };
+        };
+        isIdleTimeout = errBody?.error?.code === "SESSION_IDLE_TIMEOUT";
+      } catch {
+        isIdleTimeout = false;
+      }
+      const query = isIdleTimeout ? "?reason=idle" : "";
       if (isAdminProtectedPath(pathname)) {
-        const res = NextResponse.redirect(new URL("/admin/login", request.url));
+        const res = NextResponse.redirect(
+          new URL(`/admin/login${query}`, request.url),
+        );
         res.cookies.delete(AUTH_COOKIE_NAME);
         return res;
       }
       if (isAlumniProtectedPath(pathname)) {
-        const res = NextResponse.redirect(new URL("/login", request.url));
+        const res = NextResponse.redirect(
+          new URL(`/login${query}`, request.url),
+        );
         res.cookies.delete(AUTH_COOKIE_NAME);
         return res;
       }

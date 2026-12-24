@@ -203,6 +203,14 @@ export interface PublicUserProfile {
   recentEvents: Event[];
 }
 
+export interface SessionInfo {
+  idleTimeoutMs: number;
+  idleExpiresAt: string;
+  expiresAt: string;
+  lastActivityAt: string;
+  rememberMe: boolean;
+}
+
 export interface AlumniUser {
   id: string;
   nim: string;
