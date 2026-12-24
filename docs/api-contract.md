@@ -10,7 +10,11 @@ Dokumen ini merinci seluruh endpoint REST API pada `backend/` yang diakses oleh 
   - **Produksi**: `https://forum.vrgsptn.my.id/api` (Cloudflare Tunnel *path-based ingress* langsung ke Express `127.0.0.1:4000`)
   - **Lokal**: `http://localhost:3000/api` (melalui Next.js `next.config.ts` *rewrites* ke `http://localhost:4000/api`)
 - **Base URL (langsung ke Express lokal)**: `http://localhost:4000/api` (ditambah `GET /health` pada root backend)
-- **Autentikasi Sesi**: HTTP-only cookie `forum_alumni_session` (`SameSite=Lax`, `Path=/`, `credentials: 'include'`). Sesi otomatis ditolak dan dihapus jika `accountStatus !== 'ACTIVE'`, `isActive === false`, melewati masa berlaku absolut (`SESSION_TTL_DAYS=7` / `REMEMBER_ME_TTL_DAYS=30`), atau melewati batas idle timeout (`SESSION_IDLE_TIMEOUT_MINUTES=30` untuk alumni, `ADMIN_SESSION_IDLE_TIMEOUT_MINUTES=15` untuk akun berizin `admin.access`).
+- **Autentikasi Sesi & Refresh Token (Dual-Token)**:
+  - **Access Token (`forum_alumni_session`)**: HS256 JWT bertanda tangan (`HttpOnly`, `SameSite=Lax`, `Path=/`), masa berlaku singkat **15 menit** (`ACCESS_TOKEN_TTL_MINUTES=15`), memuat `{ sub, sid, fid, jti, iat, exp }`. Tetap diverifikasi terhadap baris `Session` di PostgreSQL sehingga pencabutan sesi/suspend berlaku seketika.
+  - **Refresh Token (`forum_alumni_refresh`)**: Token acak 32 byte yang hanya disimpan sebagai hash SHA-256 pada tabel `refresh_tokens` (`HttpOnly`, `SameSite=Lax`, `Path=/`), masa berlaku absolut **7 hari** (`SESSION_TTL_DAYS=7`) atau **30 hari** (`REMEMBER_ME_TTL_DAYS=30`).
+  - **Token Rotation & Reuse Detection**: Setiap `POST /api/auth/refresh` merotasi access token dan refresh token baru dalam `familyId` yang sama serta menandai token lama `revokedAt` + `replacedById`. Pemakaian ulang token lama langsung menghentikan seluruh sesi dalam `familyId` tersebut, mencatat `REFRESH_TOKEN_REUSE_DETECTED` ke `AuditLog`, menghapus kedua cookie, dan mengembalikan `401 TOKEN_REUSE_DETECTED`.
+  - **Idle Timeout**: Batas tidak aktif **`SESSION_IDLE_TIMEOUT_MINUTES=30`** untuk alumni dan **`ADMIN_SESSION_IDLE_TIMEOUT_MINUTES=15`** untuk akun berizin `admin.access` (ditegakkan pada middleware autentikasi maupun endpoint refresh).
 - **Proteksi CSRF (`csrfProtection`)**: Seluruh request mutasi (`POST`, `PUT`, `PATCH`, `DELETE`) pada `/api/*` memvalidasi header `Origin` / `Referer` (harus cocok dengan `FRONTEND_URL` atau `localhost:3000`) dan menolak `Sec-Fetch-Site: cross-site` dengan `403`.
 
 ### Envelope Sukses
@@ -42,7 +46,7 @@ Dokumen ini merinci seluruh endpoint REST API pada `backend/` yang diakses oleh 
 
 ### Kode Error Standar
 - `400`: `VALIDATION_ERROR`, `EMAIL_DOMAIN_NOT_ALLOWED`, `INVALID_OTP`, `ALREADY_VERIFIED`, `INVALID_JSON`, `FILE_TOO_LARGE`, `UPLOAD_ERROR`
-- `401`: `UNAUTHORIZED`, `INVALID_CREDENTIALS`, `SESSION_IDLE_TIMEOUT`
+- `401`: `UNAUTHORIZED`, `INVALID_CREDENTIALS`, `ACCESS_TOKEN_EXPIRED`, `SESSION_IDLE_TIMEOUT`, `REFRESH_TOKEN_MISSING`, `INVALID_REFRESH_TOKEN`, `REFRESH_TOKEN_EXPIRED`, `TOKEN_REUSE_DETECTED`
 - `403`: `FORBIDDEN`, `ADMIN_REQUIRED`, `EMAIL_NOT_VERIFIED`, `ACCOUNT_DISABLED`, `ACCOUNT_INACTIVE`, `ACCOUNT_SUSPENDED`, `CSRF_FORBIDDEN`
 - `404`: `NOT_FOUND`, `USER_NOT_FOUND`, `THREAD_NOT_FOUND`, `REPLY_NOT_FOUND`, `CATEGORY_NOT_FOUND`, `EVENT_NOT_FOUND`, `JOB_NOT_FOUND`, `NOTIFICATION_NOT_FOUND`
 - `409`: `CONFLICT`, `DUPLICATE_ACCOUNT`, `EMAIL_EXISTS`, `NIM_EXISTS`
@@ -68,8 +72,12 @@ Dokumen ini merinci seluruh endpoint REST API pada `backend/` yang diakses oleh 
 | `POST` | `/api/auth/resend-verification` | Publik | `{ email }` (cooldown 60 detik) | `200` `{ email, cooldownSeconds }` |
 | `POST` | `/api/auth/login` | Publik | `{ identifier (email atau NIM), password, rememberMe? }` | `200` `{ user, session }` + Set-Cookie `forum_alumni_session` + update `lastLoginAt` (`403` jika `SUSPENDED` / `INACTIVE` / `EMAIL_NOT_VERIFIED`) |
 | `POST` | `/api/auth/admin-login` | Publik (Admin) | `{ identifier (email atau NIM), password, rememberMe? }` | `200` `{ user, session }` (verifikasi `isAdminRole`, tolak `403 ADMIN_REQUIRED` untuk non-admin, catat `AuditLog`) |
-| `POST` | `/api/auth/logout` | Publik | — | `200` `null` + hapus sesi & clear cookie |
-| `GET` | `/api/auth/me` | `requireAuth` | — | `200` `{ user, session }` (menyertakan `permissions` serta `session: { expiresAt, lastActivityAt, idleTimeoutMs, idleExpiresAt, rememberMe }`, tanpa `internalAdminNote`) |
+| `POST` | `/api/auth/refresh` | Publik (cookie refresh) | — (cookie `forum_alumni_refresh`) | `200` `{ user, session }` + rotasi kedua cookie (reuse token lama memicu `401 TOKEN_REUSE_DETECTED` & pencabutan `familyId`) |
+| `POST` | `/api/auth/logout` | Publik | — | `200` `null` + hapus sesi & clear kedua cookie |
+| `POST` | `/api/auth/logout-all` | `requireAuth` | `{ includeCurrent?: boolean }` | `200` `{ revokedCount }` (keluar semua perangkat lain atau seluruh perangkat) |
+| `GET` | `/api/auth/sessions` | `requireAuth` | — | `200` `{ items: ActiveSessionItem[] }` (daftar perangkat aktif beserta `isCurrent`) |
+| `DELETE` | `/api/auth/sessions/:id` | `requireAuth` | — | `200` `{ id }` (cabut satu sesi perangkat milik sendiri) |
+| `GET` | `/api/auth/me` | `requireAuth` | — | `200` `{ user, session }` (menyertakan `permissions` serta `session: { id, expiresAt, lastActivityAt, idleTimeoutMs, idleExpiresAt, rememberMe }`, tanpa `internalAdminNote`) |
 | `POST` | `/api/auth/keep-alive` | `requireAuth` | — | `200` `{ session }` + perbarui `lastActivityAt` sesi aktif |
 | `POST` | `/api/auth/forgot-password` | Publik | `{ email }` | `200` `null` |
 | `POST` | `/api/auth/reset-password` | Publik | `{ token, password, confirmPassword }` | `200` `null` + clear cookie |
