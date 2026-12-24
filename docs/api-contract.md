@@ -1,13 +1,15 @@
 # Kontrak API Full-Stack — Forum Alumni Sistem Informasi Universitas Widyatama
 
-Dokumen ini merinci seluruh endpoint REST API pada `backend/` yang diakses oleh `frontend/` melalui Next.js rewrite `/api/:path* -> http://localhost:4000/api/:path*`.
+Dokumen ini merinci seluruh endpoint REST API pada `backend/` yang diakses oleh `frontend/` pada origin yang sama melalui `/api/*` (di produksi dirutekan langsung oleh Cloudflare Tunnel ke Express `127.0.0.1:4000`; di pengembangan lokal melalui Next.js rewrite `/api/:path* -> http://localhost:4000/api/:path*`).
 
 ---
 
 ## 1. Konvensi Umum, Autentikasi, CSRF, & Format Respons
 
-- **Base URL (melalui Next.js proxy)**: `/api` (same-origin pada `http://localhost:3000`)
-- **Base URL (langsung ke Express)**: `http://localhost:4000/api` (ditambah `GET /health` pada root backend)
+- **Base URL (same-origin)**: `/api`
+  - **Produksi**: `https://forum.vrgsptn.my.id/api` (Cloudflare Tunnel *path-based ingress* langsung ke Express `127.0.0.1:4000`)
+  - **Lokal**: `http://localhost:3000/api` (melalui Next.js `next.config.ts` *rewrites* ke `http://localhost:4000/api`)
+- **Base URL (langsung ke Express lokal)**: `http://localhost:4000/api` (ditambah `GET /health` pada root backend)
 - **Autentikasi Sesi**: HTTP-only cookie `forum_alumni_session` (`SameSite=Lax`, `Path=/`, `credentials: 'include'`). Sesi otomatis ditolak dan dihapus jika `accountStatus !== 'ACTIVE'` atau `isActive === false`.
 - **Proteksi CSRF (`csrfProtection`)**: Seluruh request mutasi (`POST`, `PUT`, `PATCH`, `DELETE`) pada `/api/*` memvalidasi header `Origin` / `Referer` (harus cocok dengan `FRONTEND_URL` atau `localhost:3000`) dan menolak `Sec-Fetch-Site: cross-site` dengan `403`.
 
