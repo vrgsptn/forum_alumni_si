@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -153,7 +154,9 @@ export default function AdminLoginPage() {
             </div>
 
             <div className="mt-8">
-              <AdminLoginForm />
+              <Suspense fallback={null}>
+                <AdminLoginForm />
+              </Suspense>
             </div>
           </div>
 

@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useToast } from "@/components/ui/toast-provider";
 import { ApiError, apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
@@ -32,6 +32,10 @@ const NIM_PATTERN = /^\d{8,14}$/;
 
 export function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const reason = searchParams.get("reason");
+  const isIdleExpired = reason === "idle";
+  const isSecurityRevoked = reason === "security";
   const { setUser } = useAuth();
   const toast = useToast();
   const [identifier, setIdentifier] = useState("");
@@ -220,6 +224,19 @@ export function LoginForm() {
 
   return (
     <div className="space-y-4">
+      {isSecurityRevoked && !statusMessage ? (
+        <FormAlert
+          variant="error"
+          title="Sesi dihentikan demi keamanan"
+          message="Aktivitas token tidak valid terdeteksi. Silakan masuk kembali dan pertimbangkan memperbarui kata sandi Anda."
+        />
+      ) : isIdleExpired && !statusMessage ? (
+        <FormAlert
+          variant="info"
+          title="Sesi berakhir otomatis"
+          message="Anda dikeluarkan karena tidak ada aktivitas demi keamanan akun. Silakan masuk kembali."
+        />
+      ) : null}
       {statusMessage ? (
         <div className="space-y-2.5">
           <FormAlert

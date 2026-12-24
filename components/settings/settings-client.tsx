@@ -38,10 +38,16 @@ import {
   getThreadReplyCount,
   getThreadSupportCount,
   getVerificationMeta,
+  parseUserAgentLabel,
   unwrapItems,
   type EventWithAttendance,
 } from "@/lib/formatters";
-import type { AlumniUser, JobPosting, Thread } from "@/types/forum";
+import type {
+  ActiveSessionItem,
+  AlumniUser,
+  JobPosting,
+  Thread,
+} from "@/types/forum";
 
 type SettingsTab =
   | "umum"
@@ -191,6 +197,19 @@ export function SettingsClient() {
   const [myError, setMyError] = useState<string | null>(null);
   const [myReloadTick, setMyReloadTick] = useState(0);
 
+  // Active sessions state (security tab)
+  const [sessions, setSessions] = useState<ActiveSessionItem[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(
+    activeTab === "keamanan",
+  );
+  const [sessionsError, setSessionsError] = useState<string | null>(null);
+  const [sessionsReloadTick, setSessionsReloadTick] = useState(0);
+  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(
+    null,
+  );
+  const [confirmLogoutOthers, setConfirmLogoutOthers] = useState(false);
+  const [loggingOutOthers, setLoggingOutOthers] = useState(false);
+
   // Notifications action state
   const [markingRead, setMarkingRead] = useState(false);
 
@@ -210,6 +229,10 @@ export function SettingsClient() {
       } else if (next === "kiriman") {
         setMyLoading(true);
         setMyError(null);
+      } else if (next === "keamanan") {
+        setSessionsLoading(true);
+        setSessionsError(null);
+        setConfirmLogoutOthers(false);
       }
       const target =
         next === "umum" ? "/settings" : `/settings?tab=${next}`;
@@ -243,6 +266,33 @@ export function SettingsClient() {
       cancelled = true;
     };
   }, [activeTab, canAccessCommunity, savedReloadTick]);
+
+  useEffect(() => {
+    if (activeTab !== "keamanan" || !user) return;
+    let cancelled = false;
+
+    apiFetch<{ items?: ActiveSessionItem[] } | ActiveSessionItem[]>(
+      "/api/auth/sessions",
+    )
+      .then((res) => {
+        if (cancelled) return;
+        setSessions(unwrapItems<ActiveSessionItem>(res, ["sessions"]));
+        setSessionsError(null);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setSessionsError(
+          getErrorMessage(err, "Gagal memuat daftar sesi aktif."),
+        );
+      })
+      .finally(() => {
+        if (!cancelled) setSessionsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, user, sessionsReloadTick]);
 
   useEffect(() => {
     if (activeTab !== "kiriman" || !canAccessCommunity) return;
@@ -478,6 +528,50 @@ export function SettingsClient() {
     router.refresh();
   }
 
+  async function handleRevokeSession(sessionId: string) {
+    setRevokingSessionId(sessionId);
+    try {
+      await apiFetch(`/api/auth/sessions/${sessionId}`, { method: "DELETE" });
+      setSessions((prev) => prev.filter((item) => item.id !== sessionId));
+      toast.success("Sesi dicabut", "Perangkat tersebut telah dikeluarkan.");
+    } catch (err) {
+      toast.error(
+        "Gagal mencabut sesi",
+        getErrorMessage(err, "Silakan coba beberapa saat lagi."),
+      );
+    } finally {
+      setRevokingSessionId(null);
+    }
+  }
+
+  async function handleLogoutOtherDevices() {
+    setLoggingOutOthers(true);
+    try {
+      const res = await apiFetch<{ revokedCount?: number }>(
+        "/api/auth/logout-all",
+        {
+          method: "POST",
+          body: JSON.stringify({ includeCurrent: false }),
+        },
+      );
+      setSessions((prev) => prev.filter((item) => item.isCurrent));
+      setConfirmLogoutOthers(false);
+      toast.success(
+        "Perangkat lain dikeluarkan",
+        `${res?.revokedCount ?? 0} sesi lainnya berhasil diakhiri.`,
+      );
+    } catch (err) {
+      toast.error(
+        "Gagal mengeluarkan perangkat lain",
+        getErrorMessage(err, "Silakan coba beberapa saat lagi."),
+      );
+    } finally {
+      setLoggingOutOthers(false);
+    }
+  }
+
+  const otherSessionsCount = sessions.filter((s) => !s.isCurrent).length;
+
   const verificationMeta = user
     ? getVerificationMeta(user.verificationStatus, user.isVerified)
     : null;
@@ -700,11 +794,129 @@ export function SettingsClient() {
                   </form>
                 </div>
 
-                <div className="bento-card rounded-[12px] p-6">
-                  <h3 className="text-sm font-semibold text-[#111111]">
-                    Aktivitas Login
-                  </h3>
-                  <dl className="mt-3 space-y-2 text-xs">
+                <div className="bento-card rounded-[12px] p-6 sm:p-7">
+                  <div className="flex flex-col justify-between gap-3 border-b border-[#E6E5E0] pb-4 sm:flex-row sm:items-center">
+                    <div>
+                      <h3 className="font-sans text-[17px] font-semibold tracking-[-0.015em] text-[#111111]">
+                        Sesi &amp; Perangkat Aktif
+                      </h3>
+                      <p className="mt-1 text-xs text-[#6B6A66]">
+                        Token akses diperbarui otomatis dengan rotasi refresh
+                        token untuk melindungi akun Anda.
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSessionsLoading(true);
+                          setSessionsError(null);
+                          setSessionsReloadTick((n) => n + 1);
+                        }}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 text-xs font-medium text-[#111111] transition-colors hover:bg-[#F5F5F3]"
+                      >
+                        <RefreshIcon className="h-3.5 w-3.5" />
+                        <span>Muat Ulang</span>
+                      </button>
+
+                      {otherSessionsCount > 0 ? (
+                        confirmLogoutOthers ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <span className="text-[11px] text-[#6B6A66]">
+                              Yakin?
+                            </span>
+                            <button
+                              type="button"
+                              disabled={loggingOutOthers}
+                              onClick={() => void handleLogoutOtherDevices()}
+                              className="inline-flex h-8 items-center rounded-[6px] bg-[#9F2F2D] px-2.5 text-xs font-medium text-[#FFFFFF] transition-colors hover:bg-[#822422] disabled:opacity-60"
+                            >
+                              {loggingOutOthers ? "Memproses..." : "Ya"}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={loggingOutOthers}
+                              onClick={() => setConfirmLogoutOthers(false)}
+                              className="inline-flex h-8 items-center rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-2.5 text-xs font-medium text-[#2F3437] transition-colors hover:bg-[#F5F5F3]"
+                            >
+                              Batal
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmLogoutOthers(true)}
+                            className="inline-flex h-8 items-center rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC]"
+                          >
+                            Keluar Perangkat Lain
+                          </button>
+                        )
+                      ) : null}
+                    </div>
+                  </div>
+
+                  {sessionsLoading ? (
+                    <div className="mt-4 space-y-2.5">
+                      {[0, 1].map((idx) => (
+                        <div
+                          key={idx}
+                          className="h-16 animate-pulse rounded-[8px] border border-[#E6E5E0] bg-[#FBFBFA]"
+                        />
+                      ))}
+                    </div>
+                  ) : sessionsError ? (
+                    <p className="mt-4 text-xs text-[#9F2F2D]">
+                      {sessionsError}
+                    </p>
+                  ) : sessions.length === 0 ? (
+                    <p className="mt-4 text-xs text-[#6B6A66]">
+                      Tidak ada sesi aktif yang tercatat.
+                    </p>
+                  ) : (
+                    <ul className="mt-2 divide-y divide-[#E6E5E0]">
+                      {sessions.map((item) => {
+                        const isRevoking = revokingSessionId === item.id;
+                        return (
+                          <li
+                            key={item.id}
+                            className="flex flex-col justify-between gap-3 py-3.5 sm:flex-row sm:items-center"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="truncate text-sm font-medium text-[#111111]">
+                                  {parseUserAgentLabel(item.userAgent)}
+                                </span>
+                                {item.isCurrent ? (
+                                  <span className="inline-flex items-center rounded-[5px] border border-[#E6E5E0] bg-[#F5F5F3] px-2 py-0.5 font-mono text-[10px] font-medium text-[#111111]">
+                                    Perangkat ini
+                                  </span>
+                                ) : null}
+                              </div>
+                              <p className="mt-1 break-words font-mono text-[11px] text-[#6B6A66]">
+                                IP {item.ipAddress || "—"} &middot; Aktif{" "}
+                                {formatRelativeTime(item.lastActivityAt)} &middot;
+                                Berlaku s.d. {formatDateTimeId(item.expiresAt)}
+                              </p>
+                            </div>
+
+                            {!item.isCurrent ? (
+                              <button
+                                type="button"
+                                disabled={isRevoking}
+                                onClick={() => void handleRevokeSession(item.id)}
+                                className="inline-flex h-8 shrink-0 items-center self-start rounded-[6px] border border-[#E6E5E0] bg-[#FFFFFF] px-3 text-xs font-medium text-[#9F2F2D] transition-colors hover:bg-[#FDEBEC] disabled:opacity-60 sm:self-auto"
+                              >
+                                {isRevoking ? "Mencabut..." : "Cabut"}
+                              </button>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+
+                  <dl className="mt-4 grid gap-2 border-t border-[#E6E5E0] pt-4 text-xs sm:grid-cols-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <dt className="text-[#6B6A66]">Login terakhir</dt>
                       <dd className="font-mono text-[#111111]">

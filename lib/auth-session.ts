@@ -1,4 +1,5 @@
 export const AUTH_COOKIE_NAME = "forum_alumni_session";
+export const REFRESH_COOKIE_NAME = "forum_alumni_refresh";
 
 /**
  * Derives up to two uppercase initials from a user's full name.
@@ -18,4 +19,5 @@ export function getInitials(fullName?: string | null): string {
 export function clearClientSessionCookie(): void {
   if (typeof document === "undefined") return;
   document.cookie = `${AUTH_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax`;
+  document.cookie = `${REFRESH_COOKIE_NAME}=; Path=/; Max-Age=0; SameSite=Lax`;
 }
