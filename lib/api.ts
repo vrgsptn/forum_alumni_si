@@ -2,14 +2,19 @@ import type { PaginationMeta } from "@/types/forum";
 
 export const SESSION_EXPIRED_EVENT = "forum-alumni-session-expired";
 
-const SESSION_EVENT_SKIP_PATHS = [
+const NO_REFRESH_PATHS = [
   "/api/auth/login",
   "/api/auth/admin-login",
   "/api/auth/register",
   "/api/auth/verify-email",
+  "/api/auth/resend-verification",
+  "/api/auth/forgot-password",
   "/api/auth/reset-password",
-  "/api/auth/me",
+  "/api/auth/refresh",
+  "/api/auth/logout",
 ];
+
+let refreshInFlight: Promise<{ ok: boolean; code?: string }> | null = null;
 
 export interface ApiSuccessEnvelope<T> {
   success: true;
@@ -78,12 +83,46 @@ async function parseResponseBody(response: Response): Promise<unknown> {
 }
 
 /**
+ * Single-flight deduplicated refresh call so parallel 401 responses trigger
+ * only one refresh token rotation.
+ */
+async function refreshSessionToken(): Promise<{ ok: boolean; code?: string }> {
+  if (typeof window === "undefined") {
+    return { ok: false, code: "UNAUTHORIZED" };
+  }
+  if (!refreshInFlight) {
+    refreshInFlight = fetch("/api/auth/refresh", {
+      method: "POST",
+      credentials: "include",
+      headers: { Accept: "application/json" },
+    })
+      .then(async (res) => {
+        if (res.ok) {
+          return { ok: true };
+        }
+        const payload = (await parseResponseBody(res)) as ApiErrorEnvelope | null;
+        return {
+          ok: false,
+          code: payload?.error?.code || "UNAUTHORIZED",
+        };
+      })
+      .catch(() => ({ ok: false, code: "REFRESH_FAILED" }))
+      .finally(() => {
+        refreshInFlight = null;
+      });
+  }
+  return refreshInFlight;
+}
+
+/**
  * Performs a typed API request against the proxied backend, returning the full
- * `{ success, data, message, meta }` envelope when present.
+ * `{ success, data, message, meta }` envelope when present. Transparently
+ * refreshes an expired short-lived access token once before failing.
  */
 export async function apiFetchEnvelope<T>(
   path: string,
   options: RequestInit = {},
+  hasRetried = false,
 ): Promise<ApiSuccessEnvelope<T>> {
   const { headers: customHeaders, body, ...restOptions } = options;
   const headers = new Headers(customHeaders);
@@ -98,7 +137,8 @@ export async function apiFetchEnvelope<T>(
     headers.set("Accept", "application/json");
   }
 
-  const response = await fetch(resolveApiUrl(path), {
+  const resolvedPath = resolveApiUrl(path);
+  const response = await fetch(resolvedPath, {
     ...restOptions,
     body,
     headers,
@@ -126,22 +166,55 @@ export async function apiFetchEnvelope<T>(
           : response.status === 404
             ? "NOT_FOUND"
             : "REQUEST_FAILED");
-    const message =
-      errorPayload.error?.message ||
-      errorPayload.message ||
-      response.statusText ||
-      "Terjadi kesalahan saat memproses permintaan.";
 
-    const resolvedPath = resolveApiUrl(path);
+    const canAttemptRefresh =
+      response.status === 401 &&
+      !hasRetried &&
+      typeof window !== "undefined" &&
+      !NO_REFRESH_PATHS.some((skip) => resolvedPath.startsWith(skip)) &&
+      (code === "ACCESS_TOKEN_EXPIRED" || code === "UNAUTHORIZED");
+
+    if (canAttemptRefresh) {
+      const refreshResult = await refreshSessionToken();
+      if (refreshResult.ok) {
+        return apiFetchEnvelope<T>(path, options, true);
+      }
+
+      const finalCode = refreshResult.code ?? code;
+      if (resolvedPath !== "/api/auth/me") {
+        window.dispatchEvent(
+          new CustomEvent(SESSION_EXPIRED_EVENT, {
+            detail: { code: finalCode },
+          }),
+        );
+      }
+
+      throw new ApiError(
+        finalCode,
+        errorPayload.error?.message ||
+          errorPayload.message ||
+          "Sesi Anda telah berakhir. Silakan masuk kembali.",
+        errorPayload.error?.details,
+        401,
+      );
+    }
+
     if (
       response.status === 401 &&
       typeof window !== "undefined" &&
-      !SESSION_EVENT_SKIP_PATHS.some((skip) => resolvedPath.startsWith(skip))
+      resolvedPath !== "/api/auth/me" &&
+      !NO_REFRESH_PATHS.some((skip) => resolvedPath.startsWith(skip))
     ) {
       window.dispatchEvent(
         new CustomEvent(SESSION_EXPIRED_EVENT, { detail: { code } }),
       );
     }
+
+    const message =
+      errorPayload.error?.message ||
+      errorPayload.message ||
+      response.statusText ||
+      "Terjadi kesalahan saat memproses permintaan.";
 
     throw new ApiError(
       code,

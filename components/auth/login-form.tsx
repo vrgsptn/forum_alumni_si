@@ -33,7 +33,9 @@ const NIM_PATTERN = /^\d{8,14}$/;
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isIdleExpired = searchParams.get("reason") === "idle";
+  const reason = searchParams.get("reason");
+  const isIdleExpired = reason === "idle";
+  const isSecurityRevoked = reason === "security";
   const { setUser } = useAuth();
   const toast = useToast();
   const [identifier, setIdentifier] = useState("");
@@ -222,7 +224,13 @@ export function LoginForm() {
 
   return (
     <div className="space-y-4">
-      {isIdleExpired && !statusMessage ? (
+      {isSecurityRevoked && !statusMessage ? (
+        <FormAlert
+          variant="error"
+          title="Sesi dihentikan demi keamanan"
+          message="Aktivitas token tidak valid terdeteksi. Silakan masuk kembali dan pertimbangkan memperbarui kata sandi Anda."
+        />
+      ) : isIdleExpired && !statusMessage ? (
         <FormAlert
           variant="info"
           title="Sesi berakhir otomatis"

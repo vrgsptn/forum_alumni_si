@@ -139,7 +139,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const handleUnauthorized = useCallback(
-    (reason?: "idle") => {
+    (reason?: "idle" | "security") => {
       clearClientSessionCookie();
       fetch("/api/auth/logout", {
         method: "POST",
@@ -150,7 +150,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         pathname ??
         (typeof window !== "undefined" ? window.location.pathname : null);
       if (!isPublicAuthRoute(currentPath)) {
-        const query = reason === "idle" ? "?reason=idle" : "";
+        const query =
+          reason === "idle"
+            ? "?reason=idle"
+            : reason === "security"
+              ? "?reason=security"
+              : "";
         if (currentPath && currentPath.startsWith("/admin")) {
           router.replace(`/admin/login${query}`);
         } else {
@@ -214,7 +219,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (mountedRef.current) {
           setUser(null);
           handleUnauthorized(
-            error.code === "SESSION_IDLE_TIMEOUT" ? "idle" : undefined,
+            error.code === "SESSION_IDLE_TIMEOUT"
+              ? "idle"
+              : error.code === "TOKEN_REUSE_DETECTED"
+                ? "security"
+                : undefined,
           );
         }
         return null;
@@ -257,7 +266,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (error instanceof ApiError && error.status === 401) {
           setUser(null);
           handleUnauthorized(
-            error.code === "SESSION_IDLE_TIMEOUT" ? "idle" : undefined,
+            error.code === "SESSION_IDLE_TIMEOUT"
+              ? "idle"
+              : error.code === "TOKEN_REUSE_DETECTED"
+                ? "security"
+                : undefined,
           );
         } else if (error instanceof ApiError && error.status === 403) {
           setUser(null);
@@ -318,8 +331,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const handleExtendSession = useCallback(async () => {
     setIsExtending(true);
     try {
-      const res = await apiFetch<{ session?: SessionInfo }>(
-        "/api/auth/keep-alive",
+      const res = await apiFetch<{ user?: AlumniUser; session?: SessionInfo }>(
+        "/api/auth/refresh",
         { method: "POST" },
       );
       const now = Date.now();
@@ -336,11 +349,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setWarningOpen(false);
         warningOpenRef.current = false;
-        toast.success("Sesi diperpanjang", "Aktivitas Anda telah dicatat.");
+        toast.success("Sesi diperpanjang", "Token keamanan dan sesi telah diperbarui.");
       }
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
-        void performIdleLogout();
+        if (error.code === "TOKEN_REUSE_DETECTED") {
+          setUser(null);
+          toast.error(
+            "Sesi dihentikan demi keamanan",
+            "Aktivitas token tidak valid terdeteksi. Silakan masuk kembali.",
+          );
+          handleUnauthorized("security");
+        } else {
+          void performIdleLogout();
+        }
       } else if (mountedRef.current) {
         toast.error(
           "Gagal memperpanjang sesi",
@@ -352,16 +374,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setIsExtending(false);
       }
     }
-  }, [performIdleLogout, toast]);
+  }, [handleUnauthorized, performIdleLogout, setUser, toast]);
 
   // Listen for 401 session-expired events dispatched by apiFetch
   useEffect(() => {
     function onSessionExpired(event: Event) {
       if (isPublicAuthRoute(pathname) || !userRef.current) return;
       const custom = event as CustomEvent<{ code?: string }>;
-      const isIdle = custom.detail?.code === "SESSION_IDLE_TIMEOUT";
-      if (isIdle) {
+      const code = custom.detail?.code;
+      if (code === "SESSION_IDLE_TIMEOUT") {
         void performIdleLogout();
+      } else if (code === "TOKEN_REUSE_DETECTED") {
+        setUser(null);
+        toast.error(
+          "Sesi dihentikan demi keamanan",
+          "Aktivitas token mencurigakan terdeteksi. Silakan masuk kembali.",
+        );
+        handleUnauthorized("security");
       } else {
         setUser(null);
         handleUnauthorized();
@@ -372,7 +401,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener(SESSION_EXPIRED_EVENT, onSessionExpired);
     };
-  }, [handleUnauthorized, pathname, performIdleLogout, setUser]);
+  }, [handleUnauthorized, pathname, performIdleLogout, setUser, toast]);
 
   // Idle timeout tracker with multi-tab sync and wall-clock safety
   useEffect(() => {

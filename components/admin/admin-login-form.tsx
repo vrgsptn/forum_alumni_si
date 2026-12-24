@@ -24,7 +24,9 @@ const NIM_PATTERN = /^\d{8,14}$/;
 export function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const isIdleExpired = searchParams.get("reason") === "idle";
+  const reason = searchParams.get("reason");
+  const isIdleExpired = reason === "idle";
+  const isSecurityRevoked = reason === "security";
   const { refreshUser, setUser } = useAuth();
   const toast = useToast();
 
@@ -144,7 +146,13 @@ export function AdminLoginForm() {
         </span>
       </div>
 
-      {isIdleExpired && !statusError ? (
+      {isSecurityRevoked && !statusError ? (
+        <FormAlert
+          variant="error"
+          title="Sesi admin dihentikan demi keamanan"
+          message="Aktivitas token tidak valid terdeteksi. Silakan masuk kembali dan pertimbangkan memperbarui kata sandi Anda."
+        />
+      ) : isIdleExpired && !statusError ? (
         <FormAlert
           variant="info"
           title="Sesi admin berakhir otomatis"
