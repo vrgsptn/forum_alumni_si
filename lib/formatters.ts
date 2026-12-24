@@ -449,3 +449,27 @@ export function unwrapItems<T>(
   }
   return [];
 }
+
+/**
+ * Formats a raw HTTP User-Agent string into a concise human-readable device label.
+ */
+export function parseUserAgentLabel(ua?: string | null): string {
+  if (!ua) return "Perangkat tidak dikenal";
+
+  let browser = "Browser";
+  if (/Edg\//.test(ua)) browser = "Edge";
+  else if (/OPR\/|Opera/.test(ua)) browser = "Opera";
+  else if (/Firefox\//.test(ua)) browser = "Firefox";
+  else if (/Chrome\//.test(ua) && !/Chromium/.test(ua)) browser = "Chrome";
+  else if (/Safari\//.test(ua) && !/Chrome\//.test(ua)) browser = "Safari";
+  else if (/curl/i.test(ua)) browser = "CLI / cURL";
+
+  let os = "";
+  if (/iPhone|iPad|iPod/.test(ua)) os = "iOS";
+  else if (/Android/.test(ua)) os = "Android";
+  else if (/Mac OS X|Macintosh/.test(ua)) os = "macOS";
+  else if (/Windows NT/.test(ua)) os = "Windows";
+  else if (/Linux/.test(ua)) os = "Linux";
+
+  return os ? `${browser} di ${os}` : browser;
+}
